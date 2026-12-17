@@ -14,7 +14,7 @@ export function NavbarLogo({ onNavigate }: { onNavigate?: () => void }) {
       className="inline-flex h-11 shrink-0 items-center gap-2 rounded-md focus-visible:ring-2 focus-visible:ring-brand-700/70 focus-visible:outline-none"
     >
       <Sprout aria-hidden className="size-6 text-brand-900" strokeWidth={1.8} />
-      <span className="font-display text-lg leading-none font-semibold text-brand-900 lg:text-xl">
+      <span className="font-display text-lg leading-none font-bold text-brand-900 lg:text-xl">
         KrishiHaat
       </span>
     </Link>

@@ -79,7 +79,7 @@ export function MobileNavigation({
                     onClick={close}
                     aria-current={active ? "page" : undefined}
                     className={cn(
-                      "flex h-12 items-center rounded-lg px-3 text-base transition-colors duration-150 focus-visible:ring-2 focus-visible:ring-brand-700/70 focus-visible:outline-none",
+                      "flex h-12 items-center rounded-lg px-3 text-base font-medium transition-colors duration-150 focus-visible:ring-2 focus-visible:ring-brand-700/70 focus-visible:outline-none",
                       active
                         ? "bg-brand-100 font-medium text-brand-900"
                         : "text-ink/85 hover:bg-brand-100/60 hover:text-brand-900",

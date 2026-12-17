@@ -2,13 +2,13 @@
 
 | Field | Value |
 |---|---|
-| Version | 1.2 — 17 Dec 2026 · Adds §28 reference-inspiration map. (1.1 incorporated the owner-supplied palette/headline direction + a `frontend-design` skill review.) **Specification only — no UI implemented or modified by this task.** Superseded v1.0 values/copy are listed in §27 — read it before quoting old hexes or the old hero headline from git history |
-| Inputs | Assignment UI rules; PRODUCT-VISION; PERSONAS; USER-JOURNEYS; COMPETITOR-RESEARCH §5–6 (patterns, never copied execution); owner design direction (v1.1); `frontend-design` skill (distinctiveness, restraint, writing — see §27 C5/C6/C11) |
-| Current scaffold note | `krishihaat/src/app/globals.css` is still the create-next-app default (white/zinc, Geist). Everything below **replaces** it at build time; token names here are the contract for that replacement. |
+| Version | 1.3 — 17 Dec 2026 · Typography supersession: **Sora + DM Sans** replace Fraunces + Inter (§3, register C12). (1.2 adds §28 reference-inspiration map; 1.1 incorporated the owner-supplied palette/headline direction + a `frontend-design` skill review.) Superseded values/copy are listed in §27 — read it before quoting old hexes, fonts, or the old hero headline from git history |
+| Inputs | Assignment UI rules; PRODUCT-VISION; PERSONAS; USER-JOURNEYS; COMPETITOR-RESEARCH §5–6 (patterns, never copied execution); owner design direction (v1.1 palette/headline, v1.3 typography); `frontend-design` skill (distinctiveness, restraint, writing — see §27 C5/C6/C11/C12) |
+| Current scaffold note | `src/app/globals.css` now carries the KrishiHaat token mapping (shadcn semantics → §2 palette) and `layout.tsx` loads Sora + DM Sans (§3) — token names here remain the contract. |
 
 ## 1. Brand Identity
 
-- **Name/wordmark:** *KrishiHaat* — one word, camel-cased ("Krishi" + "Haat" = farm market), set in the display serif (see §3), never letterspaced or outlined. Navbar wordmark stays identical size/style on every page (assignment rule).
+- **Name/wordmark:** *KrishiHaat* — one word, camel-cased ("Krishi" + "Haat" = farm market), set in Sora Bold (see §3), never letterspaced or outlined. Navbar wordmark stays identical size/style on every page (assignment rule).
 - **Mark:** a simple **leaf-in-basket / sprout** glyph drawn in one colour (brand-900 on cream; cream on brand-900 in footer). Original geometric mark — no competitor logo language, no stock illustration style.
 - **Voice in UI copy:** plain, concrete, farmer-forward: quantities in kg, dates spelled out ("Harvests 10 June"), farm/district named, money shown as exact BDT totals. No hype adjectives in transactional surfaces.
 - **Identity in one line:** *a calm, ledger-honest farm market* — cream paper background, deep leaf green ink, one harvest-amber accent used sparingly, generous whitespace, photography-forward cards. **Explicitly not:** gradient heroes, glassmorphism, neon, dense promo grids, or stock "AI farm" illustration.
@@ -23,7 +23,7 @@
   | Modern, premium e-commerce feel | Generous whitespace, one token system (§2/§4/§23), photography-forward cards, disciplined radius/shadow — premium comes from restraint, not decoration |
   | Simplicity / ease of use | One primary action per view, plain concrete copy, sentence-case labels and actions (§3) |
 
-- **Also explicitly not (v1.1, per `frontend-design` skill):** the generic generated-page kit — a uniform rounded-card + identical soft-shadow treatment on everything, tracked-out all-caps eyebrows over every heading, `→`-suffixed buttons, single-word italic/coloured headline accents, or scattered fade-and-rise animations on every section. Where the brief pins a look (cream ground, green palette, serif display) it is followed deliberately — see §27 C5.
+- **Also explicitly not (v1.1, per `frontend-design` skill):** the generic generated-page kit — a uniform rounded-card + identical soft-shadow treatment on everything, tracked-out all-caps eyebrows over every heading, `→`-suffixed buttons, single-word italic/coloured headline accents, or scattered fade-and-rise animations on every section. Where the brief pins a look (cream ground, green palette, geometric-sans display) it is followed deliberately — see §27 C5/C12.
 
 ## 2. Colour Palette (design tokens)
 
@@ -84,17 +84,29 @@ Four anchor colours (v1.1 owner direction) lead the system; the supporting token
 
 ## 3. Typography
 
-| Role | Family **[Decision]** | Notes |
+**Families (v1.3 owner direction, supersedes C5 — see §27 C12):** **Sora** for brand/headings, **DM Sans** for body/UI, both via `next/font/google` in `layout.tsx` with CSS variables `--font-display` (Sora) and `--font-sans` (DM Sans) wired into the Tailwind theme (`font-display` / `font-sans` / `font-heading` utilities). Only the weights in the mapping table are loaded.
+
+| UI element | Family | Weight |
 |---|---|---|
-| Display/headings | **Fraunces** (serif, incl. optical sizing) via `next/font` | Gives the market-stall/editorial character competitors lack; weights 500/600/700 |
-| Body/UI | **Inter** via `next/font` | Neutral legibility at 14–16px in dashboards/tables |
-| Numbers/money | Inter with tabular figures (`font-feature-settings: "tnum"`) | Prices/totals align in tables/cards |
+| Brand logo text | Sora | 700 |
+| Hero headings (display) | Sora | 600–700 |
+| Page headings (H1) | Sora | 600 |
+| Section headings (H2) | Sora | 600 |
+| Standalone H3 headings | Sora | 600 |
+| Card headings (e.g. BatchCard title) | DM Sans | 600 |
+| Body text | DM Sans | 400 |
+| Body emphasis | DM Sans | 500–600 |
+| Small text | DM Sans | 400–500 |
+| Navigation | DM Sans | 500 |
+| Buttons | DM Sans | 600 |
+| Form labels | DM Sans | 500 |
+| Product pricing / money | DM Sans | 600, `tabular-nums` where the family provides it |
 
-> Verify both families load via `next/font/google` at build (fallback stacks: `Georgia, serif` / `system-ui, sans-serif`). Bangla shaping is out of scope unless the optional BN toggle is built — then add a Bangla-capable family decision at that time.
+**Type scale (desktop → mobile):** Display hero `40/48 → 32/40` · H1 page `32/40 → 26/34` · H2 section `24/32` · H3 `18/26` · Body `16/26` · Small `14/21` · Caption `12/16`. Heading letter-spacing −0.01em (via utilities on heading components); body letter-spacing 0. Headings keep **one** style system-wide (assignment consistency rule); paragraph measure ≤ 68ch on prose pages. Bangla shaping is out of scope unless the optional BN toggle is built — then add a Bangla-capable family decision at that time.
 
-**Type scale (desktop → mobile):** Display hero `40/48 → 32/40` · H1 page `32/40 → 26/34` · H2 section `24/32` · H3 card/table titles `18/26` · Body `16/26` · Small `14/21` · Caption `12/16`. Headings keep **one** style system-wide (assignment consistency rule); paragraph measure ≤ 68ch on prose pages.
+**Application rule:** utility-based — page/hero/section headings carry `font-display` (Sora) explicitly per component spec; there is **no** global `h1–h3` element rule, and card titles deliberately override to DM Sans 600. Dialog/menu titles stay DM Sans.
 
-**Type treatment rules (v1.1, `frontend-design` skill):** the serif-vs-sans contrast carries the personality — do not add a third voice. Labels, kickers, and actions are sentence case; tracked-out all-caps is reserved for true micro-labels (table headers, badge text) and never repeated over every heading. Headlines are set straight: no single word switched to italic/colour for emphasis. UI copy follows the skill's writing rules — plain verbs, active voice, the action named exactly ("Place pre-order", not "Submit"), identical label through the flow (button → toast → tracking page); errors say what happened and how to fix it, without apology or vagueness.
+**Type treatment rules (v1.1, `frontend-design` skill):** the Sora-vs-DM Sans contrast (geometric display against humanist body) carries the personality — do not add a third voice. Labels, kickers, and actions are sentence case; tracked-out all-caps is reserved for true micro-labels (table headers, badge text) and never repeated over every heading. Headlines are set straight: no single word switched to italic/colour for emphasis. UI copy follows the skill's writing rules — plain verbs, active voice, the action named exactly ("Place pre-order", not "Submit"), identical label through the flow (button → toast → tracking page); errors say what happened and how to fix it, without apology or vagueness.
 
 ## 4. Spacing System
 
@@ -128,7 +140,7 @@ Tailwind v4 defaults **[confirm at build]**: `sm 640 · md 768 · lg 1024 · xl 
 
 ## 8. Homepage Layout (composition)
 
-1. **Hero** (cream, no gradient): left — serif H1 *"Fresh Harvest, Straight from Farmers to Your Home"* (v1.1 owner headline, §27 C7), one-line sub (paid before harvest · picked after you order), a **search field** (labelled, submits to the existing `/batches?search=` route — navigation only, no new backend requirement, §27 C8) beside CTAs [Browse Harvests] [Sell Your Harvest ghost]; no eyebrow above the H1, no arrow suffix on buttons (§27 C6). Right — one strong farm/harvest photograph in rounded-2xl frame with a **live-data chip** overlay (e.g. "2,000 kg Himsagar · Rajshahi · harvests 10 June") sourced from the top batch — real data, not decoration. Trust strip under hero: three text items with icons (Verified farmer groups · Paid securely online · Tracked to your door).
+1. **Hero** (cream, no gradient): left — Sora H1 *"Fresh Harvest, Straight from Farmers to Your Home"* (v1.1 owner headline, §27 C7), one-line sub (paid before harvest · picked after you order), a **search field** (labelled, submits to the existing `/batches?search=` route — navigation only, no new backend requirement, §27 C8) beside CTAs [Browse Harvests] [Sell Your Harvest ghost]; no eyebrow above the H1, no arrow suffix on buttons (§27 C6). Right — one strong farm/harvest photograph in rounded-2xl frame with a **live-data chip** overlay (e.g. "2,000 kg Himsagar · Rajshahi · harvests 10 June") sourced from the top batch — real data, not decoration. Trust strip under hero: three text items with icons (Verified farmer groups · Paid securely online · Tracked to your door).
 2. **Open Harvest Batches:** section header (H2 + "View all" link), 6-card grid (COMPONENT-PLAN BatchCard with harvest-progress signature).
 3. **How KrishiHaat Works:** 4 numbered steps on sand band (numbering retained — the content really is a sequence); step 4 honest copy ("dispatched after harvest; if a harvest fails, paid orders show Refund Pending").
 4. **Verified farmer groups (v1.1):** real-data strip — count/coverage of verified operators, or named verified farms linked to their batches/districts — rendered only from live API data and hidden entirely when it would be empty. No invented testimonials, portraits, or ratings (§27 C9).
@@ -137,7 +149,7 @@ Tailwind v4 defaults **[confirm at build]**: `sm 640 · md 768 · lg 1024 · xl 
 
 ## 9. Batch Card (signature component)
 
-Fixed structure, equal heights via flex column + `mt-auto` footer: image (aspect 4/3, object-cover) with Sold-Out chip overlay when derived; body — crop eyebrow (category • district), serif title 18px (2-line clamp), farm name `by {farmName}` muted; meta rows with icons: harvest date, price `৳{price}/kg`; **progress bar** `availableKg/totalKg` + caption *"740 of 2,000 kg left"* (the identity element); footer: min-order note + full-width **View Details** button. Hover: subtle lift (`translateY(-2px)` + shadow) — Motion, reduced-motion safe (§14). Whole card NOT a link (button only) for a11y clarity.
+Fixed structure, equal heights via flex column + `mt-auto` footer: image (aspect 4/3, object-cover) with Sold-Out chip overlay when derived; body — crop eyebrow (category • district), DM Sans 600 title 18px (2-line clamp), farm name `by {farmName}` muted; meta rows with icons: harvest date, price `৳{price}/kg`; **progress bar** `availableKg/totalKg` + caption *"740 of 2,000 kg left"* (the identity element); footer: min-order note + full-width **View Details** button. Hover: subtle lift (`translateY(-2px)` + shadow) — Motion, reduced-motion safe (§14). Whole card NOT a link (button only) for a11y clarity.
 
 ## 10. Batch Details Layout
 
@@ -217,7 +229,8 @@ One system everywhere; hierarchy is expressed by **weight and contrast**, not by
 
 - **Real photography only:** operator-supplied batch photos (via the existing `ImageField` upload/URL flow) and genuine farm/harvest photography for the hero. No AI-generated "farm" illustration, no stock-photo faking of a specific crop/farmer, no competitor imagery.
 - **Subject rules:** the crop is identifiable and shown as harvested/sold; people, where present, are real farmers/workers in their own setting — never stock-model substitutes. No dark overlay text baked into images; captions/chips are live UI (§9), so they stay accurate when data changes.
-- **Crop/format:** hero frame and batch imagery `next/image`, `object-cover`, 4/3 for cards/gallery (§9/§10); alt text = crop + farm/district (descriptive, §21), decorative imagery marked empty. Loading placeholders are `sand` skeletons mirroring final geometry (§18) — no blank boxes, no layout shift.
+- **Crop/format:** hero frame and batch imagery `next/image`, `object-cover`, 4/3 for cards/gallery (§9/§10), hero frame 4/3 desktop/mobile + 16/10 tablet (WIREFRAMES R-3); alt text = crop + farm/district (descriptive, §21), decorative imagery marked empty. Loading placeholders are `sand` skeletons mirroring final geometry (§18) — no blank boxes, no layout shift.
+- **Hero asset (v1.3):** `public/images/krishihaat-hero.webp` (1920×1280, WebP q80, ~198 KB, from the 5760×3840 original; EXIF stripped, colours unretouched, framed by `object-position` crop only) — a farmer holding a wicker basket of freshly harvested vegetables. **Source:** Pexels photo 4975353, "Farmer Holding Basket with Fresh Harvest of Fruits and Vegetables" (https://www.pexels.com/photo/farmer-holding-basket-with-fresh-harvest-of-fruits-and-vegetables-4975353), downloaded 17 Dec 2026. **Licence:** Pexels License (https://www.pexels.com/license/) — free personal/commercial use, attribution appreciated but not required, modification permitted; no unaltered resale or trademark use. Verified against the photo page's "Free" licence marking (Pexels blocks automated page retrieval — re-verify on the photo page itself before external publication). **Photographer:** Gustavo Fring by same-series attribution (sibling photos 4975344/4975401 from the same 20 Jul 2020 shoot are credited to him on Pexels; confirm on the photo page before external publication). Alt text describes the photograph without claiming a specific farmer or place.
 - **Illustration** is limited to the original line-style mark/empty-state art (§1/§17/§19) in brand colours — one stroke style, never mixed with photography styles.
 
 ## 25. Page-Specific Direction — Summary (v1.1)
@@ -251,6 +264,7 @@ Recorded so future sessions don't quote v1.0 values from history. "Superseded" =
 | C9 | Verified-operator section | Trust-strip item only | **Expanded** to a real-data home section (§8 item 4), hidden when empty; no invented testimonials/ratings. PAGE-INVENTORY P-01 updated |
 | C10 | Dashboard activity | Recent preview only as buyer `[Rec]` | **Generalised:** recent-activity lists on all three role homes, derived from existing endpoints — no new page, entity, or collection (5-collection invariant preserved) |
 | C11 | Motion | Grid stagger + card hover lift generally | **Narrowed** per skill: one hero entrance, first-view homepage stagger only, hover lift on `BatchCard` only (§22). Library/assignment scope unchanged |
+| C12 | Typography families | Fraunces (serif display) + Inter (body) **[Decision]**, retained in C5 | **Superseded by owner direction (v1.3):** Sora (600/700) for brand/headings + DM Sans (400/500/600) for body/UI/pricing (§3 mapping). Type scale sizes retained; card headings move to DM Sans 600 (BatchCard §9 loses its serif signature — identity now carried by Sora wordmark/headings + harvest-progress). C5's editorial-rationale is retired with the families |
 
 ## 28. Reference Inspiration Map (v1.2 — patterns only, nothing copied)
 

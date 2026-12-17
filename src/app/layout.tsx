@@ -1,16 +1,19 @@
 import type { Metadata } from "next";
-import { Fraunces, Inter } from "next/font/google";
+import { DM_Sans, Sora } from "next/font/google";
 import { Navbar } from "@/components/layout/Navbar";
 import "./globals.css";
 
-const inter = Inter({
+/** DM Sans: body/UI text (400/500/600). Sora: headings/brand (600/700). */
+const dmSans = DM_Sans({
   variable: "--font-sans",
   subsets: ["latin"],
+  weight: ["400", "500", "600"],
 });
 
-const fraunces = Fraunces({
+const sora = Sora({
   variable: "--font-display",
   subsets: ["latin"],
+  weight: ["600", "700"],
 });
 
 export const metadata: Metadata = {
@@ -23,7 +26,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html lang="en" className="h-full antialiased">
       <body
-        className={`${inter.variable} ${fraunces.variable} flex min-h-full flex-col font-sans antialiased`}
+        className={`${dmSans.variable} ${sora.variable} flex min-h-full flex-col font-sans antialiased`}
       >
         <Navbar />
         <main id="main" className="flex flex-1 flex-col">

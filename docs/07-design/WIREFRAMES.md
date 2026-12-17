@@ -38,7 +38,7 @@ Status badges (one map everywhere, DESIGN-DIRECTION §2): open/confirmed/paid/de
 
 ### 1.2 Typography
 
-Fraunces (display/headings, 500/600/700) + Inter (body/UI, tabular figures for numbers). Scale — display hero 40/48→32/40 · H1 32/40→26/34 · H2 24/32 · H3 18/26 · body 16/26 · small 14/21 · caption 12/16. Sentence case everywhere except table headers/badge micro-labels. Prose measure ≤68ch. (Full rules: DESIGN-DIRECTION §3.)
+Sora (brand/headings, 600/700) + DM Sans (body/UI/pricing, 400/500/600; card headings DM Sans 600, standalone H3 Sora 600 — DESIGN-DIRECTION §3 mapping). Scale — display hero 40/48→32/40 · H1 32/40→26/34 · H2 24/32 · H3 18/26 · body 16/26 · small 14/21 · caption 12/16. Sentence case everywhere except table headers/badge micro-labels. Prose measure ≤68ch. (Full rules: DESIGN-DIRECTION §3.)
 
 ### 1.3 Spacing & containers
 
@@ -125,7 +125,7 @@ DESKTOP ≥lg · container 1280, cream bg
 │ ┌──────────────────────────────┐  ┌──────────────────────────────────────┐ │
 │ │ Fresh Harvest, Straight      │  │                                      │ │
 │ │ from Farmers to Your Home    │  │   HARVEST PHOTOGRAPH                 │ │
-│ │ (Fraunces H1 40/48)          │  │   rounded-2xl, object-cover          │ │
+│ │ (Sora H1 40/48)          │  │   rounded-2xl, object-cover          │ │
 │ │ Paid before harvest, picked  │  │                                      │ │
 │ │ after you order.             │  │ ┌──────────────────────────────────┐ │ │
 │ │ ┌──────────────────────────┐ │  │ │ ● 2,000 kg Himsagar · Rajshahi   │ │ │  live-data chip:
@@ -199,7 +199,7 @@ DESKTOP ≥lg
 │ └────────────────────────┘ │
 ├────────────────────────────┤
 │ Fruit · Rajshahi           │  crop eyebrow 12px muted (category • district)
-│ Himsagar Mango — Lot 7     │  Fraunces 18px, 2-line clamp
+│ Himsagar Mango — Lot 7     │  DM Sans 600 18px, 2-line clamp
 │ by Padma Orchard Group     │  farm name, muted
 │ 📅 Harvests 10 June        │
 │ ৳120/kg · min 5 kg         │
@@ -228,7 +228,7 @@ DESKTOP ≥lg
 DESKTOP ≥lg · gallery col 7/12 | purchase panel col 5/12 (sticky top-24)
 ┌───────────────────────────────────┬────────────────────────────────────────┐
 │ PHOTO 4/3 rounded-2xl             │ Fruit · Rajshahi                       │
-│ ┌───────────────────────────────┐ │ Himsagar Mango — Lot 7 (Fraunces H1)   │
+│ ┌───────────────────────────────┐ │ Himsagar Mango — Lot 7 (Sora H1)   │
 │ │ farm · district caption strip │ │ ৳120/kg  (28px tabular)                │
 │ └───────────────────────────────┘ │ ────────────────────────────────────── │
 │                                   │ Harvest date   10 June                 │
