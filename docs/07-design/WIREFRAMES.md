@@ -158,6 +158,7 @@ DESKTOP ≥lg · full-bleed bg slider + left scrim; content container 1280
 │ Buyer stories — featured quote + 2 supporting cards (dev mock, C18)        │
 │ FAQ — sticky help intro + farmer photo + honest help panel left,           │  single-open accordion,
 │ single-open accordion (01–10) right; stacks on mobile (C19)                │  spec-grounded answers only
+│ Footer — brand-950 band, brand + 3 link columns, © + tagline (C20)         │
 └────────────────────────────────────────────────────────────────────────────┘
 ```
 

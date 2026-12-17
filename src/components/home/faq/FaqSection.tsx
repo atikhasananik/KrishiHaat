@@ -17,8 +17,8 @@ function FaqContactCTA() {
       </h3>
       <p className="mt-2 text-[15px] leading-relaxed text-muted-foreground">
         KrishiHaat doesn&rsquo;t offer live chat or direct messaging yet.
-        Check your buyer dashboard for order updates, and reach us using the
-        contact details listed in the site footer.
+        For order questions, your buyer dashboard always shows the latest
+        status.
       </p>
       <Button
         render={<Link href="/batches" />}

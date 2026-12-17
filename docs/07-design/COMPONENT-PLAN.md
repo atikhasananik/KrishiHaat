@@ -12,7 +12,7 @@
 |---|---|---|---|---|
 | `Navbar` | Client (dropdown, drawer state) | `user?` (name, image, role) | All public pages | Sticky; hamburger <md; active-link underline; skip-link target `#main` |
 | `AvatarDropdown` | Client | user, onLogout | Navbar, Topbar | `aria-haspopup=menu`, Esc close, focus return; role badge inside |
-| `Footer` | Server | — | Public pages | brand-950; stacks <md; X-logo social (assignment) |
+| `Footer` (+ `FooterBrand`, `FooterNavigation`, `FooterBottomBar`, `footer-links.ts`; `NavbarLogo tone="onDark"`) | Server | `FOOTER_COLUMNS` (homepage anchors real today + PAGE-INVENTORY planned routes) | All pages (root layout) | brand-950, brand column wider; 2-col tablet, stacked mobile; semantic footer/nav lists, 44px targets; socials/contact/newsletter deferred until real (C20) |
 | `DashboardSidebar` | Client | role, collapsed, onToggle | P-11 shell | Off-canvas <lg w/ scrim; icon rail collapsed; `aria-current=page` |
 | `Topbar` | Client/Server mix | title, user | Dashboards | Sticky 64px; avatar menu same component as Navbar |
 | `HeroSection` (+ `HeroBackgroundSlider`, `HeroForegroundImage`, `HeroContent`, `HeroSliderControls`, `slides.ts`) | Client (slider state/interval; copy rotates per slide per C14, search/CTAs static) | slides config (single source incl. kicker/heading/subtext) | Home (P-01) | v1.4 slider per DESIGN §8/§22 C13/C14: one active-index drives bg+fg+text, 6s autoplay pauses on hover/focus/toggle, reduced-motion disables autoplay+crossfade; controls keyboard-operable with labelled buttons |
