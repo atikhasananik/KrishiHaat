@@ -1,0 +1,96 @@
+# Authentication — KrishiHaat
+
+| Field | Value |
+|---|---|
+| Stack | BetterAuth (server-hosted, MongoDB adapter) + JWT plugin · SRS FR-043…059 · Research F-14…F-22 |
+| Status | Design. Exact option/hook shapes must be re-verified against the **installed** BetterAuth version at build (docs drift: Register warnings). |
+
+## 1. Topology & Boundaries
+
+```
+Browser ──session cookie──▶ Next.js client ──(BetterAuth React client)──▶ Express /api/v1/auth/*
+Browser ──Bearer JWT──────▶ Next.js client ──(lib/api.ts)───────────────▶ Express protected APIs
+Express ──JWKS (local/remote)──▶ verifyToken middleware
+```
+
+| Concern | Client owns | Server owns |
+|---|---|---|
+| Passwords | Collect + inline rules only | Hashing (BetterAuth), storage, verification (F-16 via config) |
+| Session | Hold cookie (browser-managed), read `useSession` for UI | Session records, expiry/refresh/revocation |
+| JWT | Fetches token, attaches Bearer, retries once on 401 after refetch | Signing keys (plugin `jwks` store), JWKS endpoint, verification |
+| Secrets | **None** (ImgBB public key + public URLs only) | All (§5 env list) |
+
+**Frontend route protection is not authentication security** — it is UX redirection. The API trusts only (a) BetterAuth session for `/api/v1/auth/*` and (b) JWKS-verified JWT + DB role lookup for custom APIs (F-40).
+
+## 2. BetterAuth Server Configuration (responsibilities)
+
+The `auth` instance (single home: `modules/auth/auth.ts`, FOLDER-STRUCTURE) shall configure:
+
+| Option | KrishiHaat setting | Why / source |
+|---|---|---|
+| `database` | `mongodbAdapter(db, { client })` — shared `MongoClient` with the app; `client` passed so adapter uses transactions on replica sets (F-14). Version-appropriate import (`@better-auth/mongo-adapter` current vs `better-auth/adapters/mongodb` older — pin first). | One Mongo deployment serves auth + app collections |
+| `baseURL` | Explicit server origin per environment (`BETTER_AUTH_URL` env in prod) — never rely on host inference (F-19) | JWT iss/aud correctness (F-22) |
+| `basePath` | **`/api/v1/auth`** (explicit override — library default is `/api/auth`; set it so auth sits under the versioned `/api/v1` prefix) | Mount handler there (API-SPEC §3); JWKS therefore at `/api/v1/auth/jwks` |
+| `trustedOrigins` | `[CLIENT_URL]` (+ `http://localhost:3000` in dev). Static list preferred; wildcards only if preview domains are real. | Cross-origin browser calls (F-19); must match CORS allowlist (AC-070) |
+| `secret` | `BETTER_AUTH_SECRET` env (32-byte random, `openssl rand -base64 32` per docs); unset-in-prod throws — fail fast at boot | Signing/encryption (F-19) |
+| `emailAndPassword` | `enabled:true`; ⚠️ **`minPasswordLength: 6`** to match assignment (library default is 8 — F-20); composition (upper+lower) enforced client-side per brief + **[Recommendation]** server-side in hook/validator mirror (SRS FR-044) | AC-002 |
+| `socialProviders.google` | `{ clientId, clientSecret }` from env; redirect URI = `{server}/api/v1/auth/callback/google` registered in Google console | F-19; Google users default role `user` (§3) |
+| `user.modelName` | `"users"` | Assignment's collection name is `users` (BetterAuth default table is `user` — rename to keep exactly-5 accounting clean) |
+| `session` | Defaults kept (7-day expiry, 1-day `updateAge`); **`cookieCache` disabled** (or ≤60s) **[Recommendation]** so logout/unverify/revocation take effect immediately (F-18 caveat) and reload tests are deterministic | AC-010 |
+| `plugins` | `jwt()` with `definePayload` → `{ id, email, role }` (docs example shape, F-22); defaults otherwise (Ed25519, 15-min expiry, iss/aud=baseURL) | Challenge-2 tokens |
+| Rate limiting | Leave production default **on** (F-19 `rateLimit`: enabled in prod, window/max defaults) | Brute-force mitigation (F-24/F-39) |
+
+Index note (F-15): adapter builds unique/index indexes asynchronously at startup — duplicate-email guarantees (AC-004) hold only after build; don't seed auth users in the first seconds after a cold DB creation without checking index readiness.
+
+## 3. Additional Fields & Registration Sanitisation (critical)
+
+`user.additionalFields` (F-16): each field = `{type, required, defaultValue, input, returned}`. KrishiHaat fields:
+
+| Field | Type | Required | `input` | `returned` | Notes |
+|---|---|---|---|---|---|
+| `role` | enum `["user","operator","admin"]` | false | **true** (choice must flow from register form) | true | ⚠️ Sanitised by hook (§3.1) — client choice is never trusted |
+| `phone` | string | true* | true | true | *Enforced by our validator layer; BetterAuth `required` alone is insufficient for profile completeness — validate in signup wrapper/hook |
+| `district` | string | true* | true | true | Must be ∈ 64-list — hook/validator check (FR-089) |
+| `address` | string | false | true | true | May be completed later via profile |
+| `farmName` | string | false | true | true | Required **iff** role=operator — hook/validator conditional check |
+| `isVerified` | boolean | false | **false** | true | Server-owned: always starts false (hook-forced); only Admin verify endpoint flips it |
+
+### 3.1 Sanitisation hook (design decision)
+
+A `databaseHooks.user.create.before` hook (F-17) shall, **idempotently and without side-effects** (transaction retries may re-run it):
+1. Force `role`: keep `operator` only if input was exactly `operator`; everything else (incl. `admin`, missing, junk) ⇒ `user`. (Google signups arrive without role ⇒ `user`.)
+2. Force `isVerified = false`.
+3. Reject (throw `APIError("BAD_REQUEST", …)` per docs pattern) when: operator without farmName; district ∉ 64-list; password already failed library checks upstream.
+4. Never send email/external calls from `before` — use `after` if ever needed.
+
+This satisfies BR-033/AC-003 even if a client submits crafted payloads, including the Google path (`mapProfileToUser` values still pass through the same server-owned rules — fields with `input:false` ignore provider values per F-16 profile-mapping semantics).
+
+## 4. JWT Issuance & Verification
+
+**Issuance (client):** after session login, `authClient.token()` (JWT client plugin) → short-lived JWT. **[Design]** `lib/api.ts` acquires/caches it in memory, attaches `Authorization: Bearer`, and on a 401 refetches once then retries the original request once; persistent 401 ⇒ clear token → `/login?returnTo=…`. Never persist JWT in `localStorage`. Page reloads re-derive both session (cookie) and JWT (fresh `/token` call) — this is what makes AC-010 (reload safety) hold.
+
+**Verification (server `verifyToken`):**
+
+```
+token ─▶ jose jwtVerify(token, JWKS) ─▶ signature ok? kid known?
+      ─▶ iss == baseURL? aud == baseURL? exp > now?
+      ─▶ payload {id,email,role} ─▶ req.user = {id,email}
+      ─▶ role middleware loads DB user by email ─▶ role/isVerified NOW
+```
+
+- JWKS source **[Decision]**: remote set from `{BETTER_AUTH_URL}/api/v1/auth/jwks` (docs' `createRemoteJWKSet` pattern) with caching; on unknown `kid` refetch (rotation, F-22). Same-process local reads are a plugin-internal optimisation for its own endpoints — custom middleware uses the public JWKS path for clarity.
+- `role` claim is **advisory only**: authorisation always re-reads role/isVerified from DB (stale-claim window ≤15 min otherwise; AC-012/014).
+- Missing/invalid/expired ⇒ **401**, empty data. Valid token, wrong entitlement ⇒ **403** (next middleware).
+
+## 5. Session Handling
+
+- Cookie: BetterAuth `session_token` (opaque ID into `session` collection via adapter); `Secure` in production (F-19 protocol behaviour), `httpOnly` by library defaults — verify at build.
+- Expiry/refresh: defaults (7d/1d, F-18). Logout ends session; with cookieCache disabled, other devices lose access immediately (no cache-lag surprise).
+- **Reload contract:** client guards must render a loading state until `getSession` resolves — never redirect to `/login` on "unknown yet" (the named 0-mark trap; F-05 Proxy is optimistic-only if used at all).
+- Passwords: BetterAuth-owned hashing/storage (never app code, never plaintext logs — AC-074/NFR-016). Generic login failures (F-39): one message for unknown-email and wrong-password alike.
+
+## 6. Environment (names only — values secret, server host only)
+
+`MONGODB_URI` (shared with adapter) · `BETTER_AUTH_SECRET` · `BETTER_AUTH_URL` (= server baseURL; also JWT iss/aud) · `CLIENT_URL` (CORS + trustedOrigins + payment redirects) · `GOOGLE_CLIENT_ID/SECRET` *(exact env names per installed BetterAuth version — docs examples use provider config fields; pass via env in auth.ts)* · `JWT` keys: **none manual** (plugin-managed `jwks` collection) · `SSLCOMMERZ_STORE_ID/PASSWD`, `GEMINI_API_KEY` (AUTHENTICATION-adjacent, §API-SPEC) · Client side `.env.local`: `NEXT_PUBLIC_API_URL`, `NEXT_PUBLIC_BETTER_AUTH_URL`, `NEXT_PUBLIC_IMGBB_API_KEY` (public).
+
+*Next: `AUTHORIZATION.md`.*

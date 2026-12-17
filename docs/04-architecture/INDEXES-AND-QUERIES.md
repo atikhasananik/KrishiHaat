@@ -1,0 +1,158 @@
+# Indexes & Queries — KrishiHaat
+
+| Field | Value |
+|---|---|
+| Version | 1.0 — 17 Dec 2026 · Design companion to `DATABASE.md`; **no implementation code** |
+| Inputs | SRS FR-008…013 (discovery), FR-034/035 (atomic stock), FR-041 (aggregation); RESEARCH F-18…F-30 |
+
+MongoDB guidance applied (F-28): an index avoids a collection scan but taxes every write; index to the *actual* query shapes below, no speculative indexes beyond §3.
+
+## 1. Index Inventory
+
+### 1.1 `users` (mostly BetterAuth-adapter-built, F-15)
+
+| Index | Keys | Unique | Serves |
+|---|---|---|---|
+| (adapter) email unique | `{email:1}` | ✔ | Signup dup-prevention (AC-004), login/JWT-email lookups |
+| (adapter) session token etc. | — | ✔* | Auth internals (not app queries) |
+| `users_role_verified_idx` | `{role:1, isVerified:1}` | — | Admin role filter (Q-13), pending count (Q-12) |
+
+### 1.2 `crops`
+
+| Index | Keys | Unique | Serves |
+|---|---|---|---|
+| `crops_name_uidx` | `{name:1}` | ✔ | FR-014 uniqueness (AC-018) |
+| `crops_active_idx` | `{isActive:1, name:1}` | — | Public active list (Q-05) |
+
+### 1.3 `batches` (the hot collection)
+
+| Index | Keys | Unique | Serves |
+|---|---|---|---|
+| `batches_open_created_idx` | `{status:1, createdAt:-1}` | — | Home latest-6 (Q-02) |
+| `batches_open_price_asc_idx` | `{status:1, pricePerKg:1, createdAt:-1}` | — | Price-asc sort (Q-03) |
+| `batches_open_price_desc_idx` | `{status:1, pricePerKg:-1, createdAt:-1}` | — | Price-desc sort (Q-03) |
+| `batches_open_harvest_idx` | `{status:1, harvestDate:1, createdAt:-1}` | — | Harvest-soonest sort (Q-03) |
+| `batches_open_cat_dist_idx` | `{status:1, category:1, district:1}` | — | Category/district filters (Q-03) — with a sort, MongoDB may sort returned page-filtered set; acceptable at demo scale (see §6) |
+| `batches_operator_idx` | `{operatorEmail:1, createdAt:-1}` | — | My Batches (Q-06), operator stats `$match` (Q-11) |
+| `batches_crop_idx` | `{cropId:1}` | — | Crop delete-guard existence (Q-09), crop→batches joins if needed |
+| `batches_cropname_text` **[Recommendation]** | text index `{title:1, cropName:1}` | — | Efficient word search alternative to regex (Q-03 note) |
+
+### 1.4 `orders`
+
+| Index | Keys | Unique | Serves |
+|---|---|---|---|
+| `orders_tranid_uidx` | `{tranId:1}` | ✔ | Callback lookup (Q-08), dup-order prevention |
+| `orders_buyer_idx` | `{buyerEmail:1, createdAt:-1}` | — | My orders/history (Q-07) |
+| `orders_buyer_status_idx` | `{buyerEmail:1, status:1, createdAt:-1}` | — | Status-filtered tracking (Q-07) |
+| `orders_batch_idx` | `{batchId:1, createdAt:1}` | — | Buyer list (Q-10), cascades (Q-16) |
+| `orders_operator_idx` | `{operatorEmail:1}` | — | Operator-side aggregations if needed |
+
+### 1.5 `payments`
+
+| Index | Keys | Unique | Serves |
+|---|---|---|---|
+| `payments_tranid_valid_uidx` | `{tranId:1}` **partial** `status='VALID'` | ✔ (partial) | Idempotent confirmation: at most one VALID row per transaction (§4.2) |
+| `payments_buyer_idx` | `{buyerEmail:1, createdAt:-1}` | — | Buyer payment history (Q-07b) |
+| `payments_status_idx` | `{status:1, createdAt:-1}` | — | Admin transactions filter (Q-15) |
+| `payments_operator_idx` | `{operatorEmail:1, status:1}` | — | Revenue aggregations `$match` (Q-11/12) |
+| `payments_order_idx` | `{orderId:1}` | — | Order→attempts audit |
+
+## 2. Query Catalogue (important queries)
+
+Notation: *match* = filter document; sorts/skips as in SRS. All app queries include their ownership predicate (§8.2 DATABASE).
+
+| ID | Query | Shape | Indexes | Notes |
+|---|---|---|---|---|
+| Q-01 | Batch by id (details) | match `_id` | `_id` default | 404 on no match (AC-034) |
+| Q-02 | Home latest 6 | match `{status:'open', availableKg:{$gt:0}}`, sort `createdAt:-1`, limit 6 | `batches_open_created_idx` | FR-002/AC-031 |
+| Q-03 | Public list (Challenge 1+3) | match `{status:'open', category?, district?, title/cropName ~ search}` + sort (price±/harvest) + skip/limit 9 + **countDocuments(same match)** | §1.3 set | Search: case-insensitive substring regex `[Recommendation]` starts as regex (correct at demo scale); text index row above is the optimisation path. Filters/sort/total must share ONE match builder (AC-038/039) |
+| Q-04 | Batch by crop existence (crop delete guard) | match `{cropId}`, limit 1 | `batches_crop_idx` | Existence only — never load all |
+| Q-05 | Active crops | match `{isActive:true}`, sort name | `crops_active_idx` | Dropdowns/public |
+| Q-06 | My batches | match `{operatorEmail: token}`, sort `createdAt:-1` | `batches_operator_idx` | Dashboard (FR-020) |
+| Q-07 | My orders (+status filter) | match `{buyerEmail: token, status?}`, sort `createdAt:-1` | `orders_buyer_status_idx` | Tracking (FR-036) |
+| Q-07b | My payments | match `{buyerEmail: token}`, sort `createdAt:-1` | `payments_buyer_idx` | History (FR-038) |
+| Q-08 | Order by tranId (callbacks) | match `{tranId}` | `orders_tranid_uidx` | Payment confirmation entry point |
+| Q-09 | Crop in-use check | = Q-04 | `batches_crop_idx` | BR-029 |
+| Q-10 | Batch buyer list + summary | match `{batchId}` sort `createdAt:1`; summary = aggregate or in-service fold over the same fetched set (small N) | `orders_batch_idx` | FR-026/AC-030; revenue in summary = Σ amounts where paymentStatus=paid |
+| Q-11 | Operator stats | payments: match `{operatorEmail: token, status:'VALID'}` → group sum(amount), sum(qty via orders join or batch sold math) + batches: match operatorEmail → count/open-count | `payments_operator_idx`, `batches_operator_idx` | §5 pipeline P-1; kg-sold from batches (`totalKg−availableKg` sum) avoids joins |
+| Q-12 | Admin stats | users count by role + `{role:'operator',isVerified:false}` count; batches count/open count; payments match VALID → sum(amount) | `users_role_verified_idx`, `payments_status_idx` | §5 P-2 |
+| Q-13 | Admin users by role | match `{role?}`, sort `createdAt:-1`, paginate as needed | `users_role_verified_idx` | Never select password/auth fields (they aren't on this doc anyway) |
+| Q-14 | Revenue by category (chart) | payments VALID → `$lookup` batches on batchId → `$group by batches.category` sum(amount) | `payments_status_idx` + batch `_id` | Only $lookup in the system; payments lack category snapshot by assignment design |
+| Q-15 | Admin transactions | match `{status?}`, sort `createdAt:-1` + separate VALID sum for headline | `payments_status_idx` | FR-040 |
+| Q-16 | Cascade update | `updateMany {batchId, status:'confirmed'}` → set dispatched (and analogs) | `orders_batch_idx` | §7.3 |
+| Q-17 | Pending-operator count | match `{role:'operator', isVerified:false}` count | `users_role_verified_idx` | Admin overview (FR-040) |
+| Q-18 | Order by id (owner-scoped result page) | match `{_id, buyerEmail: token}` | `_id` | API-SPEC D-API-8 |
+
+## 3. Aggregation Pipelines (design shapes)
+
+| ID | Pipeline | Stages (in order) | Output |
+|---|---|---|---|
+| P-1 | Operator revenue (Q-11) | `$match {operatorEmail, status:'VALID'}` → `$group {_id:null, revenue:{$sum:'$amount'}, payments:{$sum:1}}` | Total revenue |
+| P-2 | Admin revenue + volume (Q-12) | `$match {status:'VALID'}` → `$group {_id:null, revenue:{$sum:'$amount'}}`; counts via separate countDocuments per collection | Headline totals |
+| P-3 | Revenue by category (Q-14) | `$match VALID` → `$lookup` batches (batchId) → `$unwind` batch → `$group {_id:'$batch.category', revenue:{$sum:'$amount'}}` → `$sort revenue:-1` | Chart series |
+| P-4 | Orders per month (chart alt) | orders `$match buyer/operator scope` → `$group {_id:{$dateToString…month}, orders:{$sum:1}, kg:{$sum:'$quantityKg'}}` | Monthly series (alternative to P-3; pick one for UI) |
+
+Rules: aggregations run **server-side only** (FR-041); `$match` always first with the scope predicate so indexes apply; never `$group` an unscoped collection in operator endpoints.
+
+## 4. Preventing Duplicates
+
+| Risk | Mechanism |
+|---|---|
+| Duplicate crop name | Unique index `crops_name_uidx` → duplicate-key error → 409 (FR-062). Note F-31 lesson: uniqueness holds only once the index exists — create indexes **before** seed/prod traffic. |
+| Duplicate email | BetterAuth adapter unique index on `user.email` (F-15) + app-level error mapping. |
+| Duplicate tranId (order) | Generated ID (time+random, ≤30 chars) + unique `orders_tranid_uidx`; collision ⇒ regenerate once, then 500 (astronomically unlikely). |
+| Duplicate VALID payment (callback+IPN double-arrival) | Partial-unique `payments_tranid_valid_uidx` + effects guarded by conditional order transition (§7.1): second arrival finds order no longer `pending` ⇒ no-op ack. |
+| Duplicate crop/batch creation on double-submit | Client disables submit during flight (UX) + server uniqueness where applicable; batch has no natural unique key — double-create yields two batches (acceptable; documented behaviour, not corruption). |
+
+## 5. Preventing Overselling — Atomic Inventory (Challenge 4 core)
+
+Single-document atomicity is sufficient and required (F-26/F-29): decrement iff `{_id, status:'open', availableKg:{$gte:qty}}` matches, applying `{$inc:{availableKg:-qty}}` in the **same** operation.
+
+```mermaid
+flowchart TD
+    A[VALID payment evidence] --> B{Payment row insert<br/>partial-unique guard}
+    B -->|duplicate VALID| Z[Already processed → ack, stop]
+    B -->|inserted| C{Atomic decrement<br/>matches open ∧ avail ≥ qty?}
+    C -->|yes| D[Order pending→confirmed/paid<br/>conditional transition]
+    C -->|no match = sold out| E[Order pending→cancelled/refund_pending<br/>VALID payment retained]
+    D --> F[Done]
+    E --> F
+```
+
+`availableKg` can never go negative because the guard and the increment are one server-side operation — concurrent buyers serialise on the document. Order-transition writes use status-conditioned updates (`{ _id, status:'pending' }`) so replayed callbacks can't re-drive effects (§7.1).
+
+## 6. Pagination Performance
+
+- **Pattern:** `find(match).sort().skip((page-1)*limit).limit(limit)` + `countDocuments(match)` (brief's own Challenge-3 shape) — one shared match-builder for page+total (Q-03).
+- **Cost honesty:** skip cost grows with depth; at assignment scale (tens–hundreds of batches) this is immaterial. **[Recommendation]** keyset pagination (`createdAt/_id` cursor) only if catalogues grow — out of assignment scope, do not build now.
+- **Sort+index alignment:** the §1.3 index set gives each mandated sort an index-led path for the common unfiltered case; combined filter+sort may fall back to filtering then in-memory sort of the matched subset — correct, just less elegant; acceptable at scale, noted for the examiner.
+- **Home (Q-02)** is a bounded limit-6 query, never a full-list fetch (NFR-009).
+
+## 7. Consistency & Transaction Boundaries
+
+### 7.1 Payment confirmation (multi-write, idempotent by construction)
+Writes: payment insert → stock decrement → order transition. **No Mongo transaction required for correctness** if ordered as §5 with guards: payment-row partial-unique dedupes replays; atomic decrement serialises stock; conditional order transition (`status:'pending'` → target) makes the loser/replay a no-op. **[Decision D-DB-6]** default = this guard-based sequence (works on standalone too). Optional hardening: wrap all three in a session transaction *iff* topology is a replica set (F-29/30) — then upload ordering must respect retry semantics (side-effects after commit only).
+
+### 7.2 Batch edit vs concurrent payment (totalKg race)
+Edit rule `totalKg ≥ sold` reads `totalKg − availableKg`. Race: payment decrements between read and edit-write ⇒ stored total could dip below true sold. **Guard:** conditional update filtered on the observed `availableKg` value (`{_id, availableKg: <observed>, status:'open'}`) setting new `totalKg`; zero-match ⇒ re-read and return 409 "batch changed — retry". Same pattern protects status transitions (filter on current status).
+
+### 7.3 Fulfilment cascades (batch + many orders)
+`updateMany` with status predicate (Q-16) is the mechanism. Partial-failure window without transaction: batch flipped, some orders not — mitigated by predicate idempotency (safe to re-run: only still-`confirmed` orders match). **[Decision D-DB-7]** default = idempotent conditional `updateMany` (single-doc-atomic per order, retry-safe); transaction wrapper optional per §7.1 topology decision — both accepted by AC-027…029 tests (assert final states, then assert re-run is a no-op).
+
+### 7.4 Derived-state consistency
+Sold-kg and Sold-Out are **derived** from stored fields (DATABASE §5) — nothing to reconcile. Snapshots may diverge from live parents after edits (intended history semantics, §8.1 DATABASE).
+
+## 8. Referential Integrity & Race Register
+
+| # | Race / integrity risk | Mitigation in this design | Residual |
+|---|---|---|---|
+| R-1 | Crop delete concurrent with batch create on that crop | Delete path: existence check then delete; create path: re-check crop active at insert time. Window remains (check-then-act across collections) | **[Accepted]** — worst case: batch references an inactive/deleted crop name snapshot (display unaffected); no dangling-data corruption. Stronger option (transaction spanning create+check) only under D-DB-6 topology |
+| R-2 | Batch delete concurrent with order create | Delete allowed only with zero confirmed orders; order create re-validates batch `open`+stock at insert; delete uses conditional `{status:'open'}` + recheck | Orphan order possible only if delete lands between order's checks — order still references snapshot data; operator-visible. Accepted for v1 |
+| R-3 | Double-dispatch / illegal transition race | All transitions are status-conditioned updates (§7.2 pattern) → loser gets zero-match ⇒ 409 | None material |
+| R-4 | Oversell | §5 atomic guard | None (Challenge 4) |
+| R-5 | Duplicate VALID via callback+IPN | Partial-unique index + conditional transition (§7.1) | None material |
+| R-6 | Email identity drift (user changes email) | Email change is out of assignment scope (profile email read-only FR-042); scoping keys stable | None in scope |
+
+## 9. Topology Note
+
+Transactions (BetterAuth adapter `client`, optional app transactions §7) require a **replica set or sharded cluster** (F-14/F-29); Atlas default clusters qualify. **[Action at build]** confirm the actual cluster topology before enabling any transaction-dependent code path; the guard-based designs (§5/§7) must pass acceptance tests *without* transactions so the demo never depends on this check.

@@ -1,0 +1,113 @@
+# API Specification — KrishiHaat (Proposed REST API)
+
+| Field | Value |
+|---|---|
+| Base | `/api/v1` **[Owner decision 2026-12-17, closes SRS OD-1]** — versioned prefix used everywhere (client, callbacks, docs); matches the existing server scaffold mount (`app.ts` `/api/v1`), so **no mount change needed**. BetterAuth handler mounts at `/api/v1/auth` (explicit `basePath`, AUTHENTICATION.md). |
+| Style | REST/JSON. Envelope + status conventions in §2. Auth column: `Public` / `JWT+user` / `JWT+operator` / `JWT+admin` / callbacks (no JWT, validated by provider data). |
+| Trace | SRS FR-008…080, FR-067…073; acceptance AC-011/012/035…052/064/065 |
+
+## 1. Conventions
+
+- **Envelope (D-API-2):** success → `{ "success": true, "message": "...", "data": {...} }`; error → `{ "success": false, "message": "...", "errors"?: {field: msg} }`. Lists: `data` carries the payload object (e.g. pagination §4.1).
+- **Status codes (D-API-3):** 200 ok · 201 created · 400 validation/illegal transition · 401 missing/invalid JWT · 403 wrong role / unverified operator / not owner · 404 missing resource · 409 uniqueness/state conflict · 502 upstream (SSLCommerz/Gemini) failure mapped to friendly error.
+- **Auth:** protected = `Authorization: Bearer <JWT>` (15-min, JWKS-verified) **in addition to** the BetterAuth session cookie held by the browser. Role check loads the user by token email (AUTHENTICATION/AUTHORIZATION docs).
+- **IDs:** Mongo ObjectId hex strings in paths. Money: number BDT (2dp server-side). Dates: ISO 8601.
+- **Pagination/search params** (§4.1) apply only to `GET /api/v1/batches`.
+
+## 2. Health
+
+| Method & URL | Purpose | Auth | Request | Response | Validation | Errors |
+|---|---|---|---|---|---|---|
+| `GET /api/v1/health` | Liveness/readiness probe (deploy smoke AC-071) | Public | — | `200 {success:true,data:{status:"ok"}}` | — | 500 if DB down (via error handler) |
+
+## 3. Authentication (BetterAuth-owned — mount, don't reimplement)
+
+Mounted handler: `auth.handler` at **`/api/v1/auth/*`** (Express: `app.all("/api/v1/auth/*", …)` style per installed BetterAuth version — confirm mount syntax against installed docs at build). Key routes the client uses:
+
+| Method & URL | Purpose | Auth | Request | Response | Validation / Errors |
+|---|---|---|---|---|---|
+| `POST /api/v1/auth/sign-up/email` | Register (email/password) | Public | `{name,email,password,phone,district,address?,role?,farmName?}` — role/isVerified sanitised by hook (§AUTH doc) | 200/201 `{user, token?}` + session cookie (per BetterAuth defaults) | Password rule FR-044: **400**; duplicate email: **400/409** per auth lib; role ∉ {user,operator} ⇒ stored `user` |
+| `POST /api/v1/auth/sign-in/email` | Login | Public | `{email,password}` | session cookie; generic failure message on bad credentials | **401**-style auth error from lib → client toast (generic text) |
+| `POST /api/v1/auth/sign-out` | Logout | Session | — | Revokes/ends session per lib | — |
+| `GET /api/v1/auth/get-session` | Client session bootstrap/guards | Session cookie | — | `{user{…,role,isVerified,farmName}, session}` or null | Stale-cookie reload safety = AC-010 |
+| `GET /api/v1/auth/token` | Issue JWT for API calls (**JWT plugin**) | Session (Bearer session token per plugin docs) | — | `{token}` (15-min expiry) | 401 when unauthenticated |
+| `GET /api/v1/auth/jwks` | JWKS discovery for `verifyToken` | Public (keys only) | — | `{keys:[{kid,kty,crv,x,…}]}` | Cacheable; refetch on unknown `kid` |
+| `GET /api/v1/auth/callback/google` (+ sign-in start route per lib) | Google OAuth | Public | OAuth redirect | Session cookie; new users → role `user` | Provider errors → lib error page/toast |
+| `POST /api/v1/auth/update-user` *(if used for profile name/image)* | Profile name/image updates | Session/JWT-user | `{name?, image?}` | Updated user | **Decision:** profile writes go through `PATCH /api/v1/users/me` (§5) as the single path; use lib endpoint only if build adopts it consistently — do not split profile writes across both. |
+
+*Exact sub-paths/payloads of BetterAuth endpoints are library-defined — implement against the **installed version's** docs (F-21, Register drift warning), not this table's paraphrase.*
+
+## 4. Public Catalog
+
+### 4.1 Batches (browse) — Challenge 1+3
+
+| Method & URL | Purpose | Auth | Request | Response | Validation | Errors |
+|---|---|---|---|---|---|---|
+| `GET /api/v1/batches?search=&category=&district=&sort=&page=&limit=` | Public list of **open** batches only | Public | Query: `search` (title/crop substring), `category` (6-enum), `district` (64-list), `sort` ∈ `price-asc\|price-desc\|harvest-asc`, `page` ≥1 (default 1), `limit` (default **9**) | `200 data:{batches:[…], total, page, totalPages}` — batch shape: `_id,title,cropName,category,image,district,harvestDate,pricePerKg,minOrderKg,deliveryCharge,totalKg,availableKg,status,farmName,operatorName` | Invalid enum/sort/page<1 ⇒ **400** (or sanitise+default — pick 400, D-API-3); `limit` uncapped per brief sketch (SRS NFR-010-R cap is recommendation only) | 500 via handler |
+| `GET /api/v1/batches/:id` | Batch details | Public | Path id | `200 data:{…batch, description, cropId}` (non-open batches still readable? **[Decision D-API-4]** return batch with its status so UI can explain disabled ordering; only `open` is *listed*) | Malformed ObjectId ⇒ 404 | **404** unknown id |
+
+### 4.2 Crops (public read)
+
+| Method & URL | Purpose | Auth | Request | Response | Validation | Errors |
+|---|---|---|---|---|---|---|
+| `GET /api/v1/crops` | Active crops for dropdowns/browse filters | Public | — | `200 data:[{ _id,name,category,image,season,description }]` (isActive=true only) | — | — |
+
+## 5. User (Buyer) Endpoints — `JWT + user`
+
+| Method & URL | Purpose | Role | Request | Response | Validation | Errors |
+|---|---|---|---|---|---|---|
+| `PATCH /api/v1/users/me` | Update own profile (name, photo, phone, district, address; farmName operator-only field ignored for buyers) | user (any authenticated role may use for own profile — mount with `verifyToken` + self-service; see AUTHORIZATION §3 note) | JSON subset of editable fields | `200 data:{user}` fresh (navbar sync AC-015) | district ∈ 64 (**400**); email/role in payload ignored | 401/403 per middleware |
+| `POST /api/v1/orders` | Create pre-order **and initiate SSLCommerz payment** | user | `{batchId, quantityKg, buyerPhone, deliveryDistrict, deliveryAddress}` — **no amount fields trusted** | `201 data:{order:{_id,tranId,totalAmount,status:'pending'}, gatewayUrl}` → client redirects | Batch open ∧ harvest future ∧ qty integer ∈ [minOrderKg, availableKg] (**400** otherwise, FR-030); district ∈ 64; gateway init failure ⇒ **502** + order stays pending/failed per payment.service handling (document choice at build: mark order `failed` + FAILED record only on provider-confirmed failure paths, FR-078) | 401 no token · 403 operator/admin token · 404 batch · 400 rules · 502 gateway |
+| `GET /api/v1/orders/my?status=` | My orders (tracking) | user | Query `status` ∈ order enum (optional) | `200 data:[order…]` scoped `buyerEmail=token email` | Invalid status ⇒ 400 | 401 |
+| `GET /api/v1/payments/my` | My payment history | user | — | `200 data:[payment…]` scoped by buyerEmail | — | 401 |
+| `POST /api/v1/ai/chat` | Gemini assistant (Harvest Assistant) | user (JWT; operator tokens also accepted **[Decision D-API-5]** — assignment: buyers primary; allow operator too since placement is navbar/dashboard-wide. If examiner expects buyer-only, flip to verifyUser) | `{message: string(1..2000), conversationId?: string}` | `200 data:{reply, conversationId}` | Empty/oversize message ⇒ 400; provider 429/timeout ⇒ **200-friendly error shape? No — `502 {success:false,message:"AI is busy…", data:{retryable:true}}`** (D-API-6: keep HTTP semantics; client renders friendly copy) | 401 · 403 admin token if user-only enforced · 502 provider |
+
+## 6. Operator Endpoints — `JWT + operator (+ isVerified for writes)`
+
+| Method & URL | Purpose | Role | Request | Response | Validation | Errors |
+|---|---|---|---|---|---|---|
+| `POST /api/v1/batches` | Create batch | operator + **verified** | `{cropId,title,description,image,district,harvestDate,totalKg,pricePerKg,minOrderKg,deliveryCharge}` | `201 data:{batch}` (`open`, snapshots server-filled) | Crop exists ∧ active (**400**); future date; numerics >0; district ∈ 64 ⇒ 400 | 401 · 403 wrong role / unverified · 404 crop |
+| `GET /api/v1/operator/batches` | My batches | operator | — | `200 data:[…]` scoped `operatorEmail=token` | — | 401/403 |
+| `PATCH /api/v1/batches/:id` | Edit batch | operator (owner) | Subset of create fields | `200 data:{batch}` | Only `open` (**409** otherwise **[D]**); `totalKg ≥ sold` (**400**); crop active if changed | 403 not-owner · 404 · 409 not-open · 400 |
+| `DELETE /api/v1/batches/:id` | Delete batch | operator (owner) | — | `200 data:{deleted:true}` | Zero confirmed orders (**409**) | 403 · 404 · 409 |
+| `PATCH /api/v1/batches/:id/status` | Transition batch | operator (owner) | `{status:'dispatched'\|'delivered'\|'cancelled'}` | `200 data:{batch}` (+ cascaded counts in message/data) | Legal edge only (open→dispatched, dispatched→delivered, open→cancelled) ⇒ **409** illegal; cascades FR-024/025 | 403 · 404 · 400 bad enum · 409 illegal edge |
+| `GET /api/v1/batches/:id/orders` | Buyer list for my batch | operator (owner) | — | `200 data:{summary:{totalOrders,kgSold,kgLeft,revenue}, orders:[…]}` | — | 403 not-owner · 404 |
+| `GET /api/v1/operator/stats` | Operator overview (aggregation) | operator | — | `200 data:{totalBatches,openBatches,totalKgSold,totalRevenue}` | VALID-only revenue (FR-041) | 401/403 |
+
+## 7. Admin Endpoints — `JWT + admin`
+
+| Method & URL | Purpose | Role | Request | Response | Validation | Errors |
+|---|---|---|---|---|---|---|
+| `GET /api/v1/admin/crops` | All crops incl. inactive (admin table) | admin | — | `200 data:[crop…]` | — | 403 |
+| `POST /api/v1/crops` | Create crop | admin | `{name,category,image,season,description,isActive?}` | `201 data:{crop}` | category ∈ enum; name unique ⇒ **409** | 403 · 400 · 409 |
+| `PATCH /api/v1/crops/:id` | Edit crop / activate-deactivate (`isActive`) | admin | Subset incl. `isActive` | `200 data:{crop}` | Name uniqueness if renamed ⇒ 409 | 403 · 404 · 409 |
+| `DELETE /api/v1/crops/:id` | Delete crop | admin | — | `200 data:{deleted:true}` | No referencing batch ⇒ **409** (deactivate instead, BR-029) | 403 · 404 · 409 |
+| `GET /api/v1/admin/users?role=` | User management list | admin | Query `role` ∈ enum (optional) | `200 data:[{id,name,email,image,role,district,farmName,isVerified,createdAt}]` (never password hashes) | Invalid role ⇒ 400 | 403 |
+| `PATCH /api/v1/admin/users/:id/verify` | Verify/unverify operator | admin | `{isVerified: boolean}` (target must be operator) | `200 data:{user}` | Non-operator target ⇒ **400** **[D]** | 403 · 404 · 400 |
+| `GET /api/v1/admin/batches?status=` | All batches (read-only) | admin | Query `status` enum (optional) | `200 data:[…]` all operators | Invalid status ⇒ 400 | 403 |
+| `GET /api/v1/admin/payments?status=` | All transactions | admin | Query `status` ∈ VALID/FAILED/CANCELLED | `200 data:{payments:[…], totalValidRevenue}` | — | 403 |
+| `GET /api/v1/admin/stats` | Platform overview (aggregation) | admin | — | `200 data:{totalUsers,totalOperators,pendingOperators,totalBatches,totalRevenue}` | pending = operators ∧ !isVerified | 403 |
+| `GET /api/v1/admin/revenue-chart` | Chart series (revenue by crop category) **[endpoint design D-API-7]** | admin | — | `200 data:[{category,revenue,orders}]` from `$group` pipeline | — | 403 |
+
+## 8. Payment Endpoints (callbacks — provider-driven)
+
+| Method & URL | Purpose | Auth | Request | Response | Validation / Errors |
+|---|---|---|---|---|---|
+| `POST /api/v1/payment/success` | Browser return (success) | None — validated by provider data | form: `val_id, tran_id, amount, status, …` | `302 → {CLIENT_URL}/payment/success?tranId=…` after VALID + effects; on invalid/mismatch: order→failed path + `302 → /payment/fail?tranId=…` **[D]** | Always run Validation API (FR-076); amount/tran match or do not confirm (AC-049); idempotent replay (F-33) |
+| `POST /api/v1/payment/fail` | Browser return (failure) | None | form as above | Mark FAILED payment + order failed (if still pending), `302 → /payment/fail?tranId=…` | Never confirm on fail path |
+| `POST /api/v1/payment/cancel` | Browser return (cancel) | None | form as above | As fail, CANCELLED record, `302 → /payment/cancel?tranId=…` | Never confirm |
+| `POST /api/v1/payment/ipn` **[Recommendation F-34]** | Server-to-server notification | None — shared-secret validation via Validation API | form: `status,val_id,tran_id,amount,…` | `200 {success:true}` ack after processing; duplicate IPN/browser race = no-op (tranId-unique + atomic guard) | **Must** Validation-API-check before effects (F-34); EXPIRED/UNATTEMPTED recorded, never confirmed |
+
+Client result pages read `?tranId=` and fetch own order (`GET /api/v1/orders/my` filtered client-side by tranId, or dedicated `GET /api/v1/orders/:id` owner-scoped **[Decision D-API-8: add `GET /api/v1/orders/:id` JWT+user, owner-only, 403 otherwise — avoids list-scan on result pages]**).
+
+## 9. Endpoint Summary by Middleware (Challenge-2 matrix)
+
+| Guard | Endpoints |
+|---|---|
+| Public | `GET /health`, `GET /batches`, `GET /batches/:id`, `GET /crops`, BetterAuth public routes, payment callbacks (§8) |
+| `verifyToken+verifyUser` | `POST /orders`, `GET /orders/my`, `GET /orders/:id`, `GET /payments/my`, `POST /ai/chat` |
+| `verifyToken` (any role, self) | `PATCH /users/me` |
+| `verifyToken+verifyOperator` | §6 all (writes also `isVerified`) |
+| `verifyToken+verifyAdmin` | §7 all |
+
+*Open decisions are labelled D-API-1…8 above; resolve defaults at build start and update this spec in the same commit.*

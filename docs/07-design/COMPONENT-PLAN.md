@@ -1,0 +1,86 @@
+# Component Plan — KrishiHaat
+
+| Field | Value |
+|---|---|
+| Version | 1.0 — 17 Dec 2026 · **Plan only — no components implemented by this task** |
+| Tokens | DESIGN-DIRECTION.md (colours §2, type §3, spacing §4, breakpoints §6) |
+| Stack note | Server Components by default; Client Components only where marked. Icons: one consistent stroke set (leaf, calendar, pin, scale/kg, shield-check, wallet, truck, alert, check, x, chevrons), 20px grid. **[Recommendation]** settle the icon package at build (e.g. lucide) and verify availability then; do not hand-draw a second style. |
+
+## 1. Layout Components
+
+| Component | Type | Props / states | Used on | Responsive / a11y |
+|---|---|---|---|---|
+| `Navbar` | Client (dropdown, drawer state) | `user?` (name, image, role) | All public pages | Sticky; hamburger <md; active-link underline; skip-link target `#main` |
+| `AvatarDropdown` | Client | user, onLogout | Navbar, Topbar | `aria-haspopup=menu`, Esc close, focus return; role badge inside |
+| `Footer` | Server | — | Public pages | brand-950; stacks <md; X-logo social (assignment) |
+| `DashboardSidebar` | Client | role, collapsed, onToggle | P-11 shell | Off-canvas <lg w/ scrim; icon rail collapsed; `aria-current=page` |
+| `Topbar` | Client/Server mix | title, user | Dashboards | Sticky 64px; avatar menu same component as Navbar |
+
+## 2. Marketplace Components
+
+| Component | Type | Props / states | Used on | Notes |
+|---|---|---|---|---|
+| `BatchCard` | Server (hover anim via client wrapper **[Rec]**) | `batch`, variant `grid` | P-01, P-03 | Equal height (flex + mt-auto); image 4/3; Sold-Out chip overlay; clamp title 2 lines; kg caption from StockProgress; whole-card-as-link **forbidden** (explicit button) |
+| `StockProgress` | Server | `availableKg,totalKg` | BatchCard, P-04 | `role=progressbar` aria-valuenow/min/max + visible caption "X of Y kg left"; brand-700 fill on sand track; width transition 400ms (reduced-motion: instant) |
+| `OperatorCard` | Server | farmName, operatorName, district, verified | P-04 | Shield-check "Verified operator" chip only when true (never decorative) |
+| `StatusBadge` / `PaymentBadge` | Server | `status` enum | Cards, tables, tracking | ONE colour map (DESIGN §2) + text label always; refund_pending plum distinct from failed red |
+| `RoleBadge` | Server | role | Dropdowns, admin users | user=muted, operator=brand tint, admin=sand/amber-dark text |
+
+## 3. Discovery Components
+
+| Component | Type | Props / states | Used on | Notes |
+|---|---|---|---|---|
+| `SearchInput` | Client | value, onSubmit(field), debounce 300ms **[Rec]** | P-03 | URL-synced (`search`); clear button; label sr-only + placeholder |
+| `FilterBar` | Client | category, district, onChange | P-03 | Native selects (reliable mobile); reset-to-page-1 handled by parent router push |
+| `SortSelect` | Client | value `price-asc\|price-desc\|harvest-asc` | P-03 | Native select, labelled |
+| `Pagination` | Client | page,totalPages,onPage | P-03 | Prev/Next + numbered (windowed with ellipses >7 pages **[Rec]**); `aria-current=page`; disabled end states |
+| `ResultCount` | Server | total | P-03 header | "Showing 1–9 of 23 harvests" |
+
+## 4. Forms & Inputs
+
+| Component | Type | Props / states | Used on | Notes |
+|---|---|---|---|---|
+| `FormField` | Client wrapper | label, error, hint, required, children | All forms | Associates label↔input, `aria-describedby` error/hint, error `role=alert` on submit |
+| `TextInput / NumberInput / Textarea` | Client | standard + `inputMode` | Auth, order, batch, crop | 44px; number variant tabular; kg/money `inputMode=numeric` |
+| `DistrictSelect` | Client | value, onChange | Register, order, batch, profile | Native select, 64 options (lib/districts.ts) |
+| `CropSelect` | Server-fetched options, Client control | crops(active) | BatchForm | Inactive crops absent (AC-019) |
+| `DateField` | Client | value, min | BatchForm | Native date input; server re-validates future |
+| `ImageField` | Client | value(url), onChange | BatchForm, CropForm, Profile | Upload → preview + URL text fallback; remove button; alt = field purpose |
+| `RoleCards` | Client | value user\|operator | Register | Radio group semantics; farmName reveals (animated height, reduced-motion safe) |
+| `PasswordField` | Client | value | Login/Register | Show/hide toggle (`aria-pressed`); rules hint list under register |
+| `OrderForm` | Client | batch, user{name,email} | P-04 purchase panel | Read-only identity rows; qty input; **live total box** (qty×price+delivery, tabular); submit pending state; server errors mapped to fields |
+| `BatchForm` | Client | initial? (edit), crops | P-17, P-18 edit | Shared create/edit; sold-kg guard hint when editing |
+| `CropForm` | Client (modal or page) | initial? | P-21 | Category select (6), active switch |
+
+## 5. Data Display Components
+
+| Component | Type | Props / states | Used on | Notes |
+|---|---|---|---|---|
+| `StatCard` | Server | label, value, sub?, icon | P-13/16/20, tx headline | Tabular value 28px; skeleton variant |
+| `ChartCard` | Client (Recharts) | title, series, variant category\|monthly | P-20 | Brand/harvest series colours, labelled axes, tooltip = table values; **"View data" toggle → accessible table** |
+| `DataTable` (base) | Server markup, client sorting not required | caption, columns | P-14/15/18/19/21–24 | Desktop table / mobile card-transform per page spec; scope headers; caption |
+| `ConfirmModal` | Client | title, body, confirmLabel, tone(danger\|primary), onConfirm | Delete, cancel-batch, verify | Focus trap + return, Esc=cancel, overlay click=cancel **[Rec: disable overlay-close for cancel-batch]** |
+| `Banner` (unverified operator) | Server | message | P-16 (+P-17 blocked variant) | Amber-50, icon+text, role=note |
+| `SummaryStrip` | Server | items[] | P-19 | 4-up facts row, wraps mobile |
+| `Skeleton*` variants | Server | — | `loading.tsx` per route | Mirror final geometry; `aria-busy` wrappers |
+| `EmptyState` | Server | icon, title, body, action? | Lists everywhere | §17 DESIGN; never error-red |
+| `ErrorPanel` | Client (retry) | message, onRetry | Section failures | §19 DESIGN |
+| `NotFoundPanel` / `ForbiddenPanel` | Server | — | P-25/P-26 | Line-art + single CTA |
+
+## 6. Feedback & AI Components
+
+| Component | Type | Props / states | Used on | Notes |
+|---|---|---|---|---|
+| `Toaster` (sonner mount) | Client | position/config per DESIGN §20 | Root layout | success/error/danger accent icons; no duplicate toasts per action |
+| `ChatPanel` | Client | messages[], onSend, state idle\|loading\|error | P-05 | Auto-scroll **[Rec: only if near bottom]**, composer 44px+, char hint |
+| `ChatBubble` | Client | role user\|assistant\|error, text | P-05 | Assistant bubbles left (sand), user right (brand-700/white); error variant = retry button inline |
+| `TypingIndicator` | Client | — | P-05 | Three-dot pulse (static under reduced-motion), `aria-label="Assistant is thinking"` |
+| `SuggestionChips` | Client | prompts[] | P-05 empty state | 3 grounded starter prompts (DB-backed topics) |
+
+## 7. Component → Page Trace (condensed)
+
+Navbar/Footer→P-01…05 · BatchCard/StockProgress→P-01,P-03,P-04 · OrderForm→P-04 · DistrictSelect→P-04,P-07,P-12,P-17 · ConfirmModal→P-18,P-21,P-22 · StatCard→P-13,P-16,P-20,P-24 · ChartCard→P-20 · DataTable family→P-14,P-15,P-18,P-19,P-21,P-22,P-23,P-24 · Chat*→P-05 · Skeleton/Empty/Error→all data pages.
+
+## 8. Build Order **[Recommendation]**
+
+1. Tokens/global CSS + layout shell (Navbar/Footer/Sidebar/Topbar) → 2. BatchCard/StockProgress/badges (signature) → 3. Public pages (Home, Batches, Details) → 4. Auth + guards → 5. Forms (Order/Batch/Crop/Profile) → 6. Dashboards/tables/chart → 7. AI page + modals/toasts polish → 8. A11y pass (labels, focus, contrast check, reduced-motion) against DESIGN §21.

@@ -1,0 +1,203 @@
+# Database Architecture — KrishiHaat
+
+| Field | Value |
+|---|---|
+| Database | MongoDB (Atlas assumed; topology to confirm — see §9) · 5 application collections exactly |
+| Version | 1.0 — 17 Dec 2026 · **Design only — no models or implementation code in this document** |
+| Inputs | Assignment §Logical Data Design; SRS §8 (FR-060…066); TECHNICAL-RESEARCH F-25…F-30 |
+| Persistence layer | **Unresolved conflict carried from ARCHITECTURE.md:** Mongoose models (task-critical stack) vs owner-instructed native driver. This design is **layer-agnostic**: fields, indexes and operations below are identical either way; only the accessor code differs. Confirm before build (ADR-002). |
+
+## 1. Collection Inventory (exactly 5 application collections)
+
+| # | Collection | Owner (writer) | Purpose (one line) |
+|---|---|---|---|
+| 1 | `users` | BetterAuth (auth) + user service (profile/verify) | Every account: buyer, operator, admin |
+| 2 | `crops` | Admin only | Master crop catalogue batches are built from |
+| 3 | `batches` | Verified operators (own) | One upcoming harvest offer with live stock |
+| 4 | `orders` | Buyers (via API) | One buyer's kg pre-order against one batch |
+| 5 | `payments` | Payment service only | One row per payment *attempt* (VALID/FAILED/CANCELLED) |
+
+**Outside the count (BetterAuth-managed, per assignment):** `session`, `account`, `verification`, and the JWT plugin's `jwks` collection (F-22). These are infrastructure for auth, never queried by application features except through BetterAuth. `users` **is** BetterAuth's user collection, renamed via `user.modelName: "users"` (AUTHENTICATION.md) and extended with additionalFields — it counts as the 1 application `users` collection, not an extra.
+
+**Design principle — snapshots over joins:** orders/payments carry copied fields (batch title, crop name, prices, emails) captured at creation time (assignment design). This keeps history readable after crops/batches change, keeps hot queries join-free, and reduces multi-document transaction needs. Live joins (`$lookup`) are reserved for the one chart aggregation that needs batch category (INDEXES-AND-QUERIES Q-14).
+
+## 2. Entity-Relationship Overview
+
+```mermaid
+erDiagram
+    users ||--o{ batches : "operatorEmail (snapshot)"
+    users ||--o{ orders : "buyerEmail (snapshot)"
+    crops ||--o{ batches : "cropId → crops._id"
+    batches ||--o{ orders : "batchId → batches._id"
+    orders ||--o{ payments : "orderId → orders._id"
+    orders ||--o{ payments : "tranId (shared key)"
+    users {
+        ObjectId _id PK
+        string email UK
+        string role "user|operator|admin"
+        boolean isVerified "operators"
+        string farmName ""
+    }
+    crops {
+        ObjectId _id PK
+        string name UK
+        string category "enum(6)"
+        boolean isActive
+    }
+    batches {
+        ObjectId _id PK
+        ObjectId cropId FK
+        string operatorEmail ""
+        double availableKg ""
+        string status "open|dispatched|delivered|cancelled"
+    }
+    orders {
+        ObjectId _id PK
+        ObjectId batchId FK
+        string buyerEmail ""
+        string tranId UK
+        string status "pending|confirmed|…"
+        string paymentStatus "unpaid|paid|refund_pending"
+    }
+    payments {
+        ObjectId _id PK
+        ObjectId orderId FK
+        ObjectId batchId FK
+        string tranId ""
+        string status "VALID|FAILED|CANCELLED"
+        string valId ""
+    }
+```
+
+**Reference style (deliberate):** `cropId`, `batchId`, `orderId` are **ObjectId references** (existence-checked on write). People are referenced by **email snapshots** (`buyerEmail`, `operatorEmail`) exactly as the assignment specifies — this is the token identity BetterAuth/JWT already carries, survives profile renames, and is the scoping key for every authorization query (BR-030). There are no ObjectId references *to* users in the schema; do not add `buyerId/operatorId` fields (would deviate from the assignment's 5-collection design).
+
+## 3. Collection: `users`
+
+**Purpose:** every account (buyer/operator/admin), role and profile; operator farm identity + verification flag. Written by BetterAuth on signup/sign-in; profile/verify writes only via user service.
+
+| Field | Mongo type | Req | Default | Validation / notes |
+|---|---|---|---|---|
+| `_id` | ObjectId | auto | generated | **[Decision D-DB-1]** Set BetterAuth `advanced.database.generateId:false` so Mongo assigns ObjectIds (assignment: `_id ObjectId`). Verify adapter behaviour at build; if the installed adapter generates string IDs instead, app code must treat `_id` opaquely — orders/payments don't reference it, so impact is contained. |
+| `name` | string | ✔ | — | Non-empty (BetterAuth core) |
+| `email` | string | ✔ | — | Unique index (adapter-built, F-15); login identity + JWT email claim |
+| `image` | string | — | null | URL from image host; may be absent (Google avatar or upload) |
+| `role` | string enum | ✔ | `"user"` | ∈ {user, operator, admin}; sanitised at signup (AUTHENTICATION §3.1: only exact `operator` survives; admin impossible via signup) |
+| `phone` | string | ✔* | — | *Required by assignment profile; presence enforced in service/hook layer (additionalFields are DB-optional, F-16) |
+| `district` | string | ✔* | — | Must ∈ canonical 64-district list (service/hook validation FR-089) |
+| `address` | string | — | — | Farm address (operator) / delivery address (user) per assignment semantics |
+| `farmName` | string | operator-only | — | Required iff `role='operator'` (hook/service conditional rule) |
+| `isVerified` | boolean | operator-only | `false` | Server-owned (`input:false`); only Admin verify endpoint sets true (BR-001). Non-operators: field may be absent/false — never consulted |
+| `createdAt` | date | auto | now | BetterAuth core field |
+
+**BetterAuth-managed fields coexisting on the doc** (emailVerified, updatedAt, provider-linkage internals) are owned by the auth library — application code reads only the fields above. Password material never lives here (credential accounts are BetterAuth's `account` collection, F-18).
+
+**Indexes/Unique:** unique `email` (adapter); compound `{role:1, isVerified:1}` for pending-operator counts/admin filter (INDEXES Q-13).
+**Ownership:** token email is the scope key for every user-scoped query. Profile writes ignore payload `email`/`role` (AC-016).
+
+## 4. Collection: `crops`
+
+**Purpose:** Admin-managed master data. Batches reference crops; operators pick from active crops only.
+
+| Field | Type | Req | Default | Validation |
+|---|---|---|---|---|
+| `_id` | ObjectId | auto | — | |
+| `name` | string | ✔ | — | **Unique** (index); trimmed non-empty |
+| `category` | string enum | ✔ | — | ∈ Fruit, Vegetable, Rice & Grain, Fish, Honey & Dairy, Spice |
+| `image` | string | ✔ | — | URL (host-validated format only) |
+| `season` | string | ✔ | — | Free text e.g. "May to July" (assignment) |
+| `description` | string | ✔ | — | Non-empty |
+| `isActive` | boolean | ✔ | `true` | False ⇒ excluded from new batches (service + dropdown); existing batches unaffected |
+| `createdAt` | date | auto | now | |
+
+**Relationships:** referenced by `batches.cropId`. Delete is service-guarded (exists-check on batches, BR-029) — residual race analysed in INDEXES §8.3.
+**Important queries:** active list (Q-05), admin all-list (Q-06).
+
+## 5. Collection: `batches`
+
+**Purpose:** one operator's upcoming harvest of one crop with live capacity. The only collection whose numbers change after creation (`availableKg`, status).
+
+| Field | Type | Req | Default | Validation |
+|---|---|---|---|---|
+| `_id` | ObjectId | auto | — | |
+| `cropId` | ObjectId → crops | ✔ | — | Must exist **and** be active at creation (service check) |
+| `cropName`, `category` | string | ✔ | copied | Snapshot from crop at creation; not client-supplied |
+| `title` | string | ✔ | — | Non-empty |
+| `description` | string | ✔ | — | Non-empty |
+| `image` | string | ✔ | — | URL |
+| `district` | string | ✔ | — | ∈ 64-list (farm location) |
+| `harvestDate` | date | ✔ | — | **Future** at creation (service rule BR-014; DB cannot enforce "future" — rechecked at order time BR-002) |
+| `totalKg` | number (int) | ✔ | — | > 0; whole kg **[Decision D-DB-2: integer kg everywhere — assignment quantities are whole numbers]** |
+| `availableKg` | number (int) | ✔ | `= totalKg` | ≥ 0 always (atomic guard); =0 ⇒ Sold Out display |
+| `pricePerKg` | number | ✔ | — | > 0 BDT; stored as given (2dp money rule §9.3) |
+| `minOrderKg` | number (int) | ✔ | — | > 0; ≤ totalKg (service sanity) |
+| `deliveryCharge` | number | ✔ | — | ≥ 0 BDT flat per order (assignment: positive inputs; 0-charge promo not in scope — **[Decision D-DB-3]** require > 0 to match "all numbers positive" reading; revisit if seed needs free delivery) |
+| `status` | string enum | ✔ | `"open"` | ∈ open/dispatched/delivered/cancelled; transitions only via state machine (BR-026) |
+| `operatorName`, `operatorEmail`, `farmName` | string | ✔ | from session | Snapshot of verified operator; `operatorEmail` = ownership/scope key |
+| `createdAt` | date | auto | now | "Latest" ordering key for Home (Q-02) |
+
+**Derived (never stored):** soldKg = `totalKg − availableKg`; Sold Out = `status='open' ∧ availableKg=0`.
+**Ownership:** every operator-scoped query filters `operatorEmail = token email`; mutations re-check owner (FR-023).
+**Edit/delete guards:** edit only while open + `totalKg ≥ soldKg` (conditional-update design in INDEXES §7.2); delete only with zero confirmed orders (existence check, races in §8.3).
+
+## 6. Collection: `orders`
+
+**Purpose:** one buyer's pre-order of N kg against one batch, from pending/unpaid to its terminal fulfilment or refund-pending state.
+
+| Field | Type | Req | Default | Validation |
+|---|---|---|---|---|
+| `_id` | ObjectId | auto | — | |
+| `batchId` | ObjectId → batches | ✔ | — | Must exist at creation |
+| `batchTitle`, `cropName`, `image`, `harvestDate` | mixed (string/date) | ✔ | copied | Snapshots from batch at order time |
+| `operatorEmail`, `farmName` | string | ✔ | copied | From batch (operator scoping + buyer-list display) |
+| `buyerName`, `buyerEmail` | string | ✔ | from session | `buyerEmail` = ownership/scope key |
+| `buyerPhone`, `deliveryAddress`, `deliveryDistrict` | string | ✔ | form | Non-empty; district ∈ 64-list |
+| `quantityKg` | number (int) | ✔ | form | Whole, ≥ batch `minOrderKg`, ≤ batch `availableKg` **at validation/payment time** (BR-003/012) |
+| `pricePerKg`, `deliveryCharge` | number | ✔ | copied | Batch values frozen at order time |
+| `totalAmount` | number | ✔ | **server-computed** | `quantityKg × pricePerKg + deliveryCharge`, 2dp (§9.3); client value never accepted |
+| `status` | string enum | ✔ | `"pending"` | ∈ pending/confirmed/dispatched/delivered/failed/cancelled |
+| `paymentStatus` | string enum | ✔ | `"unpaid"` | ∈ unpaid/paid/refund_pending |
+| `tranId` | string | ✔ | generated | **Unique**; ≤30 chars (provider limit F-32) **[Decision D-DB-4: format `KH<base36 time><rand>` sized ≤30]** |
+| `createdAt` | date | auto | now | |
+
+**Status coupling (invariant):** `confirmed ⇒ paymentStatus=paid`; `cancelled` (post-payment paths) ⇒ `refund_pending`; `failed` only from payment failure of a `pending` order. Fulfilment statuses mirror the batch (BR-026). No other combinations should be creatable — service enforces; INDEXES §7 patterns use conditional updates so races can't produce them.
+**Ownership:** buyerEmail scope (buyer), operatorEmail scope (operator buyer-lists/stats), admin all.
+
+## 7. Collection: `payments`
+
+**Purpose:** immutable attempt ledger. One document per payment attempt outcome; the reconciliation source for revenue.
+
+| Field | Type | Req | Default | Validation |
+|---|---|---|---|---|
+| `_id` | ObjectId | auto | — | |
+| `orderId` | ObjectId → orders | ✔ | — | Must exist |
+| `batchId` | ObjectId → batches | ✔ | — | Copied from order |
+| `tranId` | string | ✔ | = order's | Matches exactly one order (lookup key for callbacks) |
+| `valId` | string | VALID only | — | Provider validation ID; absent on FAILED/CANCELLED |
+| `amount` | number | ✔ | — | Provider-validated amount = order total (checked FR-076) |
+| `currency` | string | ✔ | `"BDT"` | Provider returns BDT; mismatch ⇒ do not confirm |
+| `status` | string enum | ✔ | — | ∈ VALID, FAILED, CANCELLED (provider vocabulary preserved verbatim) |
+| `cardType` | string | — | provider-returned | e.g. "VISA-Brac bank", bKash (free text from provider) |
+| `buyerEmail`, `operatorEmail`, `cropName` | string | ✔ | copied | History/scoping without joins |
+| `createdAt` | date | auto | now | Attempt timestamp |
+
+**Immutability rule:** payment documents are append-only — corrections are new documents, never edits. **Duplicate prevention:** partial-unique index on `tranId` where `status='VALID'` (INDEXES §4) guarantees at most one VALID record per transaction even if browser callback **and** IPN both arrive; FAILED/CANCELLED rows may repeat per order across retries. Provider redundancy: treat VALIDATED (F-33) as VALID evidence but store our status as `VALID` (single assignment vocabulary).
+**Ownership:** buyerEmail scope (buyer history), admin all (transactions audit).
+
+## 8. Cross-Cutting Data Rules
+
+### 8.1 Referential integrity (application-enforced — MongoDB has no FKs)
+- **Write-time existence checks:** batch create → crop exists+active; order create → batch exists; payment insert → order exists by tranId.
+- **Delete guards:** crop delete blocked while any batch references it (BR-029); batch delete blocked with confirmed orders (BR-028). Inactive/deleted parents never rewrite snapshots on children.
+- **Orphan risk accepted & bounded:** snapshots mean orphaned references degrade gracefully (history still readable); guards above prevent *new* orphans through the API.
+
+### 8.2 Ownership & scoping keys (recap)
+`users`: token email. `batches`: `operatorEmail`. `orders`: `buyerEmail` (buyer) / `operatorEmail` (operator views). `payments`: `buyerEmail` / `operatorEmail` snapshots. Every service query includes its scope predicate (INDEXES-AND-QUERIES Q-catalogue).
+
+### 8.3 Money & quantity typing
+- Kg quantities: integers (D-DB-2). Prices/totals: JSON numbers in BDT rounded to 2dp at write (service `money.ts`), per assignment "Number" typing; **[Decision D-DB-5]** Decimal128 rejected for v1 (assignment + payload simplicity) — revisit only if rounding defects appear in tests.
+- `totalAmount` is never client-influenced (BR-004); stored value is the charging authority.
+
+### 8.4 What is *not* stored
+No carts, no sessions-in-app-collections, no audit log collection, no notifications — anything else would breach the exactly-5 rule. Analytics are computed, not materialised.
+
+*Next: `INDEXES-AND-QUERIES.md` — index inventory, query catalogue, atomicity/transaction/consistency analysis.*
