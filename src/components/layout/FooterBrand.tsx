@@ -1,10 +1,10 @@
+import { FooterSocialLinks } from "./FooterSocialLinks";
 import { NavbarLogo } from "./NavbarLogo";
 
 /**
- * Footer brand column (DESIGN-DIRECTION §7/§8, register C20): onDark logo
- * variant + tagline description. Social links are deferred — none are
- * configured and lucide ships no brand icons; they slot in here when real
- * URLs exist.
+ * Footer brand column (DESIGN-DIRECTION §7/§8, registers C20/C21): onDark
+ * logo variant + tagline description + social row (current brand SVGs;
+ * hrefs are centralized placeholders until real profile URLs exist).
  */
 export function FooterBrand() {
   return (
@@ -14,6 +14,7 @@ export function FooterBrand() {
         Connecting farmers and buyers through a smarter way to discover and
         pre-order seasonal harvests.
       </p>
+      <FooterSocialLinks />
     </div>
   );
 }

@@ -14,8 +14,8 @@ export interface FooterColumn {
  * Footer navigation (DESIGN-DIRECTION §7/§8, register C20). Homepage
  * anchors resolve today (section heading ids); the rest are the planned
  * PAGE-INVENTORY routes the navbar already links to. No Contact/Terms/
- * Privacy links until those pages exist; socials/contact details deferred
- * (none configured — see C20).
+ * Privacy links until those pages exist; contact details deferred (C20).
+ * Social links live in social-links.ts (placeholder hrefs, C21).
  */
 export const FOOTER_COLUMNS: FooterColumn[] = [
   {
