@@ -289,7 +289,7 @@ DESKTOP ≥lg · gallery col 7/12 | purchase panel col 5/12 (sticky top-24)
 
 ## 6. Login & registration (`/login` P-06 · `/register` P-07 · FR-AUTH-01…08)
 
-One centred 440px white card on cream, brand mark at top, page padding 16px. Identical geometry both pages; only fields/actions differ.
+Registration page (P-07, refined per owner direction): desktop split-screen within a 1280px container (16px mobile → 24px ≥md → 32px ≥xl) — left branding panel (~42%, hidden <lg) with brand mark, "Grow Together. Trade Better." heading, description, three trust points and a farmer-sunrise photograph; right form panel (~58%, max 560px) with "Back to Home" (top-left), "Create your account" + supporting text, the form card (border, soft shadow, p-6 sm:p-8), and "Already have an account? Log in" → `/login`. Mobile: single column, branding panel hidden, form full width.
 
 ```
 DESKTOP ≥md (centred)                     MOBILE <md (same card, page padding 16)

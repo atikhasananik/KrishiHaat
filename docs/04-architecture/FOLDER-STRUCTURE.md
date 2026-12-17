@@ -37,9 +37,11 @@ src/
 │   │   │       ├── page.tsx      # Batch details + pre-order gate/form mount
 │   │   │       └── not-found.tsx # (or rely on root not-found)
 │   │   ├── about/page.tsx
-│   │   ├── ai-assistant/page.tsx # AI chat (Client Component island)  [also nav-linked]
+│   │   └── ai-assistant/page.tsx # AI chat (Client Component island)  [also nav-linked]
+│   ├── (auth)/
+│   │   ├── layout.tsx            # Auth-only layout (no Navbar/Footer)
 │   │   ├── login/page.tsx
-│   │   └── register/page.tsx
+│   │   └── register/page.tsx    # Split-screen per owner direction (branding panel + form panel)
 │   ├── payment/
 │   │   ├── success/page.tsx      # Reads ?tranId=, shows order details
 │   │   ├── fail/page.tsx
@@ -84,6 +86,7 @@ src/
 | Path | Owns | Never do |
 |---|---|---|
 | `app/(public)/` | Public pages + their `loading.tsx`; searchParams-driven `/batches` (F-02) | Dashboard shells |
+| `app/(auth)/` | Auth pages (`/login`, `/register`) + their `loading.tsx`; no Navbar/Footer | Public marketing pages |
 | `app/dashboard/` | Role layouts/pages; route segments mirror the assignment route table 1:1 | Business rules (display only) |
 | `components/layout/navbar/` | Navbar (avatar dropdown, active-route highlight, hamburger), `nav-links.ts` data | Fetching protected data without token |
 | `components/layout/footer/` | Footer (brand, link columns, social row, back-to-top) | Fetching protected data without token |
