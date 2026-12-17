@@ -82,7 +82,10 @@ export function HeroSection() {
       <div className="relative z-10 mx-auto w-full max-w-7xl px-4 pt-16 pb-28 md:px-6 lg:flex lg:min-h-[720px] lg:items-center lg:py-24 xl:px-8">
         <div className="grid w-full items-center gap-10 lg:grid-cols-12 lg:gap-12">
           <div className="lg:col-span-7">
-            <HeroContent reduceMotion={reduceMotion} />
+            <HeroContent
+              slide={HERO_SLIDES[activeIndex]}
+              reduceMotion={reduceMotion}
+            />
           </div>
           <div className="lg:col-span-5">
             <HeroForegroundImage

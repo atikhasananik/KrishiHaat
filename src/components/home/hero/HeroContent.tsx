@@ -1,15 +1,23 @@
 "use client";
 
 import Link from "next/link";
-import { motion } from "motion/react";
+import { AnimatePresence, motion } from "motion/react";
 import { Search } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import type { HeroSlide } from "./slides";
 
 /**
- * Static hero copy (unchanged across slides). Entrance animation runs once
- * on mount only — text never re-animates per slide (DESIGN-DIRECTION §22).
+ * Hero copy: kicker/heading/subtext rotate with the active slide
+ * (DESIGN-DIRECTION §27 C14); search + CTAs stay static so focus and layout
+ * never jump during autoplay. Entrance animation runs once on mount.
  */
-export function HeroContent({ reduceMotion }: { reduceMotion: boolean }) {
+export function HeroContent({
+  slide,
+  reduceMotion,
+}: {
+  slide: HeroSlide;
+  reduceMotion: boolean;
+}) {
   return (
     <motion.div
       initial={reduceMotion ? false : { opacity: 0, y: 24 }}
@@ -17,13 +25,39 @@ export function HeroContent({ reduceMotion }: { reduceMotion: boolean }) {
       transition={{ duration: reduceMotion ? 0 : 0.6, ease: "easeOut" }}
       className="min-w-0"
     >
-      <h1 className="font-display max-w-[16ch] text-[clamp(2.375rem,4.5vw+1rem,5.5rem)] leading-[1.02] font-bold tracking-[-0.02em] text-white">
-        Fresh Harvest, Straight from Farmers to Your Home
-      </h1>
-      <p className="mt-5 max-w-xl text-base leading-relaxed text-white/85 lg:text-lg">
-        Paid before harvest, picked after you order — every batch shows its
-        farm, district, and harvest date.
-      </p>
+      {/* Fixed height (not min-height): every slide's heading/sub length differs,
+          and a locked text zone keeps section height, background crop, and
+          controls perfectly still between slides — no content shifting. */}
+      <div className="h-[335px] lg:h-[355px]">
+        <AnimatePresence mode="wait" initial={false}>
+          <motion.div
+            key={slide.id}
+            initial={{ opacity: 0, y: reduceMotion ? 0 : 16 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={
+              reduceMotion
+                ? { opacity: 0 }
+                : {
+                    opacity: 0,
+                    y: -12,
+                    transition: { duration: 0.3, ease: "easeIn" },
+                  }
+            }
+            transition={{ duration: reduceMotion ? 0 : 0.45, ease: "easeOut" }}
+          >
+            <p className="flex items-center gap-2.5 text-sm font-semibold text-leaf">
+              <span aria-hidden className="h-px w-8 bg-leaf" />
+              {slide.kicker}
+            </p>
+            <h1 className="font-display mt-4 max-w-[16ch] text-[clamp(2.375rem,4.5vw+1rem,5.5rem)] leading-[1.02] font-bold tracking-[-0.02em] text-cream">
+              {slide.heading}
+            </h1>
+            <p className="mt-5 max-w-xl text-base leading-relaxed text-cream/85 lg:text-lg">
+              {slide.subheading}
+            </p>
+          </motion.div>
+        </AnimatePresence>
+      </div>
 
       <form
         action="/batches"
@@ -43,7 +77,7 @@ export function HeroContent({ reduceMotion }: { reduceMotion: boolean }) {
         />
         <Button
           type="submit"
-          className="h-12 shrink-0 bg-white px-5 text-base font-semibold text-brand-900 hover:bg-cream"
+          className="h-12 shrink-0 bg-leaf px-5 text-base text-ink hover:bg-leaf/90"
         >
           <Search aria-hidden className="size-4" />
           Search
@@ -53,7 +87,7 @@ export function HeroContent({ reduceMotion }: { reduceMotion: boolean }) {
       <div className="mt-6 flex flex-wrap gap-3">
         <Button
           render={<Link href="/batches" />}
-          className="h-12 bg-white px-6 text-base font-semibold text-brand-900 hover:bg-cream"
+          className="h-12 bg-leaf px-6 text-base text-ink hover:bg-leaf/90"
         >
           Browse Harvests
         </Button>

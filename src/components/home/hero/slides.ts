@@ -6,6 +6,10 @@ export interface HeroSlide {
   alt: string;
   bgClassName: string;
   fgClassName: string;
+  /** Small leaf-coloured label above the heading. */
+  kicker: string;
+  heading: string;
+  subheading: string;
 }
 
 /**
@@ -21,6 +25,10 @@ export const HERO_SLIDES: HeroSlide[] = [
     alt: "Rows of lush green crops stretching toward misty hills at sunrise",
     bgClassName: "object-center",
     fgClassName: "object-center",
+    kicker: "From verified farmer groups",
+    heading: "Fresh Harvest, Straight from Farmers to Your Home",
+    subheading:
+      "Paid before harvest, picked after you order — every batch shows its farm, district, and harvest date.",
   },
   {
     id: "farmer-sunrise",
@@ -28,6 +36,10 @@ export const HERO_SLIDES: HeroSlide[] = [
     alt: "Farmer crouching in a lush green field placing freshly picked vegetables into a basket at sunrise",
     bgClassName: "object-[30%_50%]",
     fgClassName: "object-[65%_50%]",
+    kicker: "Harvested by hand, in season",
+    heading: "Picked by hand, straight from the field",
+    subheading:
+      "Pre-order in kilograms before harvest day, and your share is picked fresh after you order.",
   },
   {
     id: "produce-flatlay",
@@ -35,6 +47,10 @@ export const HERO_SLIDES: HeroSlide[] = [
     alt: "Fresh organic vegetables — cabbage, tomatoes, carrots, cucumbers and leafy greens — arranged on a wooden table",
     bgClassName: "object-center",
     fgClassName: "object-center",
+    kicker: "No middlemen between you and the farm",
+    heading: "Farm-gate freshness, fairly priced",
+    subheading:
+      "Buy directly from farmer groups at a fair price for them, and fresher produce for you — no middlemen in between.",
   },
 ];
 

@@ -125,7 +125,7 @@ DESKTOP ≥lg · full-bleed bg slider + left scrim; content container 1280
 │ ┌──────────────────────────────┐  ┌──────────────────────────────────────┐ │
 │ │ Fresh Harvest, Straight      │  │                                      │ │
 │ │ from Farmers to Your Home    │  │   FOREGROUND PHOTO (same slide,      │ │
-│ │ (Sora H1 clamp ~73px lh1.02) │  │   framed rounded-2xl, crossfade     │ │
+│ │ (Sora clamp, per-slide copy) │  │   framed rounded-2xl, crossfade     │ │
 │ │ Paid before harvest, picked  │  │   700ms synced to bg)                │ │
 │ │ after you order.             │  │                                      │ │
 │ │ ┌──────────────────────────┐ │  └──────────────────────────────────────┘ │
