@@ -1,0 +1,56 @@
+import type { LucideIcon } from "lucide-react";
+import { cn } from "@/lib/utils";
+
+export interface StatLedgerItem {
+  label: string;
+  value: React.ReactNode;
+  hint?: string;
+  icon?: LucideIcon;
+}
+
+/**
+ * The dashboard's signature figure strip: one white surface divided by
+ * hairlines instead of four floating identical cards. Columns: 2 on
+ * mobile, 4 from md. Every figure must come from real data.
+ */
+export function StatLedger({
+  items,
+  className,
+  label = "Key figures",
+}: {
+  items: StatLedgerItem[];
+  className?: string;
+  label?: string;
+}) {
+  return (
+    <section
+      aria-label={label}
+      className={cn(
+        "overflow-hidden rounded-2xl border border-line bg-white",
+        className,
+      )}
+    >
+      <dl className="grid grid-cols-2 gap-px bg-line md:grid-cols-4">
+        {items.map((item) => {
+          const Icon = item.icon;
+          return (
+            <div key={item.label} className="bg-white p-5 md:p-6">
+              <dt className="flex items-center gap-1.5 text-xs font-medium text-muted-foreground">
+                {Icon ? <Icon aria-hidden className="size-3.5" /> : null}
+                {item.label}
+              </dt>
+              <dd className="font-display mt-2 text-2xl leading-none font-semibold tracking-[-0.01em] text-brand-900 tabular-nums">
+                {item.value}
+              </dd>
+              {item.hint ? (
+                <p className="mt-2 text-xs leading-relaxed text-muted-foreground">
+                  {item.hint}
+                </p>
+              ) : null}
+            </div>
+          );
+        })}
+      </dl>
+    </section>
+  );
+}

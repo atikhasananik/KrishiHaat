@@ -1,0 +1,234 @@
+"use client";
+
+import { useEffect, useState } from "react";
+import { Package, RefreshCw, TriangleAlert } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Skeleton } from "@/components/ui/skeleton";
+import {
+  Table,
+  TableBody,
+  TableCaption,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
+import { DashboardPageHeader } from "@/components/dashboard/shared/dashboard-page-header";
+import { EmptyState } from "@/components/dashboard/shared/empty-state";
+import { RemoteImage } from "@/components/dashboard/shared/remote-image";
+import { StatusBadge } from "@/components/dashboard/shared/status-badge";
+import { StockProgress } from "@/components/dashboard/shared/stock-progress";
+import { cn } from "@/lib/utils";
+import { formatBdt, formatDate } from "@/lib/dashboard/format";
+import {
+  ApiError,
+  BATCH_STATUSES,
+  listAdminBatches,
+  type Batch,
+  type BatchStatus,
+} from "@/lib/api";
+
+function messageFor(error: unknown, fallback: string) {
+  return error instanceof ApiError ? error.message : fallback;
+}
+
+const FILTERS: { label: string; value: BatchStatus | undefined }[] = [
+  { label: "All", value: undefined },
+  ...BATCH_STATUSES.map((status) => ({
+    label: status.charAt(0).toUpperCase() + status.slice(1),
+    value: status,
+  })),
+];
+
+export default function AdminHarvestsPage() {
+  const [status, setStatus] = useState<BatchStatus | undefined>(undefined);
+  const [batches, setBatches] = useState<Batch[] | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [reloadKey, setReloadKey] = useState(0);
+
+  useEffect(() => {
+    let cancelled = false;
+    (async () => {
+      try {
+        const data = await listAdminBatches(status);
+        if (!cancelled) {
+          setBatches(data);
+          setError(null);
+        }
+      } catch (loadError) {
+        if (!cancelled) {
+          setError(messageFor(loadError, "Could not load harvests."));
+        }
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [reloadKey, status]);
+
+  const refresh = () => setReloadKey((key) => key + 1);
+  const chooseFilter = (value: BatchStatus | undefined) => {
+    if (value === status) return;
+    setBatches(null);
+    setError(null);
+    setStatus(value);
+  };
+
+  const loading = batches === null && !error;
+
+  return (
+    <div className="mx-auto w-full max-w-6xl">
+      <DashboardPageHeader
+        title="Harvests"
+        description="Every harvest across all operators, read-only. Stock is derived from the live available kg."
+      />
+
+      <div className="mt-5 flex flex-wrap gap-1.5" role="group" aria-label="Filter by status">
+        {FILTERS.map((filter) => {
+          const active = filter.value === status;
+          return (
+            <button
+              key={filter.label}
+              type="button"
+              aria-pressed={active}
+              onClick={() => chooseFilter(filter.value)}
+              className={cn(
+                "h-8 rounded-full border px-3 text-xs font-medium transition-colors focus-visible:ring-2 focus-visible:ring-brand-700 focus-visible:outline-none",
+                active
+                  ? "border-brand-900 bg-brand-900 text-white"
+                  : "border-line bg-white text-muted-foreground hover:border-brand-700/40 hover:text-brand-900",
+              )}
+            >
+              {filter.label}
+            </button>
+          );
+        })}
+      </div>
+
+      <div className="mt-4 overflow-hidden rounded-2xl border border-line bg-white">
+        {loading ? (
+          <div aria-busy="true" aria-label="Loading harvests" className="space-y-3 p-5">
+            {[0, 1, 2, 3].map((row) => (
+              <div key={row} className="flex items-center gap-3">
+                <Skeleton className="size-10 rounded-lg" />
+                <div className="flex-1 space-y-2">
+                  <Skeleton className="h-3.5 w-52 max-w-full" />
+                  <Skeleton className="h-3 w-32" />
+                </div>
+                <Skeleton className="hidden h-2 w-24 rounded-full sm:block" />
+              </div>
+            ))}
+          </div>
+        ) : error ? (
+          <div className="flex flex-col items-center px-6 py-12 text-center">
+            <span className="flex size-12 items-center justify-center rounded-full bg-[#fdecea]">
+              <TriangleAlert aria-hidden className="size-5 text-[#b3261e]" strokeWidth={1.7} />
+            </span>
+            <h2 className="font-display mt-4 text-base font-semibold text-brand-900">
+              Harvests didn&rsquo;t load
+            </h2>
+            <p className="mt-1.5 max-w-sm text-sm text-muted-foreground">{error}</p>
+            <Button variant="outline" onClick={refresh} className="mt-5 h-9 gap-1.5 text-[13px]">
+              <RefreshCw aria-hidden className="size-3.5" />
+              Try again
+            </Button>
+          </div>
+        ) : batches && batches.length === 0 ? (
+          <EmptyState
+            icon={Package}
+            title={status ? `No ${status} harvests` : "No harvests yet"}
+            description={
+              status
+                ? "Nothing matches this filter right now. Try another status."
+                : "When verified operators publish harvests they appear here."
+            }
+            action={
+              status ? (
+                <Button variant="outline" onClick={() => chooseFilter(undefined)} className="h-9 text-[13px]">
+                  Show all
+                </Button>
+              ) : undefined
+            }
+          />
+        ) : batches ? (
+          <>
+            <div className="hidden md:block">
+              <Table>
+                <TableCaption className="sr-only">All harvests on the platform</TableCaption>
+                <TableHeader>
+                  <TableRow className="hover:bg-transparent">
+                    <TableHead className="pl-5 text-xs text-muted-foreground">Harvest</TableHead>
+                    <TableHead className="text-xs text-muted-foreground">Operator</TableHead>
+                    <TableHead className="text-xs text-muted-foreground">Picks on</TableHead>
+                    <TableHead className="text-xs text-muted-foreground">Stock</TableHead>
+                    <TableHead className="text-xs text-muted-foreground">Price</TableHead>
+                    <TableHead className="pr-5 text-xs text-muted-foreground">Status</TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {batches.map((batch) => (
+                    <TableRow key={batch._id}>
+                      <TableCell className="pl-5">
+                        <div className="flex items-center gap-3">
+                          <RemoteImage src={batch.image} alt={batch.title} className="size-10 shrink-0 rounded-lg" />
+                          <div className="min-w-0">
+                            <p className="max-w-56 truncate font-medium text-ink">{batch.title}</p>
+                            <p className="truncate text-xs text-muted-foreground">
+                              {batch.cropName} · {batch.district}
+                            </p>
+                          </div>
+                        </div>
+                      </TableCell>
+                      <TableCell>
+                        <p className="max-w-40 truncate text-sm text-ink">{batch.farmName}</p>
+                        <p className="max-w-40 truncate text-xs text-muted-foreground">{batch.operatorEmail}</p>
+                      </TableCell>
+                      <TableCell className="text-sm whitespace-nowrap text-muted-foreground tabular-nums">
+                        {formatDate(batch.harvestDate)}
+                      </TableCell>
+                      <TableCell>
+                        <StockProgress availableKg={batch.availableKg} totalKg={batch.totalKg} />
+                      </TableCell>
+                      <TableCell className="text-sm font-semibold whitespace-nowrap text-ink tabular-nums">
+                        {formatBdt(batch.pricePerKg)}/kg
+                      </TableCell>
+                      <TableCell className="pr-5">
+                        <StatusBadge status={batch.status} />
+                      </TableCell>
+                    </TableRow>
+                  ))}
+                </TableBody>
+              </Table>
+            </div>
+
+            <ul className="grid gap-3 p-4 md:hidden">
+              {batches.map((batch) => (
+                <li key={batch._id} className="rounded-xl border border-line p-3">
+                  <div className="flex items-start gap-3">
+                    <RemoteImage src={batch.image} alt={batch.title} className="size-11 shrink-0 rounded-lg" />
+                    <div className="min-w-0 flex-1">
+                      <p className="truncate text-sm font-semibold text-ink">{batch.title}</p>
+                      <p className="truncate text-xs text-muted-foreground">
+                        {batch.farmName} · {batch.district}
+                      </p>
+                    </div>
+                    <StatusBadge status={batch.status} />
+                  </div>
+                  <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-2">
+                    <StockProgress availableKg={batch.availableKg} totalKg={batch.totalKg} />
+                    <span className="text-xs font-semibold text-ink tabular-nums">
+                      {formatBdt(batch.pricePerKg)}/kg
+                    </span>
+                    <span className="text-xs text-muted-foreground tabular-nums">
+                      Picks {formatDate(batch.harvestDate)}
+                    </span>
+                  </div>
+                </li>
+              ))}
+            </ul>
+          </>
+        ) : null}
+      </div>
+    </div>
+  );
+}

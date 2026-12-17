@@ -1,15 +1,15 @@
-# ADR-002: MongoDB with Mongoose — Five Application Collections
+# ADR-002: MongoDB Access Layer — Five Application Collections
 
 ## Status
 
-**Proposed — needs project-owner approval** (see Conflict below before any data-layer code)
+**Accepted (18 Dec 2026) — native MongoDB driver.** The project owner confirmed in the dashboard implementation brief: *"Use the official MongoDB Node.js Driver. Never use Mongoose."* The Mongoose analysis below is kept as decision history.
 
 | Field | Value |
 |---|---|
-| Status | **Proposed — needs project-owner approval** (see Conflict below before any data-layer code) |
-| Date | 17 Dec 2026 |
+| Status | **Accepted** — native driver (`mongodb` ^7.10.1), no ODM |
+| Date | 17 Dec 2026 (proposed) · 18 Dec 2026 (owner decision) |
 
-> ⚠️ **Conflict requiring owner sign-off:** the assignment + current architecture task mandate **Mongoose** ("Create a Mongoose model for each collection"). The project owner previously instructed: *"I will use MongoDB with their native driver, not Mongoose"* (recorded ASSIGNMENT-ANALYSIS §3.2, SRS FR-065/OD-4). This ADR records the Mongoose option as the baseline **because the current task mandates it**, and the native-driver option as the live alternative. **Do not implement either data layer until the owner confirms one.** The design in DATABASE.md/INDEXES-AND-QUERIES.md is identical under both.
+> ✅ **Owner decision (18 Dec 2026):** use the official MongoDB Node.js driver for all five application collections. No Mongoose models are written. `users` remains BetterAuth's adapter-owned collection; the other modules use typed collection accessors (`db.collection<Document>("name")`) with hand-written validators. Exactly five application collections still holds, with BetterAuth's `session/account/verification/jwks` as infrastructure outside the count.
 
 ## Context
 
@@ -19,11 +19,11 @@ KrishiHaat needs document persistence for exactly five application collections (
 
 Which MongoDB access layer — Mongoose ODM or the official native driver — given an explicit owner instruction conflicts with the assignment's stated stack? And how is the "exactly five" constraint honoured alongside BetterAuth's tables?
 
-## Decision (Proposed)
+## Decision
 
-**Baseline (pending owner confirmation): MongoDB via Mongoose**, one model per application collection inside its feature module (`*.model.ts`), with BetterAuth's MongoDB adapter owning auth collections. `users` is BetterAuth's user collection (renamed via `modelName:"users"`), additionally modelled read/write-subset by the user module. Index/unique/atomic designs per INDEXES-AND-QUERIES.md.
+**Accepted (18 Dec 2026): MongoDB via the official native driver** (`mongodb` ^7.10.1), one typed collection accessor per application collection inside its feature module (`*.model.ts`), with BetterAuth's MongoDB adapter owning auth collections. `users` is BetterAuth's user collection (renamed via `modelName:"users"`), additionally read/written by the user module. Hand-written validators replace ODM schema casting. Index/unique/atomic designs per INDEXES-AND-QUERIES.md.
 
-**Alternative held open:** native driver (`mongodb` ^7.10.1, already installed) with per-module collection accessors + hand-written validation — functionally equivalent for every query in the catalogue.
+**Rejected alternative:** Mongoose ODM (the assignment's literal wording), overruled by the owner's explicit instruction.
 
 ## Alternatives Considered
 
