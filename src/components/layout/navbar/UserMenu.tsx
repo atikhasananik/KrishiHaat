@@ -121,6 +121,7 @@ export function UserMenu({
         </DropdownMenuItem>
         {onLogout ? (
           <DropdownMenuItem
+            variant="destructive"
             onClick={onLogout}
             className="cursor-pointer px-2 py-2 text-[15px]"
           >
