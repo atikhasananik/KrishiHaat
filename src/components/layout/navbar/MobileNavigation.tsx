@@ -111,7 +111,14 @@ export function MobileNavigation({
                     <p className="truncate text-[15px] font-medium">
                       {user.name}
                     </p>
-                    <RoleBadge role={user.role} />
+                    {user.email ? (
+                      <p className="truncate text-xs text-muted-foreground">
+                        {user.email}
+                      </p>
+                    ) : null}
+                    <span className="mt-1 block">
+                      <RoleBadge role={user.role} />
+                    </span>
                   </div>
                 </div>
                 <Button

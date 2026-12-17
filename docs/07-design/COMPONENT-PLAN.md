@@ -11,7 +11,7 @@
 | Component | Type | Props / states | Used on | Responsive / a11y |
 |---|---|---|---|---|
 | `Navbar` (+ `DesktopNavigation`, `MobileNavigation`, `NavbarActions`, `NavbarLogo`, `UserMenu`, `nav-links.ts`) | Client (dropdown, drawer state) | `user?` (name, image, role) | All public pages | Sticky; hamburger <md; active-link underline; skip-link target `#main` |
-| `AvatarDropdown` | Client | user, onLogout | Navbar, Topbar | `aria-haspopup=menu`, Esc close, focus return; role badge inside |
+| `AvatarDropdown` (+ `UserMenu`, `AuthNav` session bridge) | Client | user? (name, email, image, role), onLogout | Navbar, Topbar | `aria-haspopup=menu`, Esc close, focus return; role badge inside; avatar+truncated-name trigger; initials fallback; real Better Auth session data only |
 | `Footer` (+ `FooterBrand`, `FooterNavigation`, `FooterSocialLinks`, `footer-links.ts`, `social-links.ts`, `SocialIcons`; `NavbarLogo tone="onDark"`) | Server | `FOOTER_COLUMNS` (homepage anchors real today + PAGE-INVENTORY planned routes); `SOCIAL_LINKS` (placeholder hrefs until real URLs — C21) | All pages (root layout) | brand-950, brand column wider; 2-col tablet, stacked mobile; semantic footer/nav lists, 44px targets; current brand SVGs (lucide has none); contact/newsletter deferred until real (C20) |
 | `BackToTopButton` | Client (scroll listener, motion fade) | — (appears >600px scroll) | All pages (root layout, beside Footer) | Floating leaf circular button; smooth scroll, instant under reduced motion (§22) |
 | `AuthBrandPanel` | Server | eyebrow?, heading, description, points, imageSrc?, imageAlt? | P-06, P-07 | Shared left branding panel (~42%, hidden <lg); farmer-sunrise photograph with subtle Deep Forest Green overlay |

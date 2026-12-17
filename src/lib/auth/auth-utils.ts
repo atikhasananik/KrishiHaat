@@ -5,6 +5,7 @@ export type AppRole = "user" | "operator" | "admin";
 /** Better Auth user shape (subset) as returned to the client. */
 interface AuthUserLike {
   name?: string | null;
+  email?: string | null;
   image?: string | null;
   role?: string | null;
 }
@@ -19,6 +20,7 @@ export function toNavbarUser(user: AuthUserLike): NavbarUser {
         : "user";
   return {
     name: user.name ?? "Account",
+    email: user.email ?? undefined,
     image: user.image ?? null,
     role,
   };

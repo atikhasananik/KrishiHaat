@@ -16,9 +16,10 @@ import {
 import { cn } from "@/lib/utils";
 import { ROLE_DASHBOARD_HREF, type NavbarRole } from "./nav-links";
 
-/** Minimal identity the navbar needs; supplied by the auth layer when it exists. */
+/** Minimal identity the navbar needs, supplied by the Better Auth session. */
 export interface NavbarUser {
   name: string;
+  email?: string;
   image?: string | null;
   role: NavbarRole;
 }
@@ -70,8 +71,7 @@ export function UserMenu({
         render={
           <Button
             variant="ghost"
-            size="icon"
-            className="size-11 rounded-full hover:bg-brand-100/70"
+            className="h-11 gap-2 rounded-full pr-3 pl-1 hover:bg-brand-100/70"
           />
         }
         aria-label={`Account menu for ${user.name}`}
@@ -82,14 +82,30 @@ export function UserMenu({
             {getInitials(user.name)}
           </AvatarFallback>
         </Avatar>
+        <span className="hidden max-w-[12rem] truncate text-sm font-medium text-ink sm:inline">
+          {user.name}
+        </span>
       </DropdownMenuTrigger>
-      <DropdownMenuContent align="end" sideOffset={8} className="w-64 p-2">
-        <DropdownMenuLabel className="px-2 py-1.5">
-          <span className="block truncate text-sm font-medium text-foreground">
-            {user.name}
-          </span>
-          <span className="mt-1.5 block">
-            <RoleBadge role={user.role} />
+      <DropdownMenuContent align="end" sideOffset={8} className="w-72 p-2">
+        <DropdownMenuLabel className="flex items-start gap-3 px-2 py-2">
+          <Avatar size="lg">
+            {user.image ? <AvatarImage src={user.image} alt="" /> : null}
+            <AvatarFallback className="bg-brand-100 text-sm font-semibold text-brand-900">
+              {getInitials(user.name)}
+            </AvatarFallback>
+          </Avatar>
+          <span className="min-w-0 flex-1">
+            <span className="block truncate text-sm font-medium text-foreground">
+              {user.name}
+            </span>
+            {user.email ? (
+              <span className="mt-0.5 block truncate text-xs font-normal text-muted-foreground">
+                {user.email}
+              </span>
+            ) : null}
+            <span className="mt-1.5 block">
+              <RoleBadge role={user.role} />
+            </span>
           </span>
         </DropdownMenuLabel>
         <DropdownMenuSeparator />
@@ -106,7 +122,7 @@ export function UserMenu({
             className="cursor-pointer px-2 py-2 text-[15px]"
           >
             <LogOut aria-hidden className="size-4" />
-            Logout
+            Sign out
           </DropdownMenuItem>
         ) : null}
       </DropdownMenuContent>

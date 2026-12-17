@@ -25,8 +25,11 @@ export function AuthNav() {
     return (
       <span
         aria-hidden
-        className="h-9 w-24 animate-pulse rounded-full bg-brand-100 motion-reduce:animate-none"
-      />
+        className="flex h-11 items-center gap-2 pr-3 pl-1"
+      >
+        <span className="size-9 animate-pulse rounded-full bg-brand-100 motion-reduce:animate-none" />
+        <span className="hidden h-4 w-20 animate-pulse rounded-md bg-brand-100 motion-reduce:animate-none sm:block" />
+      </span>
     );
   }
 
