@@ -20,6 +20,7 @@
 | `CropsInSeasonSection` (+ `CropCard`, `mock-crops.ts` data) | Section server; cards client (`whileInView`) | `SeasonalCrop[]` (mock until API — C16) | Home (P-01) | Cream band, 3/2/1 grid, equal-height cards; whole card never a link (explicit Explore action → `/batches?category=…`) |
 | `FieldsToTableSection` (+ `JourneyStage`, `stages.ts` data) | Client (`whileInView` reveals) | stages array (existing project photography only) | Home (P-01) | Deep Forest editorial band; desktop dashed connectors in grid gaps, mobile vertical segments; image zoom hover (motion-safe) |
 | `BuyerTestimonialsSection` (+ `FeaturedTestimonial`, `TestimonialCard`, `CustomerAvatar`, `mock-testimonials.ts`) | Client (reveals) | `BuyerTestimonial[]` (dev mock until API — C18; empty ⇒ empty state) | Home (P-01) | Editorial featured+supporting layout on cream; stars only when rating data exists; initials avatars |
+| `FaqSection` (+ `FaqAccordion`, `FaqItem`, `FaqContactCTA`, `faqs.ts` data) and `ui/accordion` wrapper | Section server; accordion client (reveals) | `Faq[]` centralized typed array (spec-grounded copy only — C19) | Home (P-01) | White band, two-column: sticky intro + farmer photo + honest help panel left, flat hairline single-open accordion right (leaf `01–10` visual-only); Base UI keyboard/aria support, 200ms panel transition, reduced-motion instant; help panel links only to `/batches` and footer contact details — no invented channel |
 
 ## 2. Marketplace Components
 

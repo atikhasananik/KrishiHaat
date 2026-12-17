@@ -116,7 +116,7 @@ Sidebar groups: **Overview / Manage / Account** as listed per role in §7–§9.
 
 ## 3. Homepage (`/` · P-01 · FR-BROWSE-01…03)
 
-**Section order (top→bottom):** Navbar → Hero (v1.4 slider, DESIGN §27 C13) → Trust strip **[deferred with homepage build]** → Open Harvest Batches (6) → How KrishiHaat Works → Verified farmer groups → Crops in Season → Footer.
+**Section order (top→bottom):** Navbar → Hero (v1.4 slider, DESIGN §27 C13) → Trust strip **[deferred with homepage build]** → Open Harvest Batches (6) → How KrishiHaat Works → Verified farmer groups → Crops in Season → From Our Fields to Your Table → Buyer stories → FAQ → Footer.
 
 ```
 DESKTOP ≥lg · full-bleed bg slider + left scrim; content container 1280
@@ -156,6 +156,8 @@ DESKTOP ≥lg · full-bleed bg slider + left scrim; content container 1280
 │ Crops in Season — rich crop cards, 3-col grid (mock data until API, C16)    │
 │ From Our Fields to Your Table — dark forest band, 4-stage photo timeline   │
 │ Buyer stories — featured quote + 2 supporting cards (dev mock, C18)        │
+│ FAQ — sticky help intro + farmer photo + honest help panel left,           │  single-open accordion,
+│ single-open accordion (01–10) right; stacks on mobile (C19)                │  spec-grounded answers only
 └────────────────────────────────────────────────────────────────────────────┘
 ```
 
