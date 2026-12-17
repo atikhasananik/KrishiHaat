@@ -1,23 +1,13 @@
 import { DesktopNavigation } from "./DesktopNavigation";
-import { MobileNavigation } from "./MobileNavigation";
-import { NavbarActions } from "./NavbarActions";
+import { AuthNav } from "@/components/auth/AuthNav";
 import { NavbarLogo } from "./NavbarLogo";
-import type { NavbarUser } from "./UserMenu";
 
 /**
  * Public navbar (DESIGN-DIRECTION §7, WIREFRAMES §2.1).
  * Server component: interactivity lives in the client islands it composes.
- * No session is fetched here — pass `user`/`onLogout` once auth exists.
- * TODO: move into the (public) route-group layout when dashboards are built,
- * so dashboard routes use their own topbar instead of this navbar.
+ * AuthNav supplies the session-based actions (login/register or avatar menu).
  */
-export function Navbar({
-  user,
-  onLogout,
-}: {
-  user?: NavbarUser | null;
-  onLogout?: () => void;
-}) {
+export function Navbar() {
   return (
     <header className="sticky top-0 z-50 border-b border-border bg-cream text-ink">
       <a
@@ -30,10 +20,7 @@ export function Navbar({
         <NavbarLogo />
         <DesktopNavigation className="hidden flex-1 items-center justify-center md:flex" />
         <div className="ml-auto flex items-center gap-1">
-          <div className="hidden items-center gap-1.5 md:flex">
-            <NavbarActions user={user} onLogout={onLogout} />
-          </div>
-          <MobileNavigation user={user} onLogout={onLogout} />
+          <AuthNav />
         </div>
       </div>
     </header>

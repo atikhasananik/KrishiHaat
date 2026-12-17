@@ -1,7 +1,11 @@
 "use client";
 
 import * as React from "react";
+import { useRouter } from "next/navigation";
+import { Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { signUp } from "@/lib/auth/auth-client";
+import { DISTRICTS } from "@/lib/districts";
 import { FormField } from "./FormField";
 import { RegisterInput } from "./RegisterInput";
 import { PasswordInput } from "./PasswordInput";
@@ -74,20 +78,24 @@ function validate(values: RegisterFormState): Record<string, string> {
 }
 
 /**
- * Registration form (P-07). UI only for now — the actual submit is wired
- * when the BetterAuth client lands. Validation mirrors the documented
- * rules; values are preserved when validation fails.
+ * Registration form (P-07). Submits to the Better Auth server via the
+ * centralized client; validation mirrors the documented rules and values
+ * are preserved when validation fails. The optional profile image is not
+ * sent yet (no image hosting in the auth flow).
  */
 export function RegisterForm() {
+  const router = useRouter();
   const [state, setState] = React.useState<RegisterFormState>(initialState);
   const [errors, setErrors] = React.useState<Record<string, string>>({});
+  const [formError, setFormError] = React.useState<string | null>(null);
+  const [submitting, setSubmitting] = React.useState(false);
 
   const set = <K extends keyof RegisterFormState>(
     key: K,
     value: RegisterFormState[K],
   ) => {
     setState((prev) => ({ ...prev, [key]: value }));
-    // Clear the error for this field as soon as it becomes valid.
+    // Clear the error for this field as soon as it changes.
     setErrors((prev) => {
       if (!(key in prev)) return prev;
       const next = { ...prev };
@@ -96,14 +104,44 @@ export function RegisterForm() {
     });
   };
 
-  const handleSubmit = () => {
-    
+  const handleSubmit = async () => {
+    if (submitting) return;
     const nextErrors = validate(state);
-    if (Object.keys(nextErrors).length > 0) {
-      setErrors(nextErrors);
+    setErrors(nextErrors);
+    setFormError(null);
+    if (Object.keys(nextErrors).length > 0) return;
+
+    setSubmitting(true);
+    const { error } = await signUp.email({
+      name: state.fullName.trim(),
+      email: state.email.trim(),
+      password: state.password,
+      phone: state.phone.trim(),
+      district: state.district,
+      role: state.accountType === "operator" ? "operator" : "user",
+      ...(state.accountType === "operator"
+        ? { farmName: state.farmName.trim() }
+        : {}),
+    });
+    setSubmitting(false);
+
+    if (error) {
+      if (error.code === "USER_ALREADY_EXISTS_USE_ANOTHER_EMAIL") {
+        setErrors({ email: "An account with this email already exists." });
+      } else if (error.code === "INVALID_EMAIL") {
+        setErrors({ email: "Enter a valid email address." });
+      } else if (error.code?.includes("PASSWORD")) {
+        setErrors({
+          password: error.message ?? "Password does not meet requirements.",
+        });
+      } else {
+        setFormError(error.message ?? "Something went wrong. Please try again.");
+      }
       return;
     }
-    // Valid — no handler yet (BetterAuth client to be added).
+
+    router.push("/");
+    router.refresh();
   };
 
   return (
@@ -116,6 +154,7 @@ export function RegisterForm() {
         value={state.fullName}
         onChange={(e) => set("fullName", e.target.value)}
         placeholder="e.g., Rima Ahmed"
+        autoComplete="name"
       />
 
       <RegisterInput
@@ -130,18 +169,13 @@ export function RegisterForm() {
         placeholder="you@example.com"
       />
 
-      <FormField
-        id="profileImage"
-        label="Profile Image (optional)"
-      >
+      <FormField id="profileImage" label="Profile Image (optional)">
         <input
           id="profileImage"
           type="file"
           accept="image/*"
           className="h-11 w-full rounded-md border border-line bg-white px-3 text-sm text-muted-foreground file:mr-3 file:rounded-md file:border-0 file:bg-transparent file:text-sm file:font-medium"
-          onChange={(e) =>
-            set("profileImage", e.target.files?.[0] ?? null)
-          }
+          onChange={(e) => set("profileImage", e.target.files?.[0] ?? null)}
         />
       </FormField>
 
@@ -165,12 +199,14 @@ export function RegisterForm() {
         value={state.phone}
         onChange={(e) => set("phone", e.target.value)}
         placeholder="e.g., 01XXXXXXXX"
+        autoComplete="tel"
       />
 
       <DistrictSelect
         id="district"
         label="District"
         required
+        districts={[...DISTRICTS]}
         error={errors.district}
         value={state.district}
         onChange={(e) => set("district", e.target.value)}
@@ -193,13 +229,28 @@ export function RegisterForm() {
         />
       ) : null}
 
+      {formError ? (
+        <p role="alert" className="mb-4 text-sm text-destructive">
+          {formError}
+        </p>
+      ) : null}
+
       <Button
         onClick={handleSubmit}
-        className={cn(
-          "h-11 w-full text-sm font-semibold",
-        )}
+        disabled={submitting}
+        className={cn("h-11 w-full text-sm font-semibold")}
       >
-        Create account
+        {submitting ? (
+          <>
+            <Loader2
+              aria-hidden
+              className="animate-spin motion-reduce:animate-none"
+            />
+            Creating account…
+          </>
+        ) : (
+          "Create account"
+        )}
       </Button>
     </div>
   );

@@ -1,37 +1,67 @@
 "use client";
 
 import * as React from "react";
+import { useRouter } from "next/navigation";
+import { Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { signIn } from "@/lib/auth/auth-client";
+import { isSafeReturnTo } from "@/lib/auth/auth-utils";
 import { RegisterInput } from "./RegisterInput";
 import { PasswordInput } from "./PasswordInput";
 
 /**
- * Login form (UI only for now — the actual submit is wired when the
- * BetterAuth client lands). Validation mirrors the documented rules:
- * email required + valid format; password required.
+ * Login form (P-06). Submits to the Better Auth server via the
+ * centralized client; generic credential errors on purpose
+ * (FR-AUTH-05/AC-003.2 — never reveal which field was wrong).
  */
 export function LoginForm() {
+  const router = useRouter();
   const [email, setEmail] = React.useState("");
   const [password, setPassword] = React.useState("");
   const [emailError, setEmailError] = React.useState<string | undefined>();
   const [passwordError, setPasswordError] = React.useState<
     string | undefined
   >();
+  const [formError, setFormError] = React.useState<string | null>(null);
+  const [submitting, setSubmitting] = React.useState(false);
 
-  const handleSubmit = () => {
+  const handleSubmit = async () => {
+    if (submitting) return;
+    let invalid = false;
     if (!email.trim()) {
       setEmailError("Email address is required.");
-      return;
-    }
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) {
+      invalid = true;
+    } else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) {
       setEmailError("Enter a valid email address.");
-      return;
+      invalid = true;
+    } else {
+      setEmailError(undefined);
     }
     if (!password) {
       setPasswordError("Password is required.");
+      invalid = true;
+    } else {
+      setPasswordError(undefined);
+    }
+    setFormError(null);
+    if (invalid) return;
+
+    setSubmitting(true);
+    const { error } = await signIn.email({
+      email: email.trim(),
+      password,
+    });
+    setSubmitting(false);
+
+    if (error) {
+      setFormError("Email or password is incorrect.");
       return;
     }
-    // Valid — no handler yet (BetterAuth client to be added).
+
+    const params = new URLSearchParams(window.location.search);
+    const returnTo = params.get("returnTo");
+    router.push(isSafeReturnTo(returnTo) ? returnTo : "/");
+    router.refresh();
   };
 
   return (
@@ -59,11 +89,28 @@ export function LoginForm() {
         placeholder="••••••••"
       />
 
+      {formError ? (
+        <p role="alert" className="mb-4 text-sm text-destructive">
+          {formError}
+        </p>
+      ) : null}
+
       <Button
         onClick={handleSubmit}
+        disabled={submitting}
         className="h-11 w-full text-sm font-semibold"
       >
-        Sign In
+        {submitting ? (
+          <>
+            <Loader2
+              aria-hidden
+              className="animate-spin motion-reduce:animate-none"
+            />
+            Signing in…
+          </>
+        ) : (
+          "Sign In"
+        )}
       </Button>
     </div>
   );

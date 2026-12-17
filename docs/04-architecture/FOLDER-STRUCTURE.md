@@ -74,7 +74,9 @@ src/
 │   ├── dashboard/                # StatCard, DataTable helpers, ConfirmModal, EmptyState, ChartCard
 │   └── ui/                       # Button variants, badges, skeleton, toasts mount (thin wrappers)
 ├── lib/
-│   ├── auth-client.ts            # createAuthClient + jwtClient plugin (BetterAuth)
+│   ├── auth/
+│   │   ├── auth-client.ts        # createAuthClient (basePath /api/v1/auth) + inferAdditionalFields
+│   │   └── auth-utils.ts         # role mapping, safe returnTo
 │   ├── api.ts                    # fetch wrapper: base URL, Bearer injection, envelope, 401 handling
 │   ├── districts.ts              # Canonical 64-district list (mirror server copy)
 │   └── constants.ts              # Enums (categories, statuses), badge colour map
@@ -90,11 +92,11 @@ src/
 | `app/(auth)/` | Auth pages (`/login`, `/register`) + their `loading.tsx`; no Navbar/Footer | Public marketing pages |
 | `app/dashboard/` | Role layouts/pages; route segments mirror the assignment route table 1:1 | Business rules (display only) |
 | `components/layout/navbar/` | Navbar (avatar dropdown, active-route highlight, hamburger), `nav-links.ts` data | Fetching protected data without token |
-| `components/auth/` | AuthBrandPanel, AuthSplitLayout, GoogleLoginButton (login/register branding + shell) | Fetching protected data without token |
+| `components/auth/` | AuthBrandPanel, AuthSplitLayout, GoogleLoginButton, AuthNav (session bridge), ProtectedRoute (UX guard) | Fetching protected data without token |
 | `components/layout/footer/` | Footer (brand, link columns, social row, back-to-top) | Fetching protected data without token |
 | `components/batches/` | The single BatchCard used by Home + `/batches` (uniform size, Sold Out state) | Per-page card forks |
 | `lib/api.ts` | **Only** place that knows API base URL + envelope + Bearer injection | Scattering `fetch(API…)` across pages |
-| `lib/auth-client.ts` | BetterAuth client config incl. JWT client plugin (F-21) | Storing server secrets |
+| `lib/auth/` | BetterAuth client (`auth-client.ts`) + role/redirect helpers | Storing server secrets |
 | `hooks/useToken.ts` | Get JWT via `authClient.token()`, cache in memory, refetch on 401-once | `localStorage` long-lived JWT **[Recommendation]** |
 
 Route protection (UX layer): dashboard layout + per-role segment checks redirect logged-out → `/login` (with return-to), wrong-role → own dashboard/Forbidden. These guards **wait for session resolution** (no bounce on reload, F-05) and are never the security boundary — API-SPEC middlewares are.
