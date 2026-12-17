@@ -1,5 +1,5 @@
 import { FooterSocialLinks } from "./FooterSocialLinks";
-import { NavbarLogo } from "./NavbarLogo";
+import { NavbarLogo } from "../navbar/NavbarLogo";
 
 /**
  * Footer brand column (DESIGN-DIRECTION §7/§8, registers C20/C21): onDark

@@ -65,7 +65,7 @@ src/
 │           ├── batches/page.tsx
 │           └── transactions/page.tsx
 ├── components/
-│   ├── layout/                   # Navbar, Footer, DashboardSidebar, Topbar, AvatarDropdown
+│   ├── layout/                   # navbar/ (Navbar, Desktop/MobileNavigation, NavbarActions, NavbarLogo, UserMenu, nav-links) + footer/ (Footer, FooterBrand, FooterNavigation, FooterSocialLinks, BackToTopButton, footer-links, social-links, SocialIcons) + dashboard components (DashboardSidebar, Topbar, AvatarDropdown)
 │   ├── batches/                  # BatchCard (equal-height), BatchGrid, StockProgress, StatusBadge
 │   ├── forms/                    # OrderForm (live total), BatchForm, CropForm, inputs/selects
 │   ├── dashboard/                # StatCard, DataTable helpers, ConfirmModal, EmptyState, ChartCard
@@ -85,7 +85,8 @@ src/
 |---|---|---|
 | `app/(public)/` | Public pages + their `loading.tsx`; searchParams-driven `/batches` (F-02) | Dashboard shells |
 | `app/dashboard/` | Role layouts/pages; route segments mirror the assignment route table 1:1 | Business rules (display only) |
-| `components/layout/` | Navbar (avatar dropdown, active-route highlight, hamburger), Footer (X logo), sidebar/topbar | Fetching protected data without token |
+| `components/layout/navbar/` | Navbar (avatar dropdown, active-route highlight, hamburger), `nav-links.ts` data | Fetching protected data without token |
+| `components/layout/footer/` | Footer (brand, link columns, social row, back-to-top) | Fetching protected data without token |
 | `components/batches/` | The single BatchCard used by Home + `/batches` (uniform size, Sold Out state) | Per-page card forks |
 | `lib/api.ts` | **Only** place that knows API base URL + envelope + Bearer injection | Scattering `fetch(API…)` across pages |
 | `lib/auth-client.ts` | BetterAuth client config incl. JWT client plugin (F-21) | Storing server secrets |

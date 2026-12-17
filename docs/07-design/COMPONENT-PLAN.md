@@ -10,9 +10,9 @@
 
 | Component | Type | Props / states | Used on | Responsive / a11y |
 |---|---|---|---|---|
-| `Navbar` | Client (dropdown, drawer state) | `user?` (name, image, role) | All public pages | Sticky; hamburger <md; active-link underline; skip-link target `#main` |
+| `Navbar` (+ `DesktopNavigation`, `MobileNavigation`, `NavbarActions`, `NavbarLogo`, `UserMenu`, `nav-links.ts`) | Client (dropdown, drawer state) | `user?` (name, image, role) | All public pages | Sticky; hamburger <md; active-link underline; skip-link target `#main` |
 | `AvatarDropdown` | Client | user, onLogout | Navbar, Topbar | `aria-haspopup=menu`, Esc close, focus return; role badge inside |
-| `Footer` (+ `FooterBrand`, `FooterNavigation`, `FooterSocialLinks`, `FooterBottomBar`, `footer-links.ts`, `social-links.ts`, `SocialIcons`; `NavbarLogo tone="onDark"`) | Server | `FOOTER_COLUMNS` (homepage anchors real today + PAGE-INVENTORY planned routes); `SOCIAL_LINKS` (placeholder hrefs until real URLs — C21) | All pages (root layout) | brand-950, brand column wider; 2-col tablet, stacked mobile; semantic footer/nav lists, 44px targets; current brand SVGs (lucide has none); contact/newsletter deferred until real (C20) |
+| `Footer` (+ `FooterBrand`, `FooterNavigation`, `FooterSocialLinks`, `footer-links.ts`, `social-links.ts`, `SocialIcons`; `NavbarLogo tone="onDark"`) | Server | `FOOTER_COLUMNS` (homepage anchors real today + PAGE-INVENTORY planned routes); `SOCIAL_LINKS` (placeholder hrefs until real URLs — C21) | All pages (root layout) | brand-950, brand column wider; 2-col tablet, stacked mobile; semantic footer/nav lists, 44px targets; current brand SVGs (lucide has none); contact/newsletter deferred until real (C20) |
 | `BackToTopButton` | Client (scroll listener, motion fade) | — (appears >600px scroll) | All pages (root layout, beside Footer) | Floating leaf circular button; smooth scroll, instant under reduced motion (§22) |
 | `DashboardSidebar` | Client | role, collapsed, onToggle | P-11 shell | Off-canvas <lg w/ scrim; icon rail collapsed; `aria-current=page` |
 | `Topbar` | Client/Server mix | title, user | Dashboards | Sticky 64px; avatar menu same component as Navbar |

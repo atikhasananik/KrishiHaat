@@ -1,8 +1,8 @@
 import type { Metadata } from "next";
 import { DM_Sans, Sora } from "next/font/google";
-import { BackToTopButton } from "@/components/layout/BackToTopButton";
-import { Footer } from "@/components/layout/Footer";
-import { Navbar } from "@/components/layout/Navbar";
+import { BackToTopButton } from "@/components/layout/footer/BackToTopButton";
+import { Footer } from "@/components/layout/footer/Footer";
+import { Navbar } from "@/components/layout/navbar/Navbar";
 import "./globals.css";
 
 /** DM Sans: body/UI text (400/500/600). Sora: headings/brand (600/700). */

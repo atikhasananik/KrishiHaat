@@ -1,4 +1,4 @@
-import { ROLE_DASHBOARD_HREF } from "./nav-links";
+import { ROLE_DASHBOARD_HREF } from "../navbar/nav-links";
 
 export interface FooterLink {
   label: string;
