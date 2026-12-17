@@ -116,23 +116,26 @@ Sidebar groups: **Overview / Manage / Account** as listed per role in §7–§9.
 
 ## 3. Homepage (`/` · P-01 · FR-BROWSE-01…03)
 
-**Section order (top→bottom):** Navbar → Hero → Trust strip → Open Harvest Batches (6) → How KrishiHaat Works → Verified farmer groups → Crops in Season → Footer.
+**Section order (top→bottom):** Navbar → Hero (v1.4 slider, DESIGN §27 C13) → Trust strip **[deferred with homepage build]** → Open Harvest Batches (6) → How KrishiHaat Works → Verified farmer groups → Crops in Season → Footer.
 
 ```
-DESKTOP ≥lg · container 1280, cream bg
+DESKTOP ≥lg · full-bleed bg slider + left scrim; content container 1280
 ┌────────────────────────────────────────────────────────────────────────────┐
-│ HERO (cream, no gradient)                                                  │
+│ HERO (brand-950 ground; bg = slide photo full-bleed, crossfade 1000ms)    │
 │ ┌──────────────────────────────┐  ┌──────────────────────────────────────┐ │
 │ │ Fresh Harvest, Straight      │  │                                      │ │
-│ │ from Farmers to Your Home    │  │   HARVEST PHOTOGRAPH                 │ │
-│ │ (Sora H1 40/48)          │  │   rounded-2xl, object-cover          │ │
-│ │ Paid before harvest, picked  │  │                                      │ │
-│ │ after you order.             │  │ ┌──────────────────────────────────┐ │ │
-│ │ ┌──────────────────────────┐ │  │ │ ● 2,000 kg Himsagar · Rajshahi   │ │ │  live-data chip:
-│ │ │ Search harvests…      [Search]│ │ │ harvests 10 June · 740 kg left │ │ │  top open batch, real data
-│ │ └──────────────────────────┘ │  │ └──────────────────────────────────┘ │ │
-│ │ [Browse Harvests] [Sell Your Harvest]│ └──────────────────────────────────────┘ │
-│ └──────────────────────────────┘     left text col 6/12 · photo col 6/12      │
+│ │ from Farmers to Your Home    │  │   FOREGROUND PHOTO (same slide,      │ │
+│ │ (Sora H1 clamp ~73px lh1.02) │  │   framed rounded-2xl, crossfade     │ │
+│ │ Paid before harvest, picked  │  │   700ms synced to bg)                │ │
+│ │ after you order.             │  │                                      │ │
+│ │ ┌──────────────────────────┐ │  └──────────────────────────────────────┘ │
+│ │ │ Search harvests…      [Search]│ text col 7/12 · foreground col 5/12     │
+│ │ └──────────────────────────┘ │                                            │
+│ │ [Browse Harvests] [Sell Your Harvest]│                                │
+│ └──────────────────────────────┘                                            │
+│                                    ‹ ▬▬▬ ─── ─── 01/03 › ❚❚  (controls     │
+│                                     bottom-right: prev, progress segments,  │
+│                                     counter, next, pause; 6s autoplay)      │
 ├────────────────────────────────────────────────────────────────────────────┤
 │ TRUST STRIP (3 items, icon + sentence): Verified farmer groups · Paid      │
 │ securely online · Tracked to your door                                     │
@@ -154,12 +157,12 @@ DESKTOP ≥lg · container 1280, cream bg
 └────────────────────────────────────────────────────────────────────────────┘
 ```
 
-**Tablet (md–lg):** hero stacks — text block full-width (H1 32/40), search + CTAs under subline, photo below full-width `16/10` **[Recommendation R-3: hero photo aspect]**; batch grid 2 cols; How-it-Works 2×2; verified strip wraps 2-up; category tiles 3-up.
+**Tablet (md–lg):** hero stacks over the same bg — text block full-width (H1 clamp), search + CTAs under subline, foreground photo below full-width `16/10`, controls bottom-right; batch grid 2 cols; How-it-Works 2×2; verified strip wraps 2-up; category tiles 3-up.
 
-**Mobile (<md):** single column throughout — H1 32/40 → centred? No: **left-aligned** (brand voice, DESIGN §3); search field full-width above CTAs stacked full-width ([Browse Harvests] primary, [Sell Your Harvest] ghost); photo natural 4/3 below CTAs with chip overlay bottom-left; trust strip stacks 3 rows; batch grid 1 col with full-width cards; steps stack ①–④; verified strip stacks; tiles 2-up. Section padding `py-16`.
+**Mobile (<md):** single column over bg — H1 clamp floor 38px, **left-aligned**; search row + CTAs wrap; foreground photo 4/3 below CTAs; controls row anchored bottom-right of the section (44px targets, counter hidden <400px); trust strip stacks 3 rows; batch grid 1 col with full-width cards; steps stack ①–④; verified strip stacks; tiles 2-up. Hero autoplay pauses on hover/focus/toggle and is disabled under `prefers-reduced-motion` (DESIGN §22 C13 exception).
 
 **States:**
-- *Loading:* hero text skeleton + photo block; 6 card skeletons in grid geometry; sand band block for steps (never spinner-only page, DESIGN §18).
+- *Loading:* first slide is `priority` (no skeleton needed for hero imagery — bg+fg render with the page); 6 card skeletons in grid geometry; sand band block for steps (never spinner-only page, DESIGN §18).
 - *Empty:* zero open batches ⇒ batches section shows EmptyState ("No open harvests right now — check back after the next harvest" + [Browse all harvests]); shell/footer stay.
 - *Error:* API failure ≥ section level only — inline retry panel inside the affected section (§10); hero/static sections still render.
 

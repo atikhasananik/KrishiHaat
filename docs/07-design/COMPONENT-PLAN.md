@@ -15,6 +15,7 @@
 | `Footer` | Server | — | Public pages | brand-950; stacks <md; X-logo social (assignment) |
 | `DashboardSidebar` | Client | role, collapsed, onToggle | P-11 shell | Off-canvas <lg w/ scrim; icon rail collapsed; `aria-current=page` |
 | `Topbar` | Client/Server mix | title, user | Dashboards | Sticky 64px; avatar menu same component as Navbar |
+| `HeroSection` (+ `HeroBackgroundSlider`, `HeroForegroundImage`, `HeroContent`, `HeroSliderControls`, `slides.ts`) | Client (slider state/interval; content static) | slides config (single source) | Home (P-01) | v1.4 slider per DESIGN §8/§22 C13: one active-index drives bg+fg, 6s autoplay pauses on hover/focus/toggle, reduced-motion disables autoplay+crossfade; controls keyboard-operable with labelled buttons |
 
 ## 2. Marketplace Components
 

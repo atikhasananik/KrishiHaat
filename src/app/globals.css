@@ -129,6 +129,22 @@
   --sidebar-ring: oklch(0.556 0 0);
 }
 
+@keyframes hero-progress {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(1);
+  }
+}
+
+.hero-progress-fill {
+  animation-name: hero-progress;
+  animation-timing-function: linear;
+  animation-fill-mode: forwards;
+  transform-origin: left;
+}
+
 @layer base {
   * {
     @apply border-border outline-ring/50;
