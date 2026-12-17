@@ -2,8 +2,8 @@
 
 | Field | Value |
 |---|---|
-| Version | 1.0 — 17 Dec 2026 · **Specification only — no UI implemented or modified by this task** |
-| Inputs | Assignment UI rules; PRODUCT-VISION; PERSONAS; USER-JOURNEYS; COMPETITOR-RESEARCH §5–6 (patterns, never copied execution) |
+| Version | 1.1 — 17 Dec 2026 · Incorporates the owner-supplied palette/headline direction + a `frontend-design` skill review. **Specification only — no UI implemented or modified by this task.** Superseded v1.0 values/copy are listed in §27 — read it before quoting old hexes or the old hero headline from git history |
+| Inputs | Assignment UI rules; PRODUCT-VISION; PERSONAS; USER-JOURNEYS; COMPETITOR-RESEARCH §5–6 (patterns, never copied execution); owner design direction (v1.1); `frontend-design` skill (distinctiveness, restraint, writing — see §27 C5/C6/C11) |
 | Current scaffold note | `krishihaat/src/app/globals.css` is still the create-next-app default (white/zinc, Geist). Everything below **replaces** it at build time; token names here are the contract for that replacement. |
 
 ## 1. Brand Identity
@@ -12,27 +12,62 @@
 - **Mark:** a simple **leaf-in-basket / sprout** glyph drawn in one colour (brand-900 on cream; cream on brand-900 in footer). Original geometric mark — no competitor logo language, no stock illustration style.
 - **Voice in UI copy:** plain, concrete, farmer-forward: quantities in kg, dates spelled out ("Harvests 10 June"), farm/district named, money shown as exact BDT totals. No hype adjectives in transactional surfaces.
 - **Identity in one line:** *a calm, ledger-honest farm market* — cream paper background, deep leaf green ink, one harvest-amber accent used sparingly, generous whitespace, photography-forward cards. **Explicitly not:** gradient heroes, glassmorphism, neon, dense promo grids, or stock "AI farm" illustration.
+- **Synthesis (v1.1):** premium farm-to-table marketplace on the surface, modern SaaS dashboard structure underneath, natural agricultural branding on top. Public pages carry the photography and warmth; dashboards use the same tokens quieter (white cards, no hero imagery beyond crop thumbnails).
+- **What the identity must communicate → design consequence:**
+
+  | Quality | Consequence in the interface |
+  |---|---|
+  | Freshness / natural agriculture | Real harvest photography (§24), crop + district + harvest date named on every card, warm-cream ground, leaf-in-basket mark |
+  | Trust between farmer and buyer | "Verified" labelling only when true (COMPONENT-PLAN `OperatorCard`), exact kg/BDT/date facts, honest refund-pending copy — never invented testimonials, ratings, or badges |
+  | Transparency / reliability | Progress bars and hero chip fed by live batch data, prices/totals mirrored exactly from server values, status always text-labelled (§2 badge map) |
+  | Modern, premium e-commerce feel | Generous whitespace, one token system (§2/§4/§23), photography-forward cards, disciplined radius/shadow — premium comes from restraint, not decoration |
+  | Simplicity / ease of use | One primary action per view, plain concrete copy, sentence-case labels and actions (§3) |
+
+- **Also explicitly not (v1.1, per `frontend-design` skill):** the generic generated-page kit — a uniform rounded-card + identical soft-shadow treatment on everything, tracked-out all-caps eyebrows over every heading, `→`-suffixed buttons, single-word italic/coloured headline accents, or scattered fade-and-rise animations on every section. Where the brief pins a look (cream ground, green palette, serif display) it is followed deliberately — see §27 C5.
 
 ## 2. Colour Palette (design tokens)
 
-Tailwind v4 `@theme` tokens (implement in `globals.css` at build):
+Four anchor colours (v1.1 owner direction) lead the system; the supporting tokens below them are retained v1.0 decisions, adjusted only where an anchor supersedes them (§27 C1–C4). Tailwind v4 `@theme` tokens (implement in `globals.css` at build):
+
+| Anchor | Hex | Primary use |
+|---|---|---|
+| Deep Forest Green | `#174D35` | Headings, logo mark, primary buttons (white text), navigation accents |
+| Fresh Leaf Green | `#76A94C` | Secondary-button highlights, badges, positive indicators, progress-adjacent accents — **never text-bearing on cream/white** (see contrast table) |
+| Warm Cream | `#F7F5EC` | Main page background, subtle section backgrounds |
+| White | `#FFFFFF` | Cards, forms, dashboards, content surfaces |
 
 | Token | Hex | Role |
 |---|---|---|
-| `brand-950` | `#0B2E1F` | Footer background, deepest headings on cream |
-| `brand-900` | `#14532D` | Primary text headings, logo mark |
-| `brand-700` | `#1B7A43` | Primary buttons/links (white text ≈ ≥4.5:1) |
-| `brand-600` | `#176B3A` | Primary hover/active |
-| `brand-100` | `#E4F0E6` | Tints: icon chips, selected nav pill, success badge bg |
-| `cream` | `#FAF6EE` | Page background (public) |
-| `surface` | `#FFFFFF` | Cards, tables, modals |
+| `brand-950` | `#0B2E1F` | Footer background; primary-button hover/active (darker shift from forest) |
+| `brand-900` | `#174D35` | = Deep Forest anchor. Headings, logo mark, primary-button background |
+| `brand-700` | `#1B7A43` | Links, focus rings, progress fill, positive icon accents (no longer the primary-button background — §27 C1) |
+| `leaf` | `#76A94C` | = Fresh Leaf anchor. Badges/highlights/positive indicators; solid secondary buttons **with ink text only** (§23) |
+| `brand-100` | `#E4F0E6` | Leaf-green tint: icon chips, selected nav pill, success badge bg, secondary-button tint form |
+| `cream` | `#F7F5EC` | = Warm Cream anchor. Page background (public **and** dashboard content) |
+| `surface` | `#FFFFFF` | = White anchor. Cards, tables, modals |
 | `sand` | `#F3ECDC` | Alt section bands, skeleton base |
-| `harvest` | `#D98E04` | **Accent only**: eyebrow labels, Sold-Out-adjacent highlights, chart series 2. Never body text on cream (contrast) |
+| `harvest` | `#D98E04` | **Tertiary accent only**: chart series 2, unverified-operator banner accent. Never text on cream (2.46:1) — retained for status/chart distinction, subordinate to the anchors (§27 C4) |
 | `ink` | `#1E2A23` | Body text |
 | `muted` | `#5C6E62` | Secondary text (≥4.5:1 on cream/white at 14px+) |
 | `line` | `#DDE6DC` | Borders/dividers |
 | `danger-700` | `#B3261E` | Destructive actions, failed/error text |
 | `danger-50` | `#FDECEA` | Error tint backgrounds |
+
+**Accessible combinations (ratios computed from the hexes above; WCAG 2.2 AA floors: text ≥4.5:1, large text ≥3:1, non-text indicators ≥3:1):**
+
+| Pair | Ratio | Verdict |
+|---|---|---|
+| White on Deep Forest `#174D35` (primary buttons) | 9.77:1 | AAA — default primary form |
+| Deep Forest on Warm Cream / White (headings, links-emphasis) | 8.95:1 / 9.77:1 | AAA |
+| Ink `#1E2A23` on Warm Cream (body text) | 13.63:1 | AAA |
+| Muted `#5C6E62` on Warm Cream / White (secondary text ≥14px) | 4.98:1 / 5.44:1 | AA |
+| `brand-700` on Warm Cream / White (links, focus ring) | 4.92:1 / 5.37:1 | AA |
+| **Ink `#1E2A23` on Fresh Leaf `#76A94C`** (solid secondary buttons/badges) | **5.35:1** | AA — the *only* text-on-leaf form |
+| White on Fresh Leaf | 2.78:1 | ✗ never |
+| Fresh Leaf text on Cream / White | 2.55:1 / 2.78:1 | ✗ never (icons/decorative fills only, always beside a text label) |
+| Harvest `#D98E04` on Cream | 2.46:1 | ✗ never text; fills/graphics only |
+
+**Using the anchors without mechanics:** cream is the ground, white carries content, forest is spent on headings and the one primary action — if everything is forest, nothing is. Leaf green is a highlight colour (low visual weight: a badge, a progress fill, an icon, a chart series), not a second background. Body text, borders, and dividers stay neutral (`ink`/`muted`/`line`); order/payment/fulfilment states keep their semantic colours below — leaf green never replaces a status colour merely because it is also green.
 
 **Status badge colours (one map everywhere — dashboards + tracking):**
 
@@ -57,7 +92,9 @@ Tailwind v4 `@theme` tokens (implement in `globals.css` at build):
 
 > Verify both families load via `next/font/google` at build (fallback stacks: `Georgia, serif` / `system-ui, sans-serif`). Bangla shaping is out of scope unless the optional BN toggle is built — then add a Bangla-capable family decision at that time.
 
-**Type scale (desktop → mobile):** Display hero `40/48 → 32/40` · H1 page `32/40 → 26/34` · H2 section `24/32` · H3 card/table titles `18/26` · Body `16/26` · Small `14/21` · Caption/eyebrow `12/16` uppercase tracking-wide (amber eyebrow only). Headings keep **one** style system-wide (assignment consistency rule); paragraph measure ≤ 68ch on prose pages.
+**Type scale (desktop → mobile):** Display hero `40/48 → 32/40` · H1 page `32/40 → 26/34` · H2 section `24/32` · H3 card/table titles `18/26` · Body `16/26` · Small `14/21` · Caption `12/16`. Headings keep **one** style system-wide (assignment consistency rule); paragraph measure ≤ 68ch on prose pages.
+
+**Type treatment rules (v1.1, `frontend-design` skill):** the serif-vs-sans contrast carries the personality — do not add a third voice. Labels, kickers, and actions are sentence case; tracked-out all-caps is reserved for true micro-labels (table headers, badge text) and never repeated over every heading. Headlines are set straight: no single word switched to italic/colour for emphasis. UI copy follows the skill's writing rules — plain verbs, active voice, the action named exactly ("Place pre-order", not "Submit"), identical label through the flow (button → toast → tracking page); errors say what happened and how to fix it, without apology or vagueness.
 
 ## 4. Spacing System
 
@@ -91,11 +128,12 @@ Tailwind v4 defaults **[confirm at build]**: `sm 640 · md 768 · lg 1024 · xl 
 
 ## 8. Homepage Layout (composition)
 
-1. **Hero** (cream, no gradient): left — amber eyebrow "PRE-ORDER THE HARVEST", serif H1 *"Pre-order this season's harvest, straight from the farmer"*, one-line sub (paid before harvest · picked after you order), CTAs [Browse Harvests →] [Sell Your Harvest ghost]. Right — one strong farm/harvest photograph in rounded-2xl frame with a **live-data chip** overlay (e.g. "2,000 kg Himsagar · Rajshahi · harvests 10 June") sourced from the top batch — real data, not decoration. Trust strip under hero: three text items with icons (Verified farmer groups · Paid securely online · Tracked to your door).
+1. **Hero** (cream, no gradient): left — serif H1 *"Fresh Harvest, Straight from Farmers to Your Home"* (v1.1 owner headline, §27 C7), one-line sub (paid before harvest · picked after you order), a **search field** (labelled, submits to the existing `/batches?search=` route — navigation only, no new backend requirement, §27 C8) beside CTAs [Browse Harvests] [Sell Your Harvest ghost]; no eyebrow above the H1, no arrow suffix on buttons (§27 C6). Right — one strong farm/harvest photograph in rounded-2xl frame with a **live-data chip** overlay (e.g. "2,000 kg Himsagar · Rajshahi · harvests 10 June") sourced from the top batch — real data, not decoration. Trust strip under hero: three text items with icons (Verified farmer groups · Paid securely online · Tracked to your door).
 2. **Open Harvest Batches:** section header (H2 + "View all" link), 6-card grid (COMPONENT-PLAN BatchCard with harvest-progress signature).
-3. **How KrishiHaat Works:** 4 numbered steps on sand band; step 4 honest copy ("dispatched after harvest; if a harvest fails, paid orders show Refund Pending").
-4. **Extra section (original):** "Crops in season" — category tiles fed from live crop data (real counts), or district highlights; static-only fallback if data thin. No testimonials with invented quotes.
-5. Footer.
+3. **How KrishiHaat Works:** 4 numbered steps on sand band (numbering retained — the content really is a sequence); step 4 honest copy ("dispatched after harvest; if a harvest fails, paid orders show Refund Pending").
+4. **Verified farmer groups (v1.1):** real-data strip — count/coverage of verified operators, or named verified farms linked to their batches/districts — rendered only from live API data and hidden entirely when it would be empty. No invented testimonials, portraits, or ratings (§27 C9).
+5. **Extra section (original):** "Crops in season" — category tiles fed from live crop data (real counts), or district highlights; static-only fallback if data thin. No testimonials with invented quotes.
+6. Footer.
 
 ## 9. Batch Card (signature component)
 
@@ -111,7 +149,7 @@ Centred 440px card on cream with subtle top brand mark; calm form (label above i
 
 ## 12–14. Dashboards (shared shell, role content — details PAGE-INVENTORY)
 
-Shared: sidebar + topbar (photo/name/role badge + Back to Home), content bg `#F7F5EF` (between cream and white), white cards, tabular numbers, one badge colour map. **Buyer:** stat cards row (4), orders table→cards. **Operator:** unverified banner (amber-50 strip, icon + text + disabled Add-Batch explanation — visible but not alarmist), stats, forms in white cards, buyer-list table. **Admin:** stats + chart card (Recharts, brand/harvest series, labelled axes + data table fallback for a11y), CRUD tables with row actions (icon buttons + labels), verify toggle with confirmation.
+Shared: sidebar + topbar (photo/name/role badge + Back to Home), content bg = `cream` `#F7F5EC` (v1.1: the former `#F7F5EF` intermediate shade is retired — dashboards differentiate by white cards and the sidebar, not a near-identical fourth background, §27 C2), white cards, tabular numbers, one badge colour map. Each role home pairs its stat cards with a recent-activity list (buyer: latest orders; operator: latest batches/orders; admin: latest transactions) derived from the same existing endpoints — an activity *view*, never a new entity or collection (§27 C10). **Buyer:** stat cards row (4), orders table→cards. **Operator:** unverified banner (amber-50 strip, icon + text + disabled Add-Batch explanation — visible but not alarmist), stats, forms in white cards, buyer-list table. **Admin:** stats + chart card (Recharts, brand/harvest series, labelled axes + data table fallback for a11y), CRUD tables with row actions (icon buttons + labels), verify toggle with confirmation.
 
 ## 15. Forms
 
@@ -144,8 +182,8 @@ Centred icon (line-styled, brand-100 circle) + statement + single helpful action
 
 ## 21. Accessibility (WCAG 2.2 AA target)
 
-- Contrast: body text ≥4.5:1 (ink/muted on cream/white verified at build with a checker); large text ≥3:1; amber never carries body text.
-- Focus: visible `brand-700` ring on all interactive elements; logical tab order; skip-link "Skip to content" on public pages.
+- Contrast: body text ≥4.5:1 (ink/muted on cream/white verified at build with a checker); large text ≥3:1; amber never carries body text. Fresh Leaf `#76A94C` likewise never carries text on cream/white (2.55–2.78:1) and never white text on itself — text on leaf is ink only (5.35:1, §2 table).
+- Focus: visible `brand-700` ring on all interactive elements (never leaf green — 2.55:1 against cream fails the 3:1 non-text floor); logical tab order; skip-link "Skip to content" on public pages.
 - Status/meaning never colour-alone (badges carry text; progress bar has caption + `aria-valuenow`).
 - Images: descriptive `alt` (crop/farm), decorative marked empty; chart has data-table alternative.
 - Motion: `prefers-reduced-motion` disables entrance/hover transforms (Motion `useReducedMotion` / CSS media), pulse skeletons become static.
@@ -154,6 +192,64 @@ Centred icon (line-styled, brand-100 circle) + statement + single helpful action
 
 ## 22. Motion Guidelines
 
-Purpose-bound only (assignment: banner + cards): hero entrance (fade+rise 24px, 500ms ease-out, once), card grid `whileInView` stagger ≤60ms/item, hover lift 150ms, modal/toast transitions 180ms, progress-bar width transition 400ms. **Forbidden:** parallax, marquee, auto-playing carousels-as-content, layout-shifting animations, >600ms anything, animations on data-critical numbers. All transforms opacity/translate only; reduced-motion ⇒ instant. Motion library = current `motion` package per F-13.
+Purpose-bound only (assignment: banner + cards): one orchestrated hero entrance (fade+rise 24px, 500ms ease-out, once per page load), homepage card grid `whileInView` stagger ≤60ms/item on **first** view only (filter/page changes elsewhere render instantly), `BatchCard` hover lift 150ms (the signature card only — not a lift on every card in the system), modal/toast transitions 180ms, progress-bar width transition 400ms. Motion that answers an action (opening, expanding, confirming) is welcome; ambient decoration is not. **Forbidden:** parallax, marquee, auto-playing carousels-as-content, layout-shifting animations, >600ms anything, animations on data-critical numbers. All transforms opacity/translate only; reduced-motion ⇒ instant. Motion library = current `motion` package per F-13. (v1.1 narrowing per `frontend-design` skill — §27 C11.)
+
+## 23. Component Styling Principles (v1.1)
+
+One system everywhere; hierarchy is expressed by **weight and contrast**, not by giving every element a different radius and shadow.
+
+**Buttons (one primary action per view):**
+
+| Form | Treatment | When |
+|---|---|---|
+| Primary | Deep Forest `#174D35` solid, white text (9.77:1), hover `brand-950` | The single main action (Browse/Pre-order/Save/Register) |
+| Secondary | Fresh Leaf solid with **ink** text (5.35:1) — or its `brand-100` tint with forest text for lower emphasis | Positive supporting actions, highlights. Never white text on leaf |
+| Ghost | Transparent, forest/`brand-700` text, hover `brand-100` wash | Nav/login, row actions, "View all" |
+| Danger | `danger-700` solid, white text; confirm via §20 modal | Destructive only |
+
+**Cards & surfaces:** white `surface` on cream, `line` hairline border, padding 20–24px (§4), radius `rounded-2xl` (16px) for content cards and the hero frame. Flat by default — elevation (shadow) is reserved for sticky bars, dropdowns, modals, and toasts, never a uniform soft shadow under every card. `BatchCard` (§9) is the only card with a hover lift.
+
+**Controls & badges:** inputs/buttons `rounded-lg`, min-height 44px, focus ring per §21. Badges use the single §2 status map plus text labels; a leaf-green dot/icon may signal "positive" only beside its label. Chips on imagery (Sold Out, live-data) sit on solid ink/cream chips — never bare text over the photo.
+
+**Implementation principles:** follow the `frontend-design` skill's restraint-first process (one memorable element per view — here the photography/StockProgress signature — everything else quiet); build within the existing Next.js App Router + TypeScript architecture as Server Components by default per COMPONENT-PLAN, reusing its component contracts; keep all values in the centralized `@theme` tokens above (no per-page hex/radius one-offs); introduce **no new dependencies** for this direction (the icon package remains the open build-time recommendation in COMPONENT-PLAN §8 note) and change no business logic, API, or backend requirement.
+
+## 24. Photography & Imagery (v1.1)
+
+- **Real photography only:** operator-supplied batch photos (via the existing `ImageField` upload/URL flow) and genuine farm/harvest photography for the hero. No AI-generated "farm" illustration, no stock-photo faking of a specific crop/farmer, no competitor imagery.
+- **Subject rules:** the crop is identifiable and shown as harvested/sold; people, where present, are real farmers/workers in their own setting — never stock-model substitutes. No dark overlay text baked into images; captions/chips are live UI (§9), so they stay accurate when data changes.
+- **Crop/format:** hero frame and batch imagery `next/image`, `object-cover`, 4/3 for cards/gallery (§9/§10); alt text = crop + farm/district (descriptive, §21), decorative imagery marked empty. Loading placeholders are `sand` skeletons mirroring final geometry (§18) — no blank boxes, no layout shift.
+- **Illustration** is limited to the original line-style mark/empty-state art (§1/§17/§19) in brand colours — one stroke style, never mixed with photography styles.
+
+## 25. Page-Specific Direction — Summary (v1.1)
+
+Normative detail stays in §8–§20, PAGE-INVENTORY, and COMPONENT-PLAN; this is the visual intent per surface:
+
+- **Home:** photography-led hero with the v1.1 headline, search + browse actions, live-data chip; then featured batches, How It Works, verified-operator strip, Crops in Season (§8).
+- **Harvest listing (`/batches`) & details:** identical `BatchCard` grammar everywhere (image, crop, operator, ৳/kg, kg left, harvest date, min order, one Pre-order/View Details action); search/filter/sort stays URL-driven (§6, P-03). Details page = gallery + sticky purchase panel (§10).
+- **Dashboards:** one shell (sidebar + topbar), role-specific content only — stat cards, tables, recent-activity lists, role actions (Buyer: track/payments · Operator: batches/fulfilment · Admin: crops/users/verify/analytics). Quieter than public pages: same tokens, no hero photography, no extra decoration (§12–14, §27 C10).
+- **Auth & payment results:** centred white card on cream, single primary action, calm honest outcome copy (§11/§19) — trust is built by consistency here, not ornament.
+
+## 26. Do's and Don'ts (v1.1)
+
+**Do:** spend forest green on headings + the one primary action · let cream/white carry backgrounds and content · use leaf green sparingly for highlights, badges, positive indicators · pair every status colour with a text label · ground every hero/card claim in live batch data · keep sentence-case, plain-verb copy consistent from button to toast · verify every new colour pair against §2 ratios before shipping.
+**Don't:** put white or leaf text on Fresh Leaf, or leaf/harvest text on cream · treat leaf green as a status colour · stack gradients, glassmorphism, or decorative blobs behind content · give every card the same radius + soft shadow · letter-space all-caps eyebrows over every heading · accent one headline word in italic/colour · suffix buttons with arrows · animate every section/card on scroll · invent testimonials, ratings, stock farmers, or countdown urgency · copy any other marketplace's layout, imagery, or brand assets.
+
+## 27. Conflicts Identified & Superseded Decisions (v1.1 register)
+
+Recorded so future sessions don't quote v1.0 values from history. "Superseded" = replaced by the v1.1 owner direction; "Retained" = deliberately kept after review against the skill.
+
+| # | Item | v1.0 | v1.1 resolution |
+|---|---|---|---|
+| C1 | Primary green | `brand-900 #14532D` headings; `brand-700 #1B7A43` primary buttons; `brand-600` hover | **Superseded:** Deep Forest `#174D35` is now `brand-900` (headings, mark, primary-button bg, white text 9.77:1); `brand-950` is the hover; `brand-700` retained for links/focus/progress; `brand-600` retired |
+| C2 | Backgrounds | `cream #FAF6EE`; dashboard bg `#F7F5EF` | **Superseded:** Warm Cream `#F7F5EC` is the single `cream` token for public + dashboard content; `#FAF6EE`/`#F7F5EF` retired; `sand` retained for alt bands/skeletons |
+| C3 | Fresh Leaf Green | — (did not exist; `brand-100` tint only) | **Added** as `leaf #76A94C` anchor with hard contrast limits (§2): ink-text-on-leaf only; never a text or status colour |
+| C4 | Harvest amber | Accent: eyebrows, highlights, chart series 2 | **Retained, demoted:** tertiary only (chart series 2, unverified banner). Loses the eyebrow role (C6); still never body text (2.46:1) |
+| C5 | Typography | Fraunces display + Inter body [Decision] | **Retained deliberately.** The skill flags cream+serif as a generic cluster, but the brief pins the cream/green palette and the serif is grounded in market/editorial vernacular, display-only. Skill refinements adopted instead: sentence-case labels, no single-word headline accents (§3) |
+| C6 | Eyebrows/arrows | Amber all-caps hero eyebrow; "Browse Harvests →" CTA | **Removed** per skill anti-patterns: no eyebrow over the H1, no arrow-suffixed buttons, no routine all-caps chrome (micro-labels like table headers exempt) |
+| C7 | Hero headline | "Pre-order this season's harvest, straight from the farmer" | **Superseded** by owner headline "Fresh Harvest, Straight from Farmers to Your Home"; pre-order mechanics stay in the subline |
+| C8 | Hero search | Search only on `/batches` (P-03) | **Added** hero search submitting to existing `/batches?search=` — navigation reuse, no new backend requirement. PAGE-INVENTORY P-01 + COMPONENT-PLAN `SearchInput` updated to match |
+| C9 | Verified-operator section | Trust-strip item only | **Expanded** to a real-data home section (§8 item 4), hidden when empty; no invented testimonials/ratings. PAGE-INVENTORY P-01 updated |
+| C10 | Dashboard activity | Recent preview only as buyer `[Rec]` | **Generalised:** recent-activity lists on all three role homes, derived from existing endpoints — no new page, entity, or collection (5-collection invariant preserved) |
+| C11 | Motion | Grid stagger + card hover lift generally | **Narrowed** per skill: one hero entrance, first-view homepage stagger only, hover lift on `BatchCard` only (§22). Library/assignment scope unchanged |
 
 *Companions: `PAGE-INVENTORY.md` (per-page spec), `COMPONENT-PLAN.md` (component contracts).*

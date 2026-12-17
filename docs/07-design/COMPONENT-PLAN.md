@@ -30,7 +30,7 @@
 
 | Component | Type | Props / states | Used on | Notes |
 |---|---|---|---|---|
-| `SearchInput` | Client | value, onSubmit(field), debounce 300ms **[Rec]** | P-03 | URL-synced (`search`); clear button; label sr-only + placeholder |
+| `SearchInput` | Client | value, onSubmit(field), debounce 300ms **[Rec]** | P-03; P-01 hero variant (v1.1) | URL-synced (`search`); clear button; label sr-only + placeholder; hero variant submits to `/batches?search=` |
 | `FilterBar` | Client | category, district, onChange | P-03 | Native selects (reliable mobile); reset-to-page-1 handled by parent router push |
 | `SortSelect` | Client | value `price-asc\|price-desc\|harvest-asc` | P-03 | Native select, labelled |
 | `Pagination` | Client | page,totalPages,onPage | P-03 | Prev/Next + numbered (windowed with ellipses >7 pages **[Rec]**); `aria-current=page`; disabled end states |
