@@ -252,4 +252,4 @@ Recorded so future sessions don't quote v1.0 values from history. "Superseded" =
 | C10 | Dashboard activity | Recent preview only as buyer `[Rec]` | **Generalised:** recent-activity lists on all three role homes, derived from existing endpoints — no new page, entity, or collection (5-collection invariant preserved) |
 | C11 | Motion | Grid stagger + card hover lift generally | **Narrowed** per skill: one hero entrance, first-view homepage stagger only, hover lift on `BatchCard` only (§22). Library/assignment scope unchanged |
 
-*Companions: `PAGE-INVENTORY.md` (per-page spec), `COMPONENT-PLAN.md` (component contracts).*
+*Companions: `PAGE-INVENTORY.md` (per-page spec), `COMPONENT-PLAN.md` (component contracts), `WIREFRAMES.md` (text wireframes + layout per page; §12 there registers open decisions as Recommendations).*

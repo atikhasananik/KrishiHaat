@@ -3,7 +3,7 @@
 | Field | Value |
 |---|---|
 | Version | 1.0 — 17 Dec 2026 · **Plan only — no components implemented by this task** |
-| Tokens | DESIGN-DIRECTION.md (colours §2, type §3, spacing §4, breakpoints §6) |
+| Tokens | DESIGN-DIRECTION.md (colours §2, type §3, spacing §4, breakpoints §6); page layouts in `WIREFRAMES.md` |
 | Stack note | Server Components by default; Client Components only where marked. Icons: one consistent stroke set (leaf, calendar, pin, scale/kg, shield-check, wallet, truck, alert, check, x, chevrons), 20px grid. **[Recommendation]** settle the icon package at build (e.g. lucide) and verify availability then; do not hand-draw a second style. |
 
 ## 1. Layout Components

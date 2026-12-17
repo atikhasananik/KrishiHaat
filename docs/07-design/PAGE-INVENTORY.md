@@ -4,7 +4,7 @@
 |---|---|
 | Version | 1.0 — 17 Dec 2026 · Specification only — no pages implemented by this task |
 | Route source | Assignment route table (24 routes) · requests/UI states per SRS/ACCEPTANCE-CRITERIA |
-| Token/component sources | `DESIGN-DIRECTION.md`, `COMPONENT-PLAN.md` |
+| Token/component sources | `DESIGN-DIRECTION.md`, `COMPONENT-PLAN.md`, `WIREFRAMES.md` (layout per page: Home §3 · Listing §4 · Details §5 · Auth §6 · Buyer §7 · Operator §8 · Admin §9) |
 
 **Reading note:** "Data" = API source (API-SPEC endpoints). *Loading* for every route = its `loading.tsx` skeleton (§18 DESIGN-DIRECTION) unless noted; *Error* defaults: inline retry panel (§19) + toast, with page-specific errors listed.
 
