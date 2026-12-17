@@ -153,7 +153,7 @@ DESKTOP ≥lg · full-bleed bg slider + left scrim; content container 1280
 │ Verified farmer groups — real counts/districts or named verified farms,    │  render ONLY if data
 │ linked to /batches?district=… ; section hidden entirely when empty         │  exists (no placeholders)
 ├────────────────────────────────────────────────────────────────────────────┤
-│ Crops in Season — category tiles with real counts (→/batches?category=…)   │
+│ Crops in Season — rich crop cards, 3-col grid (mock data until API, C16)    │
 └────────────────────────────────────────────────────────────────────────────┘
 ```
 
