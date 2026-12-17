@@ -69,7 +69,8 @@ src/
 ├── components/
 │   ├── layout/                   # navbar/ (Navbar, Desktop/MobileNavigation, NavbarActions, NavbarLogo, UserMenu, nav-links) + footer/ (Footer, FooterBrand, FooterNavigation, FooterSocialLinks, BackToTopButton, footer-links, social-links, SocialIcons) + dashboard components (DashboardSidebar, Topbar, AvatarDropdown)
 │   ├── batches/                  # BatchCard (equal-height), BatchGrid, StockProgress, StatusBadge
-│   ├── forms/                    # OrderForm (live total), BatchForm, CropForm, inputs/selects
+│   ├── forms/                    # OrderForm (live total), BatchForm, CropForm, inputs/selects, RegisterForm, LoginForm
+│   ├── auth/                    # AuthBrandPanel, AuthSplitLayout, GoogleLoginButton (login/register branding + shell)
 │   ├── dashboard/                # StatCard, DataTable helpers, ConfirmModal, EmptyState, ChartCard
 │   └── ui/                       # Button variants, badges, skeleton, toasts mount (thin wrappers)
 ├── lib/
@@ -89,6 +90,7 @@ src/
 | `app/(auth)/` | Auth pages (`/login`, `/register`) + their `loading.tsx`; no Navbar/Footer | Public marketing pages |
 | `app/dashboard/` | Role layouts/pages; route segments mirror the assignment route table 1:1 | Business rules (display only) |
 | `components/layout/navbar/` | Navbar (avatar dropdown, active-route highlight, hamburger), `nav-links.ts` data | Fetching protected data without token |
+| `components/auth/` | AuthBrandPanel, AuthSplitLayout, GoogleLoginButton (login/register branding + shell) | Fetching protected data without token |
 | `components/layout/footer/` | Footer (brand, link columns, social row, back-to-top) | Fetching protected data without token |
 | `components/batches/` | The single BatchCard used by Home + `/batches` (uniform size, Sold Out state) | Per-page card forks |
 | `lib/api.ts` | **Only** place that knows API base URL + envelope + Bearer injection | Scattering `fetch(API…)` across pages |

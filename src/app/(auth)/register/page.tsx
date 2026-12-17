@@ -1,7 +1,18 @@
 import Link from "next/link";
-import { ArrowLeft } from "lucide-react";
 import { RegisterForm } from "@/components/forms/RegisterForm";
-import { RegisterBrandPanel } from "@/components/auth/RegisterBrandPanel";
+import { AuthBrandPanel } from "@/components/auth/AuthBrandPanel";
+import { AuthSplitLayout } from "@/components/auth/AuthSplitLayout";
+
+const registerBrandPanelProps = {
+  heading: "Grow Together. Trade Better.",
+  description:
+    "Join a growing community connecting local farmers with people who value fresh, quality harvests.",
+  points: [
+    "Connect with local farmers.",
+    "Discover seasonal harvests.",
+    "Experience a smarter way to pre-order.",
+  ],
+};
 
 /**
  * Registration page (P-07) — refined per owner direction: desktop
@@ -11,19 +22,10 @@ import { RegisterBrandPanel } from "@/components/auth/RegisterBrandPanel";
  */
 export default function RegisterPage() {
   return (
-    <div className="mx-auto w-full max-w-7xl px-4 py-16 md:px-6 lg:py-24 xl:px-8">
-      <div className="grid gap-12 lg:grid-cols-2 lg:gap-16">
-        <RegisterBrandPanel />
-
-        <div className="max-w-[560px]">
-          <Link
-            href="/"
-            className="inline-flex h-11 items-center gap-2 rounded-md px-3 text-sm font-medium text-brand-700 transition-colors hover:bg-brand-100/60 hover:text-brand-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-700/70"
-          >
-            <ArrowLeft aria-hidden className="size-4" />
-            Back to Home
-          </Link>
-
+    <AuthSplitLayout
+      left={<AuthBrandPanel {...registerBrandPanelProps} />}
+      right={
+        <>
           <h1 className="font-display mt-6 text-[24px] leading-[32px] font-semibold tracking-[-0.01em] text-brand-900 lg:text-[32px] lg:leading-[40px]">
             Create your account
           </h1>
@@ -45,8 +47,8 @@ export default function RegisterPage() {
               Sign in
             </Link>
           </p>
-        </div>
-      </div>
-    </div>
+        </>
+      }
+    />
   );
 }

@@ -14,6 +14,8 @@
 | `AvatarDropdown` | Client | user, onLogout | Navbar, Topbar | `aria-haspopup=menu`, Esc close, focus return; role badge inside |
 | `Footer` (+ `FooterBrand`, `FooterNavigation`, `FooterSocialLinks`, `footer-links.ts`, `social-links.ts`, `SocialIcons`; `NavbarLogo tone="onDark"`) | Server | `FOOTER_COLUMNS` (homepage anchors real today + PAGE-INVENTORY planned routes); `SOCIAL_LINKS` (placeholder hrefs until real URLs — C21) | All pages (root layout) | brand-950, brand column wider; 2-col tablet, stacked mobile; semantic footer/nav lists, 44px targets; current brand SVGs (lucide has none); contact/newsletter deferred until real (C20) |
 | `BackToTopButton` | Client (scroll listener, motion fade) | — (appears >600px scroll) | All pages (root layout, beside Footer) | Floating leaf circular button; smooth scroll, instant under reduced motion (§22) |
+| `AuthBrandPanel` | Server | eyebrow?, heading, description, points, imageSrc?, imageAlt? | P-06, P-07 | Shared left branding panel (~42%, hidden <lg); farmer-sunrise photograph with subtle Deep Forest Green overlay |
+| `AuthSplitLayout` | Server | left, right | P-06, P-07 | Shared shell: container max-w-7xl, grid lg:grid-cols-2 lg:gap-16, "Back to Home" link at top-left of form column |
 | `DashboardSidebar` | Client | role, collapsed, onToggle | P-11 shell | Off-canvas <lg w/ scrim; icon rail collapsed; `aria-current=page` |
 | `Topbar` | Client/Server mix | title, user | Dashboards | Sticky 64px; avatar menu same component as Navbar |
 | `HeroSection` (+ `HeroBackgroundSlider`, `HeroForegroundImage`, `HeroContent`, `HeroSliderControls`, `slides.ts`) | Client (slider state/interval; copy rotates per slide per C14, search/CTAs static) | slides config (single source incl. kicker/heading/subtext) | Home (P-01) | v1.4 slider per DESIGN §8/§22 C13/C14: one active-index drives bg+fg+text, 6s autoplay pauses on hover/focus/toggle, reduced-motion disables autoplay+crossfade; controls keyboard-operable with labelled buttons |
@@ -58,6 +60,8 @@
 | `AccountTypeSelector` | Client | value, onChange | Register | Radio cards (Buyer/Operator); farmName reveals (animated height, reduced-motion safe) |
 | `PasswordInput` | Client | value | Login/Register | Password input + show/hide toggle (Eye/EyeOff); rules hint list under register |
 | `RegisterForm` | Client | values, onSubmit | P-07 | Form composition: RegisterInput, PasswordInput, DistrictSelect, AccountTypeSelector, conditional Farm Name, optional Profile Image file input |
+| `LoginForm` | Client | values, onSubmit | P-06 | Email (RegisterInput) + Password (PasswordInput); Sign In submit (inert until BetterAuth client) |
+| `GoogleLoginButton` | Client | — | P-06 | Google "G" glyph (inlined SVG path); inert until Google provider configured |
 | `OrderForm` | Client | batch, user{name,email} | P-04 purchase panel | Read-only identity rows; qty input; **live total box** (qty×price+delivery, tabular); submit pending state; server errors mapped to fields |
 | `BatchForm` | Client | initial? (edit), crops | P-17, P-18 edit | Shared create/edit; sold-kg guard hint when editing |
 | `CropForm` | Client (modal or page) | initial? | P-21 | Category select (6), active switch |
