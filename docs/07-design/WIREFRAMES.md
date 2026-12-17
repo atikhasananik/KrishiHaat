@@ -154,6 +154,7 @@ DESKTOP ≥lg · full-bleed bg slider + left scrim; content container 1280
 │ linked to /batches?district=… ; section hidden entirely when empty         │  exists (no placeholders)
 ├────────────────────────────────────────────────────────────────────────────┤
 │ Crops in Season — rich crop cards, 3-col grid (mock data until API, C16)    │
+│ From Our Fields to Your Table — dark forest band, 4-stage photo timeline   │
 └────────────────────────────────────────────────────────────────────────────┘
 ```
 
