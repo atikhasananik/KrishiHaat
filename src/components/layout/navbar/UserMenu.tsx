@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
   DropdownMenuContent,
+  DropdownMenuGroup,
   DropdownMenuItem,
   DropdownMenuLabel,
   DropdownMenuSeparator,
@@ -87,27 +88,29 @@ export function UserMenu({
         </span>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" sideOffset={8} className="w-72 p-2">
-        <DropdownMenuLabel className="flex items-start gap-3 px-2 py-2">
-          <Avatar size="lg">
-            {user.image ? <AvatarImage src={user.image} alt="" /> : null}
-            <AvatarFallback className="bg-brand-100 text-sm font-semibold text-brand-900">
-              {getInitials(user.name)}
-            </AvatarFallback>
-          </Avatar>
-          <span className="min-w-0 flex-1">
-            <span className="block truncate text-sm font-medium text-foreground">
-              {user.name}
-            </span>
-            {user.email ? (
-              <span className="mt-0.5 block truncate text-xs font-normal text-muted-foreground">
-                {user.email}
+        <DropdownMenuGroup>
+          <DropdownMenuLabel className="flex items-start gap-3 px-2 py-2">
+            <Avatar size="lg">
+              {user.image ? <AvatarImage src={user.image} alt="" /> : null}
+              <AvatarFallback className="bg-brand-100 text-sm font-semibold text-brand-900">
+                {getInitials(user.name)}
+              </AvatarFallback>
+            </Avatar>
+            <span className="min-w-0 flex-1">
+              <span className="block truncate text-sm font-medium text-foreground">
+                {user.name}
               </span>
-            ) : null}
-            <span className="mt-1.5 block">
-              <RoleBadge role={user.role} />
+              {user.email ? (
+                <span className="mt-0.5 block truncate text-xs font-normal text-muted-foreground">
+                  {user.email}
+                </span>
+              ) : null}
+              <span className="mt-1.5 block">
+                <RoleBadge role={user.role} />
+              </span>
             </span>
-          </span>
-        </DropdownMenuLabel>
+          </DropdownMenuLabel>
+        </DropdownMenuGroup>
         <DropdownMenuSeparator />
         <DropdownMenuItem
           render={<Link href={ROLE_DASHBOARD_HREF[user.role]} />}
