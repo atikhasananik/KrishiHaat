@@ -155,6 +155,7 @@ DESKTOP ≥lg · full-bleed bg slider + left scrim; content container 1280
 ├────────────────────────────────────────────────────────────────────────────┤
 │ Crops in Season — rich crop cards, 3-col grid (mock data until API, C16)    │
 │ From Our Fields to Your Table — dark forest band, 4-stage photo timeline   │
+│ Buyer stories — featured quote + 2 supporting cards (dev mock, C18)        │
 └────────────────────────────────────────────────────────────────────────────┘
 ```
 
