@@ -159,7 +159,7 @@ DESKTOP ≥lg · full-bleed bg slider + left scrim; content container 1280
 
 **Tablet (md–lg):** hero stacks over the same bg — text block full-width (H1 clamp), search + CTAs under subline, foreground photo below full-width `16/10`, controls bottom-right; batch grid 2 cols; How-it-Works 2×2; verified strip wraps 2-up; category tiles 3-up.
 
-**Mobile (<md):** single column over bg — H1 clamp floor 38px, **left-aligned**; search row + CTAs wrap; foreground photo 4/3 below CTAs; controls row anchored bottom-right of the section (44px targets, counter hidden <400px); trust strip stacks 3 rows; batch grid 1 col with full-width cards; steps stack ①–④; verified strip stacks; tiles 2-up. Hero autoplay pauses on hover/focus/toggle and is disabled under `prefers-reduced-motion` (DESIGN §22 C13 exception).
+**Mobile (<md):** single column over bg — H1 clamp floor 38px, **left-aligned**; search row + CTAs on **one line** (compact mobile button sizing); foreground photo 16/10 below CTAs; controls row anchored bottom-right of the section (44px targets, counter hidden <400px); trust strip stacks 3 rows; batch grid 1 col with full-width cards; steps stack ①–④; verified strip stacks; tiles 2-up. Hero autoplay pauses on hover/focus/toggle and is disabled under `prefers-reduced-motion` (DESIGN §22 C13 exception).
 
 **States:**
 - *Loading:* first slide is `priority` (no skeleton needed for hero imagery — bg+fg render with the page); 6 card skeletons in grid geometry; sand band block for steps (never spinner-only page, DESIGN §18).

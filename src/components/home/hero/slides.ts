@@ -26,7 +26,7 @@ export const HERO_SLIDES: HeroSlide[] = [
     bgClassName: "object-center",
     fgClassName: "object-center",
     kicker: "From verified farmer groups",
-    heading: "Fresh Harvest, Straight from Farmers to Your Home",
+    heading: "Fresh harvest, straight from farmers",
     subheading:
       "Paid before harvest, picked after you order — every batch shows its farm, district, and harvest date.",
   },
@@ -37,7 +37,7 @@ export const HERO_SLIDES: HeroSlide[] = [
     bgClassName: "object-[30%_50%]",
     fgClassName: "object-[65%_50%]",
     kicker: "Harvested by hand, in season",
-    heading: "Picked by hand, straight from the field",
+    heading: "Picked by hand, at peak freshness",
     subheading:
       "Pre-order in kilograms before harvest day, and your share is picked fresh after you order.",
   },

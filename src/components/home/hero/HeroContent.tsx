@@ -28,7 +28,7 @@ export function HeroContent({
       {/* Fixed height (not min-height): every slide's heading/sub length differs,
           and a locked text zone keeps section height, background crop, and
           controls perfectly still between slides — no content shifting. */}
-      <div className="h-[335px] lg:h-[355px]">
+      <div className="h-[310px] lg:h-[380px]">
         <AnimatePresence mode="wait" initial={false}>
           <motion.div
             key={slide.id}
@@ -49,10 +49,10 @@ export function HeroContent({
               <span aria-hidden className="h-px w-8 bg-leaf" />
               {slide.kicker}
             </p>
-            <h1 className="font-display mt-4 max-w-[16ch] text-[clamp(2.375rem,4.5vw+1rem,5.5rem)] leading-[1.02] font-bold tracking-[-0.02em] text-cream">
+            <h1 className="font-display mt-3 max-w-[18ch] text-[clamp(2.375rem,3.4vw+1rem,4.25rem)] leading-[1.05] font-bold tracking-[-0.02em] text-cream lg:mt-4">
               {slide.heading}
             </h1>
-            <p className="mt-5 max-w-xl text-base leading-relaxed text-cream/85 lg:text-lg">
+            <p className="mt-3 max-w-xl text-base leading-relaxed text-cream/85 lg:mt-5 lg:text-lg">
               {slide.subheading}
             </p>
           </motion.div>
@@ -63,7 +63,7 @@ export function HeroContent({
         action="/batches"
         method="get"
         role="search"
-        className="mt-7 flex max-w-xl gap-2"
+        className="mt-5 flex max-w-xl gap-2 lg:mt-7"
       >
         <label htmlFor="hero-search" className="sr-only">
           Search harvests
@@ -84,17 +84,17 @@ export function HeroContent({
         </Button>
       </form>
 
-      <div className="mt-6 flex flex-wrap gap-3">
+      <div className="mt-4 flex gap-2.5 sm:gap-3 lg:mt-6">
         <Button
           render={<Link href="/batches" />}
-          className="h-12 bg-leaf px-6 text-base text-ink hover:bg-leaf/90"
+          className="h-11 bg-leaf px-3 text-[13px] text-ink hover:bg-leaf/90 sm:h-12 sm:px-6 sm:text-base"
         >
           Browse Harvests
         </Button>
         <Button
           variant="ghost"
           render={<Link href="/register" />}
-          className="h-12 px-5 text-base font-semibold text-white ring-1 ring-white/45 hover:bg-white/10 hover:text-white"
+          className="h-11 px-3 text-[13px] font-semibold text-white ring-1 ring-white/45 hover:bg-white/10 hover:text-white sm:h-12 sm:px-5 sm:text-base"
         >
           Sell Your Harvest
         </Button>

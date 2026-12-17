@@ -19,7 +19,7 @@ export function HeroForegroundImage({
   reduceMotion: boolean;
 }) {
   return (
-    <div className="relative aspect-[4/3] overflow-hidden rounded-2xl shadow-2xl ring-1 ring-white/25 md:aspect-[16/10] lg:aspect-[4/3]">
+    <div className="relative aspect-[16/10] overflow-hidden rounded-2xl shadow-2xl ring-1 ring-white/25 lg:aspect-[4/3]">
       {slides.map((slide, i) => {
         const active = i === activeIndex;
         return (
