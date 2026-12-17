@@ -1,0 +1,165 @@
+"use client";
+
+import { useState } from "react";
+import Link from "next/link";
+import { usePathname } from "next/navigation";
+import { LayoutDashboard, LogOut, Menu } from "lucide-react";
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
+import { Button } from "@/components/ui/button";
+import { Separator } from "@/components/ui/separator";
+import {
+  Sheet,
+  SheetContent,
+  SheetDescription,
+  SheetTitle,
+  SheetTrigger,
+} from "@/components/ui/sheet";
+import { cn } from "@/lib/utils";
+import { NavbarLogo } from "./NavbarLogo";
+import { isActiveNavLink, NAV_LINKS, ROLE_DASHBOARD_HREF } from "./nav-links";
+import { RoleBadge, type NavbarUser } from "./UserMenu";
+
+function getInitials(name: string): string {
+  const initials = name
+    .trim()
+    .split(/\s+/)
+    .slice(0, 2)
+    .map((word) => word[0])
+    .join("")
+    .toUpperCase();
+  return initials || "?";
+}
+
+export function MobileNavigation({
+  user,
+  onLogout,
+}: {
+  user?: NavbarUser | null;
+  onLogout?: () => void;
+}) {
+  const pathname = usePathname();
+  const [open, setOpen] = useState(false);
+  const close = () => setOpen(false);
+
+  return (
+    <Sheet open={open} onOpenChange={setOpen}>
+      <SheetTrigger
+        render={
+          <Button
+            variant="ghost"
+            size="icon"
+            className="size-11 text-ink hover:bg-brand-100/70 md:hidden"
+          />
+        }
+        aria-label="Open menu"
+      >
+        <Menu aria-hidden className="size-5" />
+      </SheetTrigger>
+      <SheetContent
+        side="right"
+        className="w-[85vw] max-w-xs bg-cream p-0 text-ink"
+      >
+        <SheetTitle className="sr-only">Menu</SheetTitle>
+        <SheetDescription className="sr-only">
+          Site navigation and account actions
+        </SheetDescription>
+
+        <div className="px-5 pt-5">
+          <NavbarLogo onNavigate={close} />
+        </div>
+
+        <nav aria-label="Primary" className="px-3 py-4">
+          <ul className="space-y-1">
+            {NAV_LINKS.map((link) => {
+              const active = isActiveNavLink(pathname, link.href);
+              return (
+                <li key={link.href}>
+                  <Link
+                    href={link.href}
+                    onClick={close}
+                    aria-current={active ? "page" : undefined}
+                    className={cn(
+                      "flex h-12 items-center rounded-lg px-3 text-base transition-colors duration-150 focus-visible:ring-2 focus-visible:ring-brand-700/70 focus-visible:outline-none",
+                      active
+                        ? "bg-brand-100 font-medium text-brand-900"
+                        : "text-ink/85 hover:bg-brand-100/60 hover:text-brand-900",
+                    )}
+                  >
+                    {link.label}
+                  </Link>
+                </li>
+              );
+            })}
+          </ul>
+        </nav>
+
+        <div className="mt-auto px-5 pb-6">
+          <Separator className="bg-line" />
+          <div className="pt-4">
+            {user ? (
+              <div className="space-y-3">
+                <div className="flex items-center gap-3">
+                  <Avatar className="size-10 shrink-0">
+                    {user.image ? (
+                      <AvatarImage src={user.image} alt="" />
+                    ) : null}
+                    <AvatarFallback className="bg-brand-100 text-sm font-semibold text-brand-900">
+                      {getInitials(user.name)}
+                    </AvatarFallback>
+                  </Avatar>
+                  <div className="min-w-0">
+                    <p className="truncate text-[15px] font-medium">
+                      {user.name}
+                    </p>
+                    <RoleBadge role={user.role} />
+                  </div>
+                </div>
+                <Button
+                  render={
+                    <Link
+                      href={ROLE_DASHBOARD_HREF[user.role]}
+                      onClick={close}
+                    />
+                  }
+                  className="h-11 w-full text-[15px] font-medium"
+                >
+                  <LayoutDashboard aria-hidden className="size-4" />
+                  Dashboard
+                </Button>
+                {onLogout ? (
+                  <Button
+                    variant="ghost"
+                    onClick={() => {
+                      close();
+                      onLogout();
+                    }}
+                    className="h-11 w-full justify-start text-[15px] font-medium text-ink hover:bg-brand-100/70"
+                  >
+                    <LogOut aria-hidden className="size-4" />
+                    Logout
+                  </Button>
+                ) : null}
+              </div>
+            ) : (
+              <div className="space-y-2">
+                <Button
+                  variant="ghost"
+                  render={<Link href="/login" onClick={close} />}
+                  className="h-11 w-full text-[15px] font-medium text-ink hover:bg-brand-100/70"
+                >
+                  Login
+                </Button>
+                <Button
+                  render={<Link href="/register" onClick={close} />}
+                  className="h-11 w-full text-[15px] font-medium"
+                >
+                  Register
+                </Button>
+              </div>
+            )}
+          </div>
+        </div>
+      </SheetContent>
+    </Sheet>
+  );
+}
