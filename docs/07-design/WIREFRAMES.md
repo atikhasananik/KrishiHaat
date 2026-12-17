@@ -307,7 +307,7 @@ DESKTOP ≥md (centred)                     MOBILE <md (same card, page padding 
 └──────────────────────────────┘          └──────────────────────────────┘
 ```
 
-**Register field order (FR-AUTH-01, normative):** Full name → Email → Password (rules hint under field: "At least 6 characters, with one uppercase and one lowercase letter"; show/hide toggle) → Phone → District (native select, 64) → Account type radio-cards ([Buyer] [Operator]) → Farm/Group Name (revealed only when Operator selected, required then) → [Create account] primary full-width → divider → [G Google] → "Already have an account? Log in".
+**Register field order (FR-AUTH-01, normative; + optional Profile Image per owner direction):** Full name → Email → Profile Image (optional file input, `accept="image/*"`) → Password (rules hint under field: "At least 6 characters, with one uppercase and one lowercase letter"; show/hide toggle) → Phone → District (native select, 64) → Account type radio-cards ([Buyer] [Operator]) → Farm/Group Name (revealed only when Operator selected, required then) → [Create account] primary full-width → "Already have an account? Log in" → `/login`. Google button omitted until the Google provider is configured.
 
 **Rules shown in wireframe:** labels above inputs, errors inline under field (never toast-only); password errors name the failed rule(s); role is never a free text/select-admin option (FR-AUTH-03 — UI offers exactly Buyer/Operator); logged-in visitor hitting either page → own dashboard (FR-AUTH-08).
 

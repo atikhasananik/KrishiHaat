@@ -48,13 +48,16 @@
 | Component | Type | Props / states | Used on | Notes |
 |---|---|---|---|---|
 | `FormField` | Client wrapper | label, error, hint, required, children | All forms | Associates label↔input, `aria-describedby` error/hint, error `role=alert` on submit |
+| `RegisterInput` | Client | standard input props | Register | Labelled text input; error/helper under field |
+| `PasswordInput` | Client | value | Register | Password input + show/hide toggle (Eye/EyeOff); rules hint under field |
 | `TextInput / NumberInput / Textarea` | Client | standard + `inputMode` | Auth, order, batch, crop | 44px; number variant tabular; kg/money `inputMode=numeric` |
 | `DistrictSelect` | Client | value, onChange | Register, order, batch, profile | Native select, 64 options (lib/districts.ts) |
 | `CropSelect` | Server-fetched options, Client control | crops(active) | BatchForm | Inactive crops absent (AC-019) |
 | `DateField` | Client | value, min | BatchForm | Native date input; server re-validates future |
 | `ImageField` | Client | value(url), onChange | BatchForm, CropForm, Profile | Upload → preview + URL text fallback; remove button; alt = field purpose |
-| `RoleCards` | Client | value user\|operator | Register | Radio group semantics; farmName reveals (animated height, reduced-motion safe) |
-| `PasswordField` | Client | value | Login/Register | Show/hide toggle (`aria-pressed`); rules hint list under register |
+| `AccountTypeSelector` | Client | value, onChange | Register | Radio cards (Buyer/Operator); farmName reveals (animated height, reduced-motion safe) |
+| `PasswordInput` | Client | value | Login/Register | Password input + show/hide toggle (Eye/EyeOff); rules hint list under register |
+| `RegisterForm` | Client | values, onSubmit | P-07 | Form composition: RegisterInput, PasswordInput, DistrictSelect, AccountTypeSelector, conditional Farm Name, optional Profile Image file input |
 | `OrderForm` | Client | batch, user{name,email} | P-04 purchase panel | Read-only identity rows; qty input; **live total box** (qty×price+delivery, tabular); submit pending state; server errors mapped to fields |
 | `BatchForm` | Client | initial? (edit), crops | P-17, P-18 edit | Shared create/edit; sold-kg guard hint when editing |
 | `CropForm` | Client (modal or page) | initial? | P-21 | Category select (6), active switch |

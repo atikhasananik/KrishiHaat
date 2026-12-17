@@ -23,7 +23,7 @@
 | # | Route — Purpose · Role | Main sections | Key components | Actions | Data | Loading / error states |
 |---|---|---|---|---|---|---|
 | P-06 | `/login` · Public (logged-in → dashboard) | Centred card: email, password (+show toggle), submit, divider, Google, link to Register; return-to honoured | FormField, PasswordField, GoogleButton | Login; Google login; navigate Register | BetterAuth sign-in; then token fetch | Submit spinner; generic credential toast (AC-007); field errors |
-| P-07 | `/register` · Public | Card: name, email, password+rules hint, phone, district select, account-type radio cards, farmName (conditional), submit, Google, link to Login | FormField, DistrictSelect, RoleCards, PasswordField | Register (buyer/operator) | BetterAuth sign-up (+additionalFields) | Inline errors per field (AC-002); duplicate-email toast (AC-004); success → dashboard |
+| P-07 | `/register` · Public | Card: name, email, profile image (optional), password+rules hint, phone, district select, account-type radio cards (Buyer/Operator), farmName (conditional on Operator), submit, link to Login | FormField, RegisterInput, PasswordInput, DistrictSelect, AccountTypeSelector, RegisterForm | Register (buyer/operator) | BetterAuth sign-up (+additionalFields) | Inline errors per field (AC-002); duplicate-email toast (AC-004); success → dashboard |
 
 ## C. Payment Results (role: buyer)
 

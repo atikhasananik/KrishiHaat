@@ -1,0 +1,57 @@
+import * as React from "react";
+import { cn } from "@/lib/utils";
+import { FormField } from "./FormField";
+
+interface DistrictSelectProps
+  extends Omit<React.ComponentProps<"select">, "id"> {
+  id: string;
+  label: string;
+  required?: boolean;
+  error?: string;
+  helper?: string;
+  districts?: string[];
+}
+
+const selectClassName =
+  "h-11 w-full rounded-md border border-line bg-white px-3 text-sm text-ink outline-none transition-shadow focus-visible:ring-2 focus-visible:ring-brand-700/70 focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-50";
+
+/**
+ * Native district `<select>` (DESIGN-DIRECTION §11: "native select (64,
+ * searchable native on mobile)"). Until the canonical 64-list exists
+ * (`lib/districts.ts`), the only option is a placeholder.
+ */
+export function DistrictSelect({
+  id,
+  label,
+  required,
+  error,
+  helper,
+  districts = [],
+  className,
+  ...props
+}: DistrictSelectProps) {
+  return (
+    <FormField
+      id={id}
+      label={label}
+      required={required}
+      error={error}
+      helper={helper}
+    >
+      <select
+        id={id}
+        required={required}
+        aria-invalid={!!error}
+        className={cn(selectClassName, className)}
+        {...props}
+      >
+        <option value="">Select your district</option>
+        {districts.map((d) => (
+          <option key={d} value={d}>
+            {d}
+          </option>
+        ))}
+      </select>
+    </FormField>
+  );
+}
