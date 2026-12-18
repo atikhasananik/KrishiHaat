@@ -2,52 +2,17 @@
 
 import { useEffect, useState } from "react";
 import { useSession } from "@/lib/auth/auth-client";
-import {
-  ArrowRight,
-  Loader2,
-  Lock,
-  RefreshCw,
-  ShieldCheck,
-  ShieldX,
-  TriangleAlert,
-  Users,
-} from "lucide-react";
+import { RefreshCw, TriangleAlert, Users } from "lucide-react";
 import { toast } from "sonner";
-import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-} from "@/components/ui/alert-dialog";
 import { Skeleton } from "@/components/ui/skeleton";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
-import {
-  Table,
-  TableBody,
-  TableCaption,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/components/ui/table";
 import { DashboardPageHeader } from "@/components/dashboard/shared/dashboard-page-header";
 import { EmptyState } from "@/components/dashboard/shared/empty-state";
-import { StatusBadge } from "@/components/dashboard/shared/status-badge";
-import { RoleBadge } from "@/components/layout/navbar/UserMenu";
-import { getInitials, formatDate } from "@/lib/dashboard/format";
 import { cn } from "@/lib/utils";
+import { RoleChangeDialog } from "@/components/dashboard/admin/users/role-change-dialog";
+import { ROLE_LABELS } from "@/components/dashboard/admin/users/role-labels";
+import { UsersTable } from "@/components/dashboard/admin/users/users-table";
+import { VerifyOperatorDialog } from "@/components/dashboard/admin/users/verify-operator-dialog";
 import {
   ApiError,
   changeUserRole,
@@ -64,40 +29,8 @@ const FILTERS: { label: string; value: PlatformRole | undefined }[] = [
   { label: "Admins", value: "admin" },
 ];
 
-const ROLE_LABELS: Record<PlatformRole, string> = {
-  user: "Buyer",
-  operator: "Operator",
-  admin: "Admin",
-};
-
-/** Plain-language consequence shown in the role-change confirmation. */
-function roleChangeConsequence(user: PlatformUser, nextRole: PlatformRole) {
-  const resetNote = user.isVerified ? " Their verification resets." : "";
-  if (nextRole === "admin") {
-    return `They gain full admin access, including managing users, crops and batches.${resetNote}`;
-  }
-  if (user.role === "admin") {
-    return `They will immediately lose admin access and move to the ${ROLE_LABELS[nextRole].toLowerCase()} dashboard.${resetNote}`;
-  }
-  if (nextRole === "operator") {
-    return `They will use the operator dashboard and must be verified before publishing harvests.${resetNote}`;
-  }
-  return `They will use the buyer dashboard and lose operator tools. Existing harvests and orders stay in the platform history.${resetNote}`;
-}
-
 function messageFor(error: unknown, fallback: string) {
   return error instanceof ApiError ? error.message : fallback;
-}
-
-function UserAvatar({ user }: { user: PlatformUser }) {
-  return (
-    <Avatar className="size-9">
-      {user.image ? <AvatarImage src={user.image} alt="" /> : null}
-      <AvatarFallback className="bg-brand-100 text-xs font-semibold text-brand-900">
-        {getInitials(user.name)}
-      </AvatarFallback>
-    </Avatar>
-  );
 }
 
 export default function AdminUsersPage() {
@@ -290,280 +223,29 @@ export default function AdminUsersPage() {
             }
           />
         ) : users ? (
-          <>
-            <div className="hidden lg:block">
-              <Table>
-                <TableCaption className="sr-only">KrishiHaat user accounts</TableCaption>
-                <TableHeader>
-                  <TableRow className="hover:bg-transparent">
-                    <TableHead className="pl-5 text-xs text-muted-foreground">Account</TableHead>
-                    <TableHead className="text-xs text-muted-foreground">Role</TableHead>
-                    <TableHead className="text-xs text-muted-foreground">District</TableHead>
-                    <TableHead className="text-xs text-muted-foreground">Joined</TableHead>
-                    <TableHead className="pr-5 text-right text-xs text-muted-foreground">Verification</TableHead>
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {users.map((user) => (
-                    <TableRow key={user.id}>
-                      <TableCell className="max-w-44 pl-5">
-                        <div className="flex items-center gap-3">
-                          <UserAvatar user={user} />
-                          <div className="min-w-0">
-                            <p className="truncate font-medium text-ink">{user.name}</p>
-                            <p className="truncate text-xs text-muted-foreground">{user.email}</p>
-                          </div>
-                        </div>
-                      </TableCell>
-                      <TableCell>
-                        <RoleCell
-                          user={user}
-                          currentUserId={currentUserId}
-                          onRequestChange={requestRoleChange}
-                        />
-                      </TableCell>
-                      <TableCell className="text-sm text-muted-foreground">
-                        {user.district ?? "—"}
-                      </TableCell>
-                      <TableCell className="text-sm whitespace-nowrap text-muted-foreground tabular-nums">
-                        {formatDate(user.createdAt)}
-                      </TableCell>
-                      <TableCell className="pr-5 text-right">
-                        <VerificationCell user={user} onToggle={() => setTarget(user)} />
-                      </TableCell>
-                    </TableRow>
-                  ))}
-                </TableBody>
-              </Table>
-            </div>
-
-            <ul className="grid gap-3 p-4 lg:hidden">
-              {users.map((user) => (
-                <li key={user.id} className="rounded-xl border border-line p-3">
-                  <div className="flex flex-wrap items-start gap-3">
-                    <UserAvatar user={user} />
-                    <div className="min-w-0 flex-1 basis-40">
-                      <p className="truncate text-sm font-semibold text-ink">{user.name}</p>
-                      <p className="truncate text-xs text-muted-foreground">{user.email}</p>
-                    </div>
-                    <RoleCell
-                      user={user}
-                      currentUserId={currentUserId}
-                      onRequestChange={requestRoleChange}
-                    />
-                  </div>
-                  <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
-                    <span className="text-xs text-muted-foreground">
-                      {user.district ?? "No district"} · Joined {formatDate(user.createdAt)}
-                    </span>
-                    <VerificationCell user={user} onToggle={() => setTarget(user)} />
-                  </div>
-                </li>
-              ))}
-            </ul>
-          </>
+          <UsersTable
+            users={users}
+            currentUserId={currentUserId}
+            onRequestChangeRole={requestRoleChange}
+            onToggleVerify={setTarget}
+          />
         ) : null}
       </div>
 
-      {target ? (
-        <AlertDialog open onOpenChange={(open) => !open && !verifying && setTarget(null)}>
-          <AlertDialogContent>
-            <AlertDialogHeader>
-              <AlertDialogTitle>
-                {target.isVerified ? "Unverify" : "Verify"} {target.name}?
-              </AlertDialogTitle>
-              <AlertDialogDescription>
-                {target.isVerified
-                  ? "They keep their existing harvests, but cannot publish or change anything until verified again."
-                  : "Verified operators can publish harvests and manage their pre-orders. Confirm you reviewed their farm details first."}
-              </AlertDialogDescription>
-            </AlertDialogHeader>
-            <AlertDialogFooter>
-              <AlertDialogCancel disabled={verifying}>Cancel</AlertDialogCancel>
-              <AlertDialogAction
-                disabled={verifying}
-                onClick={(event) => {
-                  event.preventDefault();
-                  void confirmVerification();
-                }}
-                className={cn("gap-1.5", target.isVerified && "bg-destructive text-white hover:bg-destructive/90")}
-              >
-                {verifying ? (
-                  <>
-                    <Loader2 aria-hidden className="animate-spin motion-reduce:animate-none" />
-                    Saving…
-                  </>
-                ) : target.isVerified ? (
-                  "Unverify operator"
-                ) : (
-                  "Verify operator"
-                )}
-              </AlertDialogAction>
-            </AlertDialogFooter>
-          </AlertDialogContent>
-        </AlertDialog>
-      ) : null}
+      <VerifyOperatorDialog
+        target={target}
+        verifying={verifying}
+        onClose={() => setTarget(null)}
+        onConfirm={() => void confirmVerification()}
+      />
 
-      {roleTarget && pendingRole ? (
-        <AlertDialog
-          open
-          onOpenChange={(open) => !open && closeRoleDialog()}
-        >
-          <AlertDialogContent size="lg">
-            <AlertDialogHeader>
-              <AlertDialogTitle>
-                Change {roleTarget.name}&rsquo;s role?
-              </AlertDialogTitle>
-              <AlertDialogDescription>
-                {roleChangeConsequence(roleTarget, pendingRole)}
-              </AlertDialogDescription>
-            </AlertDialogHeader>
-            <div className="flex flex-col gap-3 rounded-xl border border-line bg-sand/50 px-4 py-3 sm:flex-row sm:items-center">
-              <div className="flex min-w-0 flex-1 items-center gap-3">
-                <UserAvatar user={roleTarget} />
-                <div className="min-w-0 flex-1">
-                  <p className="truncate text-sm font-medium text-ink">
-                    {roleTarget.name}
-                  </p>
-                  <p className="truncate text-xs text-muted-foreground">
-                    {roleTarget.email}
-                  </p>
-                </div>
-              </div>
-              <div className="flex items-center gap-2 self-center sm:self-auto">
-                <RoleBadge
-                  role={roleTarget.role}
-                  superAdmin={roleTarget.isSuperAdmin}
-                />
-                <ArrowRight
-                  aria-hidden
-                  className="size-4 shrink-0 text-muted-foreground"
-                />
-                <RoleBadge role={pendingRole} />
-              </div>
-            </div>
-            <AlertDialogFooter>
-              <AlertDialogCancel disabled={changingRole}>
-                Cancel
-              </AlertDialogCancel>
-              <AlertDialogAction
-                disabled={changingRole}
-                onClick={(event) => {
-                  event.preventDefault();
-                  void confirmRoleChange();
-                }}
-                className={cn(
-                  "gap-1.5",
-                  roleTarget.role === "admin" &&
-                    pendingRole !== "admin" &&
-                    "bg-destructive text-white hover:bg-destructive/90",
-                )}
-              >
-                {changingRole ? (
-                  <>
-                    <Loader2 aria-hidden className="animate-spin motion-reduce:animate-none" />
-                    Changing role…
-                  </>
-                ) : (
-                  `Change role to ${ROLE_LABELS[pendingRole]}`
-                )}
-              </AlertDialogAction>
-            </AlertDialogFooter>
-          </AlertDialogContent>
-        </AlertDialog>
-      ) : null}
+      <RoleChangeDialog
+        target={roleTarget}
+        pendingRole={pendingRole}
+        changing={changingRole}
+        onClose={closeRoleDialog}
+        onConfirm={() => void confirmRoleChange()}
+      />
     </div>
-  );
-}
-
-function VerificationCell({
-  user,
-  onToggle,
-}: {
-  user: PlatformUser;
-  onToggle: () => void;
-}) {
-  if (user.role !== "operator") {
-    return <span className="text-xs text-muted-foreground">Not applicable</span>;
-  }
-  return user.isVerified ? (
-    <span className="inline-flex items-center gap-2">
-      <StatusBadge status="verified" />
-      <Button variant="ghost" size="sm" onClick={onToggle} className="h-7 gap-1 text-[11px] text-muted-foreground hover:text-destructive">
-        <ShieldX aria-hidden className="size-3" />
-        Unverify
-      </Button>
-    </span>
-  ) : (
-    <span className="inline-flex items-center gap-2">
-      <StatusBadge status="pending" />
-      <Button variant="outline" size="sm" onClick={onToggle} className="h-7 gap-1 text-[11px]">
-        <ShieldCheck aria-hidden className="size-3" />
-        Verify
-      </Button>
-    </span>
-  );
-}
-
-/**
- * Role display/control for one row. Every admin sees the select; for
- * regular admins the page-level handler answers with an explanation
- * toast (role changes are super-admin only, ADR-005) and the select
- * stays on the current role. Picking a value as super admin opens the
- * confirmation dialog — the select only moves once the change succeeds
- * and the list refreshes. The super admin row and the actor's own row
- * are locked.
- */
-function RoleCell({
-  user,
-  currentUserId,
-  onRequestChange,
-}: {
-  user: PlatformUser;
-  currentUserId?: string;
-  onRequestChange: (user: PlatformUser, role: PlatformRole) => void;
-}) {
-  const isSelf = user.id === currentUserId;
-
-  if (user.isSuperAdmin || isSelf) {
-    return (
-      <span className="inline-flex items-center gap-1.5">
-        <RoleBadge role={user.role} superAdmin={user.isSuperAdmin} />
-        {isSelf ? (
-          <span className="text-[11px] text-muted-foreground">You</span>
-        ) : null}
-        {user.isSuperAdmin ? (
-          <>
-            <Lock aria-hidden className="size-3 text-muted-foreground" />
-            <span className="sr-only">Role protected</span>
-          </>
-        ) : null}
-      </span>
-    );
-  }
-
-  return (
-    <Select
-      value={user.role}
-      onValueChange={(value) =>
-        onRequestChange(user, value as PlatformRole)
-      }
-    >
-      <SelectTrigger
-        className="h-8 w-32 text-xs"
-        aria-label={`Change role for ${user.name}`}
-      >
-        <SelectValue />
-      </SelectTrigger>
-      <SelectContent>
-        {(Object.entries(ROLE_LABELS) as [PlatformRole, string][]).map(
-          ([value, label]) => (
-            <SelectItem key={value} value={value}>
-              {label}
-            </SelectItem>
-          ),
-        )}
-      </SelectContent>
-    </Select>
   );
 }

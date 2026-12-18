@@ -30,8 +30,8 @@ import {
   updateCrop,
   type Crop,
   type CropCategory,
-  type CropInput,
 } from "@/lib/api";
+import { validateCropForm } from "./crop-form-dialog.validation";
 
 /**
  * Create/edit crop dialog. Mounted only while open (and keyed by crop),
@@ -63,25 +63,12 @@ export function CropFormDialog({
     event.preventDefault();
     if (saving) return;
 
-    const nextErrors: Record<string, string> = {};
-    if (!name.trim()) nextErrors.name = "Name is required.";
-    if (!image.trim()) nextErrors.image = "Image URL is required.";
-    else if (!/^(\/[^/\s]\S*|https?:\/\/\S+)$/i.test(image.trim()))
-      nextErrors.image =
-        "Enter a valid http(s) image URL or a same-site path (e.g. /images/crops/mango.webp).";
-    if (!season.trim()) nextErrors.season = "Season is required.";
-    if (!description.trim())
-      nextErrors.description = "Description is required.";
-    setErrors(nextErrors);
-    if (Object.keys(nextErrors).length > 0) return;
-
-    const input: CropInput = {
-      name: name.trim(),
+    const { errors: nextErrors, input } = validateCropForm(
+      { name, image, season, description },
       category,
-      image: image.trim(),
-      season: season.trim(),
-      description: description.trim(),
-    };
+    );
+    setErrors(nextErrors);
+    if (!input) return;
 
     setSaving(true);
     try {

@@ -1,6 +1,3 @@
-"use client";
-
-import { useEffect, useState } from "react";
 import Link from "next/link";
 import {
   ArrowLeft,
@@ -19,64 +16,14 @@ import { StatusBadge } from "@/components/dashboard/shared/status-badge";
 import { StockProgress } from "@/components/dashboard/shared/stock-progress";
 import { PreOrderForm } from "./pre-order-form";
 import { formatBdt, formatDate } from "@/lib/dashboard/format";
-import { ApiError, getBatch, type Batch } from "@/lib/api";
+import { getBatchServer } from "@/lib/api/server";
+import type { Batch } from "@/lib/api";
 
 /* eslint-disable @next/next/no-img-element */
 
-export function BatchDetails({ id }: { id: string }) {
-  const [batch, setBatch] = useState<Batch | null>(null);
-  const [error, setError] = useState<string | null>(null);
-  const [reloadKey, setReloadKey] = useState(0);
-
-  useEffect(() => {
-    let cancelled = false;
-    (async () => {
-      try {
-        const data = await getBatch(id);
-        if (!cancelled) {
-          setBatch(data);
-          setError(null);
-        }
-      } catch (loadError) {
-        if (!cancelled) {
-          setError(
-            loadError instanceof ApiError
-              ? loadError.message
-              : "Could not load this harvest.",
-          );
-        }
-      }
-    })();
-    return () => {
-      cancelled = true;
-    };
-  }, [id, reloadKey]);
-
-  if (error) {
-    return (
-      <div className="mx-auto flex max-w-lg flex-col items-center px-4 py-20 text-center">
-        <span className="flex size-12 items-center justify-center rounded-full bg-[#fdecea]">
-          <TriangleAlert aria-hidden className="size-5 text-[#b3261e]" strokeWidth={1.7} />
-        </span>
-        <h1 className="font-display mt-4 text-xl font-semibold text-brand-900">
-          This harvest isn&rsquo;t available
-        </h1>
-        <p className="mt-2 text-sm text-muted-foreground">{error}</p>
-        <div className="mt-6 flex gap-2">
-          <Button variant="outline" onClick={() => setReloadKey((key) => key + 1)} className="h-9 gap-1.5 text-[13px]">
-            <RefreshCw aria-hidden className="size-3.5" />
-            Try again
-          </Button>
-          <Button render={<Link href="/batches" />} className="h-9 text-[13px]">
-            All harvests
-          </Button>
-        </div>
-      </div>
-    );
-  }
-
-  if (!batch) {
-    return (
+/** Suspense fallback for the server-rendered harvest details. */
+export function BatchDetailsSkeleton() {
+  return (
       <div aria-busy="true" aria-label="Loading harvest" className="mx-auto w-full max-w-7xl px-4 py-10 md:px-6 xl:px-8">
         <Skeleton className="h-4 w-28" />
         <div className="mt-6 grid gap-8 lg:grid-cols-[1.05fr_0.95fr]">
@@ -89,6 +36,37 @@ export function BatchDetails({ id }: { id: string }) {
             <Skeleton className="h-24 w-full rounded-xl" />
             <Skeleton className="h-10 w-full" />
           </div>
+        </div>
+      </div>
+  );
+}
+
+/**
+ * Harvest details (Server Component): data is fetched server-side from
+ * the public batches endpoint; the pre-order form stays a client island.
+ */
+export async function BatchDetails({ id }: { id: string }) {
+  let batch: Batch;
+  try {
+    batch = await getBatchServer(id);
+  } catch (loadError) {
+    return (
+      <div className="mx-auto flex max-w-lg flex-col items-center px-4 py-20 text-center">
+        <span className="flex size-12 items-center justify-center rounded-full bg-[#fdecea]">
+          <TriangleAlert aria-hidden className="size-5 text-[#b3261e]" strokeWidth={1.7} />
+        </span>
+        <h1 className="font-display mt-4 text-xl font-semibold text-brand-900">
+          This harvest isn&rsquo;t available
+        </h1>
+        <p className="mt-2 text-sm text-muted-foreground">{loadError instanceof Error ? loadError.message : "Could not load this harvest."}</p>
+        <div className="mt-6 flex gap-2">
+          <Button variant="outline" render={<Link href={`/batches/${id}`} />} className="h-9 gap-1.5 text-[13px]">
+            <RefreshCw aria-hidden className="size-3.5" />
+            Try again
+          </Button>
+          <Button render={<Link href="/batches" />} className="h-9 text-[13px]">
+            All harvests
+          </Button>
         </div>
       </div>
     );

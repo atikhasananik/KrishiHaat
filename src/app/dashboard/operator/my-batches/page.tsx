@@ -2,65 +2,19 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import {
-  CheckCircle2,
-  ClipboardList,
-  Loader2,
-  MoreHorizontal,
-  Pencil,
-  Plus,
-  RefreshCw,
-  ShieldAlert,
-  Sprout,
-  Trash2,
-  TriangleAlert,
-  Truck,
-  XCircle,
-} from "lucide-react";
+import { Plus, RefreshCw, ShieldAlert, Sprout, TriangleAlert } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-} from "@/components/ui/alert-dialog";
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuSeparator,
-  DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
 import { Skeleton } from "@/components/ui/skeleton";
-import {
-  Table,
-  TableBody,
-  TableCaption,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/components/ui/table";
 import { DashboardPageHeader } from "@/components/dashboard/shared/dashboard-page-header";
 import { EmptyState } from "@/components/dashboard/shared/empty-state";
-import { RemoteImage } from "@/components/dashboard/shared/remote-image";
-import { StatusBadge } from "@/components/dashboard/shared/status-badge";
-import { StockProgress } from "@/components/dashboard/shared/stock-progress";
-import { BatchForm } from "@/components/dashboard/operator/batch-form";
+import { BatchesTable } from "@/components/dashboard/operator/my-batches/batches-table";
+import {
+  CancelBatchDialog,
+  DeleteBatchDialog,
+  EditBatchDialog,
+} from "@/components/dashboard/operator/my-batches/batch-dialogs";
 import { useSession } from "@/lib/auth/auth-client";
-import { formatBdt, formatDate } from "@/lib/dashboard/format";
 import {
   ApiError,
   deleteBatch,
@@ -246,257 +200,38 @@ export default function OperatorHarvestsPage() {
             }
           />
         ) : batches ? (
-          <>
-            <div className="hidden md:block">
-              <Table>
-                <TableCaption className="sr-only">Your harvests</TableCaption>
-                <TableHeader>
-                  <TableRow className="hover:bg-transparent">
-                    <TableHead className="pl-5 text-xs text-muted-foreground">Harvest</TableHead>
-                    <TableHead className="text-xs text-muted-foreground">Picks on</TableHead>
-                    <TableHead className="text-xs text-muted-foreground">Stock</TableHead>
-                    <TableHead className="text-xs text-muted-foreground">Price</TableHead>
-                    <TableHead className="text-xs text-muted-foreground">Status</TableHead>
-                    <TableHead className="pr-5 text-right text-xs text-muted-foreground">Actions</TableHead>
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {batches.map((batch) => (
-                    <TableRow key={batch._id}>
-                      <TableCell className="pl-5">
-                        <div className="flex items-center gap-3">
-                          <RemoteImage src={batch.image} alt={batch.title} className="size-10 shrink-0 rounded-lg" />
-                          <div className="min-w-0">
-                            <p className="max-w-56 truncate font-medium text-ink">{batch.title}</p>
-                            <p className="truncate text-xs text-muted-foreground">
-                              {batch.cropName} · {batch.district}
-                            </p>
-                          </div>
-                        </div>
-                      </TableCell>
-                      <TableCell className="text-sm whitespace-nowrap text-muted-foreground tabular-nums">
-                        {formatDate(batch.harvestDate)}
-                      </TableCell>
-                      <TableCell>
-                        <StockProgress availableKg={batch.availableKg} totalKg={batch.totalKg} />
-                      </TableCell>
-                      <TableCell className="text-sm font-semibold whitespace-nowrap text-ink tabular-nums">
-                        {formatBdt(batch.pricePerKg)}/kg
-                      </TableCell>
-                      <TableCell>
-                        <StatusBadge status={batch.status} />
-                      </TableCell>
-                      <TableCell className="pr-5 text-right">
-                        <DropdownMenu>
-                          <DropdownMenuTrigger
-                            render={<Button variant="ghost" size="icon-sm" aria-label={`Actions for ${batch.title}`} />}
-                          >
-                            <MoreHorizontal aria-hidden />
-                          </DropdownMenuTrigger>
-                          <DropdownMenuContent align="end" className="w-44">
-                            <DropdownMenuItem
-                              disabled={batch.status !== "open"}
-                              onClick={() => setEditing(batch)}
-                            >
-                              <Pencil aria-hidden />
-                              Edit harvest
-                            </DropdownMenuItem>
-                            <DropdownMenuItem render={<Link href={`/dashboard/operator/my-batches/${batch._id}`} />}>
-                              <ClipboardList aria-hidden />
-                              View orders
-                            </DropdownMenuItem>
-                            {batch.status === "open" ? (
-                              <DropdownMenuItem onClick={() => void applyStatus(batch, "dispatched")}>
-                                <Truck aria-hidden />
-                                Mark dispatched
-                              </DropdownMenuItem>
-                            ) : null}
-                            {batch.status === "dispatched" ? (
-                              <DropdownMenuItem onClick={() => void applyStatus(batch, "delivered")}>
-                                <CheckCircle2 aria-hidden />
-                                Mark delivered
-                              </DropdownMenuItem>
-                            ) : null}
-                            {batch.status === "open" ? (
-                              <DropdownMenuItem variant="destructive" onClick={() => setCancelling(batch)}>
-                                <XCircle aria-hidden />
-                                Cancel harvest
-                              </DropdownMenuItem>
-                            ) : null}
-                            <DropdownMenuSeparator />
-                            <DropdownMenuItem variant="destructive" onClick={() => setDeleting(batch)}>
-                              <Trash2 aria-hidden />
-                              Delete harvest
-                            </DropdownMenuItem>
-                          </DropdownMenuContent>
-                        </DropdownMenu>
-                      </TableCell>
-                    </TableRow>
-                  ))}
-                </TableBody>
-              </Table>
-            </div>
-
-            <ul className="grid gap-3 p-4 md:hidden">
-              {batches.map((batch) => (
-                <li key={batch._id} className="rounded-xl border border-line p-3">
-                  <div className="flex items-start gap-3">
-                    <RemoteImage src={batch.image} alt={batch.title} className="size-11 shrink-0 rounded-lg" />
-                    <div className="min-w-0 flex-1">
-                      <p className="truncate text-sm font-semibold text-ink">{batch.title}</p>
-                      <p className="truncate text-xs text-muted-foreground">
-                        {batch.cropName} · {batch.district}
-                      </p>
-                    </div>
-                    <DropdownMenu>
-                      <DropdownMenuTrigger
-                        render={<Button variant="ghost" size="icon-sm" aria-label={`Actions for ${batch.title}`} />}
-                      >
-                        <MoreHorizontal aria-hidden />
-                      </DropdownMenuTrigger>
-                      <DropdownMenuContent align="end" className="w-44">
-                        <DropdownMenuItem disabled={batch.status !== "open"} onClick={() => setEditing(batch)}>
-                          <Pencil aria-hidden />
-                          Edit harvest
-                        </DropdownMenuItem>
-                        <DropdownMenuItem render={<Link href={`/dashboard/operator/my-batches/${batch._id}`} />}>
-                          <ClipboardList aria-hidden />
-                          View orders
-                        </DropdownMenuItem>
-                        {batch.status === "open" ? (
-                          <DropdownMenuItem onClick={() => void applyStatus(batch, "dispatched")}>
-                            <Truck aria-hidden />
-                            Mark dispatched
-                          </DropdownMenuItem>
-                        ) : null}
-                        {batch.status === "dispatched" ? (
-                          <DropdownMenuItem onClick={() => void applyStatus(batch, "delivered")}>
-                            <CheckCircle2 aria-hidden />
-                            Mark delivered
-                          </DropdownMenuItem>
-                        ) : null}
-                        {batch.status === "open" ? (
-                          <DropdownMenuItem variant="destructive" onClick={() => setCancelling(batch)}>
-                            <XCircle aria-hidden />
-                            Cancel harvest
-                          </DropdownMenuItem>
-                        ) : null}
-                        <DropdownMenuSeparator />
-                        <DropdownMenuItem variant="destructive" onClick={() => setDeleting(batch)}>
-                          <Trash2 aria-hidden />
-                          Delete harvest
-                        </DropdownMenuItem>
-                      </DropdownMenuContent>
-                    </DropdownMenu>
-                  </div>
-                  <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-2">
-                    <StockProgress availableKg={batch.availableKg} totalKg={batch.totalKg} />
-                    <StatusBadge status={batch.status} />
-                    <span className="text-xs font-semibold text-ink tabular-nums">
-                      {formatBdt(batch.pricePerKg)}/kg
-                    </span>
-                    <span className="text-xs text-muted-foreground tabular-nums">
-                      Picks {formatDate(batch.harvestDate)}
-                    </span>
-                  </div>
-                </li>
-              ))}
-            </ul>
-          </>
+          <BatchesTable
+            batches={batches}
+            onEdit={setEditing}
+            onCancel={setCancelling}
+            onDelete={setDeleting}
+            onStatusChange={applyStatus}
+          />
         ) : null}
       </div>
 
-      {editing ? (
-        <Dialog open onOpenChange={(open) => !open && setEditing(null)}>
-          <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-2xl">
-            <DialogHeader>
-              <DialogTitle>Edit harvest</DialogTitle>
-              <DialogDescription>
-                Only open harvests can be edited. Stock already ordered is protected.
-              </DialogDescription>
-            </DialogHeader>
-            <BatchForm
-              key={editing._id}
-              initial={editing}
-              onCancel={() => setEditing(null)}
-              onSaved={() => {
-                setEditing(null);
-                refresh();
-              }}
-            />
-          </DialogContent>
-        </Dialog>
-      ) : null}
+      <EditBatchDialog
+        batch={editing}
+        onClose={() => setEditing(null)}
+        onSaved={() => {
+          setEditing(null);
+          refresh();
+        }}
+      />
 
-      {deleting ? (
-        <AlertDialog open onOpenChange={(open) => !open && !deleteBusy && setDeleting(null)}>
-          <AlertDialogContent>
-            <AlertDialogHeader>
-              <AlertDialogTitle>Delete “{deleting.title}”?</AlertDialogTitle>
-              <AlertDialogDescription>
-                This removes the harvest permanently. Harvests with confirmed orders are refused by the server.
-              </AlertDialogDescription>
-            </AlertDialogHeader>
-            <AlertDialogFooter>
-              <AlertDialogCancel disabled={deleteBusy}>Cancel</AlertDialogCancel>
-              <AlertDialogAction
-                variant="destructive"
-                disabled={deleteBusy}
-                onClick={(event) => {
-                  event.preventDefault();
-                  void confirmDelete();
-                }}
-                className="gap-1.5"
-              >
-                {deleteBusy ? (
-                  <>
-                    <Loader2 aria-hidden className="animate-spin motion-reduce:animate-none" />
-                    Deleting…
-                  </>
-                ) : (
-                  "Delete harvest"
-                )}
-              </AlertDialogAction>
-            </AlertDialogFooter>
-          </AlertDialogContent>
-        </AlertDialog>
-      ) : null}
+      <DeleteBatchDialog
+        batch={deleting}
+        busy={deleteBusy}
+        onClose={() => setDeleting(null)}
+        onConfirm={() => void confirmDelete()}
+      />
 
-      {cancelling ? (
-        <AlertDialog open onOpenChange={(open) => !open && !cancelBusy && setCancelling(null)}>
-          <AlertDialogContent>
-            <AlertDialogHeader>
-              <AlertDialogTitle>Cancel “{cancelling.title}”?</AlertDialogTitle>
-              <AlertDialogDescription>
-                Paid orders for this harvest become Refund Pending and its
-                stock closes. Orders that were never paid are left untouched.
-                This cannot be undone.
-              </AlertDialogDescription>
-            </AlertDialogHeader>
-            <AlertDialogFooter>
-              <AlertDialogCancel disabled={cancelBusy}>Keep harvest</AlertDialogCancel>
-              <AlertDialogAction
-                variant="destructive"
-                disabled={cancelBusy}
-                onClick={(event) => {
-                  event.preventDefault();
-                  void confirmCancel();
-                }}
-                className="gap-1.5"
-              >
-                {cancelBusy ? (
-                  <>
-                    <Loader2 aria-hidden className="animate-spin motion-reduce:animate-none" />
-                    Cancelling…
-                  </>
-                ) : (
-                  "Cancel harvest"
-                )}
-              </AlertDialogAction>
-            </AlertDialogFooter>
-          </AlertDialogContent>
-        </AlertDialog>
-      ) : null}
+      <CancelBatchDialog
+        batch={cancelling}
+        busy={cancelBusy}
+        onClose={() => setCancelling(null)}
+        onConfirm={() => void confirmCancel()}
+      />
     </div>
   );
 }

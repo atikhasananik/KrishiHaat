@@ -11,19 +11,8 @@ import { ImageUploadField } from "@/components/dashboard/shared/image-upload-fie
 import { uploadProfileImage } from "@/lib/api";
 import { normalizeDashboardRole } from "@/lib/dashboard/navigation";
 import { DISTRICTS } from "@/lib/districts";
+import { validateProfile, type ProfileErrors, type ProfileValues } from "./profile-form.validation";
 
-interface ProfileValues {
-  name: string;
-  image: string;
-  phone: string;
-  district: string;
-  address: string;
-  farmName: string;
-}
-
-type ProfileErrors = Partial<Record<keyof ProfileValues, string>>;
-
-const BD_PHONE = /^(?:\+?880|0)1[3-9]\d{8}$/;
 
 /**
  * Editable account fields. Email and role stay read-only (owned by the
@@ -52,35 +41,12 @@ export function ProfileForm() {
     setErrors((current) => ({ ...current, [field]: undefined }));
   };
 
-  const validate = (): ProfileErrors => {
-    const next: ProfileErrors = {};
-    if (!values.name.trim()) next.name = "Name is required.";
-    else if (values.name.trim().length < 2)
-      next.name = "Enter at least 2 characters.";
-
-    const phone = values.phone.trim();
-    if (phone && !BD_PHONE.test(phone.replace(/[\s-]/g, "")))
-      next.phone = "Use a Bangladeshi mobile number, e.g. 01712345678.";
-
-    const image = values.image.trim();
-    if (image && !/^(\/[^/\s]\S*|https?:\/\/\S+)$/i.test(image))
-      next.image =
-        "Enter a valid http(s) image URL or a same-site path (e.g. /images/crops/mango.webp). Leave empty to remove your picture.";
-
-    if (values.district && !(DISTRICTS as readonly string[]).includes(values.district))
-      next.district = "Choose a district from the list.";
-
-    if (role === "operator" && !values.farmName.trim())
-      next.farmName = "Farm/Group name is required.";
-
-    return next;
-  };
 
   const handleSubmit = async (event: React.FormEvent) => {
     event.preventDefault();
     if (saving || imageUploading) return;
 
-    const nextErrors = validate();
+    const nextErrors = validateProfile(values, role);
     setErrors(nextErrors);
     if (Object.values(nextErrors).some(Boolean)) return;
 

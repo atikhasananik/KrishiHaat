@@ -77,7 +77,8 @@ src/
 │   ├── auth/
 │   │   ├── auth-client.ts        # createAuthClient (basePath /api/v1/auth) + inferAdditionalFields
 │   │   └── auth-utils.ts         # role mapping, safe returnTo
-│   ├── api.ts                    # fetch wrapper: base URL, Bearer injection, envelope, 401 handling
+│   ├── api.ts                    # Facade: the single `@/lib/api` entry (re-exports ./api/*)
+│   ├── api/                      # client.ts (base URL, Bearer, envelope, 401 handling) + domain modules (crops/batches/users/stats/orders/payments) + server.ts (RSC-only public catalog fetch)
 │   ├── districts.ts              # Canonical 64-district list (mirror server copy)
 │   └── constants.ts              # Enums (categories, statuses), badge colour map
 ├── hooks/                        # useSessionUser (role-aware), useToken (fetch/refresh JWT), useDebounce (search)
@@ -95,7 +96,7 @@ src/
 | `components/auth/` | AuthBrandPanel, AuthSplitLayout, GoogleLoginButton, AuthNav (session bridge), ProtectedRoute (UX guard) | Fetching protected data without token |
 | `components/layout/footer/` | Footer (brand, link columns, social row, back-to-top) | Fetching protected data without token |
 | `components/batches/` | The single BatchCard used by Home + `/batches` (uniform size, Sold Out state) | Per-page card forks |
-| `lib/api.ts` | **Only** place that knows API base URL + envelope + Bearer injection | Scattering `fetch(API…)` across pages |
+| `lib/api.ts` + `lib/api/` | **Only** place that knows API base URL + envelope + Bearer injection (`client.ts` core; domain modules per resource; `lib/api.ts` facade keeps the single `@/lib/api` import; `server.ts` is RSC-only public fetching and never imported by client components) | Scattering `fetch(API…)` across pages |
 | `lib/auth/` | BetterAuth client (`auth-client.ts`) + role/redirect helpers | Storing server secrets |
 | `hooks/useToken.ts` | Get JWT via `authClient.token()`, cache in memory, refetch on 401-once | `localStorage` long-lived JWT **[Recommendation]** |
 
