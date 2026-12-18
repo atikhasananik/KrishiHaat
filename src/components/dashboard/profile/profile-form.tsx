@@ -12,6 +12,7 @@ import { DISTRICTS } from "@/lib/districts";
 
 interface ProfileValues {
   name: string;
+  image: string;
   phone: string;
   district: string;
   address: string;
@@ -24,7 +25,8 @@ const BD_PHONE = /^(?:\+?880|0)1[3-9]\d{8}$/;
 
 /**
  * Editable account fields. Email and role stay read-only (owned by the
- * auth server); profile images wait for an upload-storage decision.
+ * auth server). The profile picture is an image URL (same convention as
+ * crop/batch images) until upload storage exists.
  */
 export function ProfileForm() {
   const { data: session, refetch } = useSession();
@@ -33,6 +35,7 @@ export function ProfileForm() {
 
   const [values, setValues] = React.useState<ProfileValues>(() => ({
     name: user?.name ?? "",
+    image: user?.image ?? "",
     phone: user?.phone ?? "",
     district: user?.district ?? "",
     address: user?.address ?? "",
@@ -56,6 +59,11 @@ export function ProfileForm() {
     if (phone && !BD_PHONE.test(phone.replace(/[\s-]/g, "")))
       next.phone = "Use a Bangladeshi mobile number, e.g. 01712345678.";
 
+    const image = values.image.trim();
+    if (image && !/^(\/[^/\s]\S*|https?:\/\/\S+)$/i.test(image))
+      next.image =
+        "Enter a valid http(s) image URL or a same-site path (e.g. /images/crops/mango.webp). Leave empty to remove your picture.";
+
     if (values.district && !(DISTRICTS as readonly string[]).includes(values.district))
       next.district = "Choose a district from the list.";
 
@@ -76,6 +84,7 @@ export function ProfileForm() {
     setSaving(true);
     const { error } = await authClient.updateUser({
       name: values.name.trim(),
+      image: values.image.trim() || null,
       phone: values.phone.trim(),
       district: values.district,
       address: values.address.trim(),
@@ -96,6 +105,7 @@ export function ProfileForm() {
     if (!user) return;
     setValues({
       name: user.name ?? "",
+      image: user.image ?? "",
       phone: user.phone ?? "",
       district: user.district ?? "",
       address: user.address ?? "",
@@ -116,6 +126,18 @@ export function ProfileForm() {
             value={values.name}
             error={errors.name}
             onChange={(event) => set("name", event.target.value)}
+          />
+        </div>
+        <div className="sm:col-span-2">
+          <RegisterInput
+            id="profileImage"
+            label="Profile picture"
+            type="url"
+            placeholder="https://…/photo.jpg"
+            value={values.image}
+            error={errors.image}
+            helper="Paste a direct image link, or a same-site path such as /images/crops/mango.webp. Leave empty to remove your picture."
+            onChange={(event) => set("image", event.target.value)}
           />
         </div>
         <RegisterInput
