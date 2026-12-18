@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { LayoutDashboard, LogOut, UserRound } from "lucide-react";
+import { Crown, LayoutDashboard, LogOut, UserRound } from "lucide-react";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -32,7 +32,21 @@ const ROLE_LABEL: Record<NavbarRole, string> = {
 };
 
 /** One badge map for roles everywhere (COMPONENT-PLAN RoleBadge). */
-export function RoleBadge({ role }: { role: NavbarRole }) {
+export function RoleBadge({
+  role,
+  superAdmin = false,
+}: {
+  role: NavbarRole;
+  superAdmin?: boolean;
+}) {
+  if (superAdmin) {
+    return (
+      <Badge className="gap-1 bg-brand-900 font-medium text-white hover:bg-brand-900">
+        <Crown aria-hidden className="size-3" />
+        Super admin
+      </Badge>
+    );
+  }
   return (
     <Badge
       variant="secondary"

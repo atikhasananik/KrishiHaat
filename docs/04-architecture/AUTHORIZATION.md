@@ -10,6 +10,7 @@
 
 - **Principal** = DB user loaded by token email: `{ _id, email, role, isVerified, farmName }`. JWT claims (`id,email,role`) are hints; **DB row is authoritative** for role/isVerified (AUTHENTICATION §4).
 - **Roles:** `user` (Buyer) · `operator` · `admin`. Default `user`; self-registration can only produce `user`/`operator` (hook-sanitised, AUTHENTICATION §3.1).
+- **Super admin (ADR-005):** env-derived via `SUPER_ADMIN_EMAIL` (server `.env` only) — the matching DB account has effective role `admin` plus exclusive role-change rights. The flag is recomputed from the DB-loaded email on every request (`verifyToken`), never a stored role or token claim; unset env ⇒ no super admin (fail-closed). The registration hook assigns `admin` at creation only for this email.
 
 ## 2. Middleware Chain (every protected route)
 
@@ -67,7 +68,7 @@ Admin unverify ──────▶ writes blocked again immediately (DB re-rea
 ## 6. Admin Privileges & Limits
 
 Admin **can**: crop CRUD/activate, user list/filter, verify/unverify, read all batches/orders/payments, platform stats + chart.
-Admin **cannot** (by design, assignment): place orders, create/edit batches, transition batch fulfilment, alter orders/payments directly, or grant itself via registration (BR-033; first admin is provisioned out-of-band — seed/bootstrap script sets role on a created account, AUTHENTICATION §3 hook must exempt that bootstrap path explicitly in seed code, never in the public signup flow).
+Admin **cannot** (by design, assignment): place orders, create/edit batches, transition batch fulfilment, alter orders/payments directly, or grant itself via registration (BR-033; the first admin is the super admin — the AUTHENTICATION §3 hook assigns `admin` only when the registering email matches `SUPER_ADMIN_EMAIL`, ADR-005). Regular admins **cannot change account roles**: `PATCH /admin/users/:id/role` is super-admin-only (403), and the super admin account itself is untouchable.
 
 ## 7. Failure Behaviour
 

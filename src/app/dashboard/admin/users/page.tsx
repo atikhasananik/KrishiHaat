@@ -3,7 +3,9 @@
 import { useEffect, useState } from "react";
 import { useSession } from "@/lib/auth/auth-client";
 import {
+  ArrowRight,
   Loader2,
+  Lock,
   RefreshCw,
   ShieldCheck,
   ShieldX,
@@ -25,6 +27,13 @@ import {
 } from "@/components/ui/alert-dialog";
 import { Skeleton } from "@/components/ui/skeleton";
 import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import {
   Table,
   TableBody,
   TableCaption,
@@ -41,6 +50,7 @@ import { getInitials, formatDate } from "@/lib/dashboard/format";
 import { cn } from "@/lib/utils";
 import {
   ApiError,
+  changeUserRole,
   listUsers,
   setOperatorVerified,
   type PlatformRole,
@@ -53,6 +63,27 @@ const FILTERS: { label: string; value: PlatformRole | undefined }[] = [
   { label: "Operators", value: "operator" },
   { label: "Admins", value: "admin" },
 ];
+
+const ROLE_LABELS: Record<PlatformRole, string> = {
+  user: "Buyer",
+  operator: "Operator",
+  admin: "Admin",
+};
+
+/** Plain-language consequence shown in the role-change confirmation. */
+function roleChangeConsequence(user: PlatformUser, nextRole: PlatformRole) {
+  const resetNote = user.isVerified ? " Their verification resets." : "";
+  if (nextRole === "admin") {
+    return `They gain full admin access, including managing users, crops and batches.${resetNote}`;
+  }
+  if (user.role === "admin") {
+    return `They will immediately lose admin access and move to the ${ROLE_LABELS[nextRole].toLowerCase()} dashboard.${resetNote}`;
+  }
+  if (nextRole === "operator") {
+    return `They will use the operator dashboard and must be verified before publishing harvests.${resetNote}`;
+  }
+  return `They will use the buyer dashboard and lose operator tools. Existing harvests and orders stay in the platform history.${resetNote}`;
+}
 
 function messageFor(error: unknown, fallback: string) {
   return error instanceof ApiError ? error.message : fallback;
@@ -76,6 +107,10 @@ export default function AdminUsersPage() {
   const [reloadKey, setReloadKey] = useState(0);
   const [target, setTarget] = useState<PlatformUser | null>(null);
   const [verifying, setVerifying] = useState(false);
+  const [currentUserIsSuperAdmin, setCurrentUserIsSuperAdmin] = useState(false);
+  const [roleTarget, setRoleTarget] = useState<PlatformUser | null>(null);
+  const [pendingRole, setPendingRole] = useState<PlatformRole | null>(null);
+  const [changingRole, setChangingRole] = useState(false);
 
   const { data: session, isPending } = useSession();
 
@@ -86,7 +121,8 @@ export default function AdminUsersPage() {
       try {
         const data = await listUsers(role);
         if (!cancelled) {
-          setUsers(data);
+          setUsers(data.users);
+          setCurrentUserIsSuperAdmin(data.currentUserIsSuperAdmin);
           setError(null);
         }
       } catch (loadError) {
@@ -124,6 +160,47 @@ export default function AdminUsersPage() {
     }
   };
 
+  const currentUserId = session?.user.id;
+
+  const requestRoleChange = (user: PlatformUser, nextRole: PlatformRole) => {
+    if (nextRole === user.role) return;
+    if (!currentUserIsSuperAdmin) {
+      const superAdmin = users?.find((u) => u.isSuperAdmin);
+      toast.error(
+        superAdmin
+          ? `Only the super admin (${superAdmin.email}) can change account roles.`
+          : "Only the super admin can change account roles.",
+      );
+      return;
+    }
+    setRoleTarget(user);
+    setPendingRole(nextRole);
+  };
+
+  const closeRoleDialog = () => {
+    if (changingRole) return;
+    setRoleTarget(null);
+    setPendingRole(null);
+  };
+
+  const confirmRoleChange = async () => {
+    if (!roleTarget || !pendingRole) return;
+    setChangingRole(true);
+    try {
+      await changeUserRole(roleTarget.id, pendingRole);
+      toast.success(
+        `Role changed — ${roleTarget.name} is now ${ROLE_LABELS[pendingRole]}`,
+      );
+      setRoleTarget(null);
+      setPendingRole(null);
+      refresh();
+    } catch (changeError) {
+      toast.error(messageFor(changeError, "Could not change the role."));
+    } finally {
+      setChangingRole(false);
+    }
+  };
+
   const loading = users === null && !error;
 
   return (
@@ -154,6 +231,13 @@ export default function AdminUsersPage() {
           );
         })}
       </div>
+
+      {users !== null && !currentUserIsSuperAdmin ? (
+        <p className="mt-3 text-xs text-muted-foreground">
+          Only the super admin can change account roles. You can still
+          verify operators.
+        </p>
+      ) : null}
 
       <div className="mt-4 overflow-hidden rounded-2xl border border-line bg-white">
         {loading ? (
@@ -220,7 +304,13 @@ export default function AdminUsersPage() {
                           </div>
                         </div>
                       </TableCell>
-                      <TableCell><RoleBadge role={user.role} /></TableCell>
+                      <TableCell>
+                        <RoleCell
+                          user={user}
+                          currentUserId={currentUserId}
+                          onRequestChange={requestRoleChange}
+                        />
+                      </TableCell>
                       <TableCell className="text-sm text-muted-foreground">
                         {user.district ?? "—"}
                       </TableCell>
@@ -245,7 +335,11 @@ export default function AdminUsersPage() {
                       <p className="truncate text-sm font-semibold text-ink">{user.name}</p>
                       <p className="truncate text-xs text-muted-foreground">{user.email}</p>
                     </div>
-                    <RoleBadge role={user.role} />
+                    <RoleCell
+                      user={user}
+                      currentUserId={currentUserId}
+                      onRequestChange={requestRoleChange}
+                    />
                   </div>
                   <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
                     <span className="text-xs text-muted-foreground">
@@ -298,6 +392,75 @@ export default function AdminUsersPage() {
           </AlertDialogContent>
         </AlertDialog>
       ) : null}
+
+      {roleTarget && pendingRole ? (
+        <AlertDialog
+          open
+          onOpenChange={(open) => !open && closeRoleDialog()}
+        >
+          <AlertDialogContent size="lg">
+            <AlertDialogHeader>
+              <AlertDialogTitle>
+                Change {roleTarget.name}&rsquo;s role?
+              </AlertDialogTitle>
+              <AlertDialogDescription>
+                {roleChangeConsequence(roleTarget, pendingRole)}
+              </AlertDialogDescription>
+            </AlertDialogHeader>
+            <div className="flex flex-col gap-3 rounded-xl border border-line bg-sand/50 px-4 py-3 sm:flex-row sm:items-center">
+              <div className="flex min-w-0 flex-1 items-center gap-3">
+                <UserAvatar user={roleTarget} />
+                <div className="min-w-0 flex-1">
+                  <p className="truncate text-sm font-medium text-ink">
+                    {roleTarget.name}
+                  </p>
+                  <p className="truncate text-xs text-muted-foreground">
+                    {roleTarget.email}
+                  </p>
+                </div>
+              </div>
+              <div className="flex items-center gap-2 self-center sm:self-auto">
+                <RoleBadge
+                  role={roleTarget.role}
+                  superAdmin={roleTarget.isSuperAdmin}
+                />
+                <ArrowRight
+                  aria-hidden
+                  className="size-4 shrink-0 text-muted-foreground"
+                />
+                <RoleBadge role={pendingRole} />
+              </div>
+            </div>
+            <AlertDialogFooter>
+              <AlertDialogCancel disabled={changingRole}>
+                Cancel
+              </AlertDialogCancel>
+              <AlertDialogAction
+                disabled={changingRole}
+                onClick={(event) => {
+                  event.preventDefault();
+                  void confirmRoleChange();
+                }}
+                className={cn(
+                  "gap-1.5",
+                  roleTarget.role === "admin" &&
+                    pendingRole !== "admin" &&
+                    "bg-destructive text-white hover:bg-destructive/90",
+                )}
+              >
+                {changingRole ? (
+                  <>
+                    <Loader2 aria-hidden className="animate-spin motion-reduce:animate-none" />
+                    Changing role…
+                  </>
+                ) : (
+                  `Change role to ${ROLE_LABELS[pendingRole]}`
+                )}
+              </AlertDialogAction>
+            </AlertDialogFooter>
+          </AlertDialogContent>
+        </AlertDialog>
+      ) : null}
     </div>
   );
 }
@@ -328,5 +491,68 @@ function VerificationCell({
         Verify
       </Button>
     </span>
+  );
+}
+
+/**
+ * Role display/control for one row. Every admin sees the select; for
+ * regular admins the page-level handler answers with an explanation
+ * toast (role changes are super-admin only, ADR-005) and the select
+ * stays on the current role. Picking a value as super admin opens the
+ * confirmation dialog — the select only moves once the change succeeds
+ * and the list refreshes. The super admin row and the actor's own row
+ * are locked.
+ */
+function RoleCell({
+  user,
+  currentUserId,
+  onRequestChange,
+}: {
+  user: PlatformUser;
+  currentUserId?: string;
+  onRequestChange: (user: PlatformUser, role: PlatformRole) => void;
+}) {
+  const isSelf = user.id === currentUserId;
+
+  if (user.isSuperAdmin || isSelf) {
+    return (
+      <span className="inline-flex items-center gap-1.5">
+        <RoleBadge role={user.role} superAdmin={user.isSuperAdmin} />
+        {isSelf ? (
+          <span className="text-[11px] text-muted-foreground">You</span>
+        ) : null}
+        {user.isSuperAdmin ? (
+          <>
+            <Lock aria-hidden className="size-3 text-muted-foreground" />
+            <span className="sr-only">Role protected</span>
+          </>
+        ) : null}
+      </span>
+    );
+  }
+
+  return (
+    <Select
+      value={user.role}
+      onValueChange={(value) =>
+        onRequestChange(user, value as PlatformRole)
+      }
+    >
+      <SelectTrigger
+        className="h-8 w-[8.5rem] text-xs"
+        aria-label={`Change role for ${user.name}`}
+      >
+        <SelectValue />
+      </SelectTrigger>
+      <SelectContent>
+        {(Object.entries(ROLE_LABELS) as [PlatformRole, string][]).map(
+          ([value, label]) => (
+            <SelectItem key={value} value={value}>
+              {label}
+            </SelectItem>
+          ),
+        )}
+      </SelectContent>
+    </Select>
   );
 }

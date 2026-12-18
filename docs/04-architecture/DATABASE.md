@@ -86,7 +86,7 @@ erDiagram
 | `district` | string | ✔* | — | Must ∈ canonical 64-district list (service/hook validation FR-089) |
 | `address` | string | — | — | Farm address (operator) / delivery address (user) per assignment semantics |
 | `farmName` | string | operator-only | — | Required iff `role='operator'` (hook/service conditional rule) |
-| `isVerified` | boolean | operator-only | `false` | Server-owned (`input:false`); only Admin verify endpoint sets true (BR-001). Non-operators: field may be absent/false — never consulted |
+| `isVerified` | boolean | operator-only | `false` | Server-owned (`input:false`); only Admin verify endpoint sets true (BR-001). Non-operators: field may be absent/false — never consulted. Super-admin role change resets it to `false` (ADR-005) |
 | `createdAt` | date | auto | now | BetterAuth core field |
 
 **BetterAuth-managed fields coexisting on the doc** (emailVerified, updatedAt, provider-linkage internals) are owned by the auth library — application code reads only the fields above. Password material never lives here (credential accounts are BetterAuth's `account` collection, F-18).

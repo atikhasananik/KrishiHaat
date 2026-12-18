@@ -89,8 +89,8 @@ export default function AdminDashboardPage() {
         }
       }
       try {
-        const users = await listUsers();
-        if (!cancelled) setRecentUsers(users.slice(0, 5));
+        const data = await listUsers();
+        if (!cancelled) setRecentUsers(data.users.slice(0, 5));
       } catch {
         if (!cancelled) setRecentUsers([]);
       }
