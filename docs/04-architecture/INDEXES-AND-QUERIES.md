@@ -15,7 +15,11 @@ MongoDB guidance applied (F-28): an index avoids a collection scan but taxes eve
 |---|---|---|---|
 | (adapter) email unique | `{email:1}` | ✔ | Signup dup-prevention (AC-004), login/JWT-email lookups |
 | (adapter) session token etc. | — | ✔* | Auth internals (not app queries) |
-| `users_role_verified_idx` | `{role:1, isVerified:1}` | — | Admin role filter (Q-13), pending count (Q-12) |
+| role + verified | `{role:1, isVerified:1}` | — | Admin role filter and pending count |
+| joined date | `{createdAt:-1, _id:1}` | — | Default admin user ordering |
+| name | `{name:1, _id:1}` | — | Name-sorted admin user list |
+| role + joined date | `{role:1, createdAt:-1, _id:1}` | — | Role-filtered chronological user list |
+| role + name | `{role:1, name:1, _id:1}` | — | Role-filtered name-sorted user list |
 
 ### 1.2 `crops`
 
@@ -80,8 +84,8 @@ Notation: *match* = filter document; sorts/skips as in SRS. All app queries incl
 | Q-09 | Crop in-use check | = Q-04 | `batches_crop_idx` | BR-029 |
 | Q-10 | Batch buyer list + summary | match `{batchId}` sort `createdAt:1`; summary = aggregate or in-service fold over the same fetched set (small N) | `orders_batch_idx` | FR-026/AC-030; revenue in summary = Σ amounts where paymentStatus=paid |
 | Q-11 | Operator stats | payments: match `{operatorEmail: token, status:'VALID'}` → group sum(amount), sum(qty via orders join or batch sold math) + batches: match operatorEmail → count/open-count | `payments_operator_idx`, `batches_operator_idx` | §5 pipeline P-1; kg-sold from batches (`totalKg−availableKg` sum) avoids joins |
-| Q-12 | Admin stats | users count by role + `{role:'operator',isVerified:false}` count; batches count/open count; payments match VALID → sum(amount) | `users_role_verified_idx`, `payments_status_idx` | §5 P-2 |
-| Q-13 | Admin users by role | match `{role?}`, sort `createdAt:-1`, paginate as needed | `users_role_verified_idx` | Never select password/auth fields (they aren't on this doc anyway) |
+| Q-12 | Admin stats | users count by role + `{role:'operator',isVerified:false}` count; batches count/open count; payments match VALID → sum(amount) | users role + verified, `payments_status_idx` | §5 P-2 |
+| Q-13 | Admin users list | match `{role?, name/email ~ search?}`, sort `name|createdAt` with stable `_id` tie-break | §1.1 user indexes | Search is escaped, case-insensitive substring regex; it cannot use a normal B-tree index. Never return auth internals. |
 | Q-14 | Revenue by category (chart) | payments VALID → `$lookup` batches on batchId → `$group by batches.category` sum(amount) | `payments_status_idx` + batch `_id` | Only $lookup in the system; payments lack category snapshot by assignment design |
 | Q-15 | Admin transactions | match `{status?}`, sort `createdAt:-1` + separate VALID sum for headline | `payments_status_idx` | FR-040 |
 | Q-16 | Cascade update | `updateMany {batchId, status:'confirmed'}` → set dispatched (and analogs) | `orders_batch_idx` | §7.3 |

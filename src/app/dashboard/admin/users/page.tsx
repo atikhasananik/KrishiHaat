@@ -1,10 +1,19 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { Suspense, useCallback, useEffect, useState } from "react";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useSession } from "@/lib/auth/auth-client";
-import { RefreshCw, TriangleAlert, Users } from "lucide-react";
+import { RefreshCw, Search, TriangleAlert, Users } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { Skeleton } from "@/components/ui/skeleton";
 import { DashboardPageHeader } from "@/components/dashboard/shared/dashboard-page-header";
 import { EmptyState } from "@/components/dashboard/shared/empty-state";
@@ -29,12 +38,52 @@ const FILTERS: { label: string; value: PlatformRole | undefined }[] = [
   { label: "Admins", value: "admin" },
 ];
 
+const SORT_OPTIONS = [
+  { value: "createdAt:desc", label: "Newest joined" },
+  { value: "createdAt:asc", label: "Oldest joined" },
+  { value: "name:asc", label: "Name A–Z" },
+] as const;
+
 function messageFor(error: unknown, fallback: string) {
   return error instanceof ApiError ? error.message : fallback;
 }
 
 export default function AdminUsersPage() {
-  const [role, setRole] = useState<PlatformRole | undefined>(undefined);
+  return (
+    <Suspense
+      fallback={
+        <div className="mx-auto w-full max-w-6xl pt-5" aria-busy="true">
+          <Skeleton className="h-10 w-full rounded-lg" />
+        </div>
+      }
+    >
+      <AdminUsersContent />
+    </Suspense>
+  );
+}
+
+function AdminUsersContent() {
+  const searchParams = useSearchParams();
+  const router = useRouter();
+  const pathname = usePathname();
+  const query = searchParams.toString();
+  const search = searchParams.get("search") ?? "";
+  const role = searchParams.get("role") ?? undefined;
+  const sortBy = searchParams.get("sortBy") ?? "createdAt";
+  const sortOrder =
+    searchParams.get("sortOrder") ?? (sortBy === "name" ? "asc" : "desc");
+  const sortValue = `${sortBy}:${sortOrder}`;
+  const selectedSort = SORT_OPTIONS.some((option) => option.value === sortValue)
+    ? sortValue
+    : "createdAt:desc";
+
+  const [searchInput, setSearchInput] = useState(search);
+  const [lastSearch, setLastSearch] = useState(search);
+  if (search !== lastSearch) {
+    setLastSearch(search);
+    setSearchInput(search);
+  }
+
   const [users, setUsers] = useState<PlatformUser[] | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [reloadKey, setReloadKey] = useState(0);
@@ -46,13 +95,66 @@ export default function AdminUsersPage() {
   const [changingRole, setChangingRole] = useState(false);
 
   const { data: session, isPending } = useSession();
+  const sessionId = session?.user.id;
+  const fetchKey = `${query}#${reloadKey}`;
+  const [loadedKey, setLoadedKey] = useState<string | null>(null);
+  const loading = loadedKey !== fetchKey;
+
+  const updateParams = useCallback(
+    (
+      changes: Record<string, string | null>,
+      mode: "push" | "replace" = "push",
+    ) => {
+      const next = new URLSearchParams(searchParams.toString());
+      for (const [key, value] of Object.entries(changes)) {
+        if (value === null || value === "") next.delete(key);
+        else next.set(key, value);
+      }
+
+      if (next.get("search")?.trim() === "") next.delete("search");
+      if (next.get("role") === "") next.delete("role");
+      if (
+        next.get("sortBy") === "createdAt" &&
+        next.get("sortOrder") === "desc"
+      ) {
+        next.delete("sortBy");
+        next.delete("sortOrder");
+      }
+      if (next.get("sortBy") === "name" && next.get("sortOrder") === "asc") {
+        next.delete("sortOrder");
+      }
+
+      const nextQuery = next.toString();
+      const url = nextQuery ? `${pathname}?${nextQuery}` : pathname;
+      const current = searchParams.toString();
+      if (url === (current ? `${pathname}?${current}` : pathname)) return;
+      if (mode === "replace") router.replace(url, { scroll: false });
+      else router.push(url, { scroll: false });
+    },
+    [pathname, router, searchParams],
+  );
 
   useEffect(() => {
-    if (isPending || !session) return;
+    const trimmed = searchInput.trim();
+    if (trimmed === search) return;
+    const timer = setTimeout(() => {
+      updateParams({ search: trimmed || null }, "replace");
+    }, 350);
+    return () => clearTimeout(timer);
+  }, [searchInput, search, updateParams]);
+
+  useEffect(() => {
+    if (isPending || !sessionId) return;
     let cancelled = false;
     (async () => {
       try {
-        const data = await listUsers(role);
+        const params = new URLSearchParams(query);
+        const data = await listUsers({
+          search: params.get("search") || undefined,
+          role: params.get("role") || undefined,
+          sortBy: params.get("sortBy") || undefined,
+          sortOrder: params.get("sortOrder") || undefined,
+        });
         if (!cancelled) {
           setUsers(data.users);
           setCurrentUserIsSuperAdmin(data.currentUserIsSuperAdmin);
@@ -62,20 +164,32 @@ export default function AdminUsersPage() {
         if (!cancelled) {
           setError(messageFor(loadError, "Could not load users."));
         }
+      } finally {
+        if (!cancelled) setLoadedKey(fetchKey);
       }
     })();
     return () => {
       cancelled = true;
     };
-  }, [reloadKey, role, session?.user.id, isPending, session]);
+  }, [fetchKey, isPending, query, sessionId]);
 
   const refresh = () => setReloadKey((key) => key + 1);
   const chooseFilter = (value: PlatformRole | undefined) => {
-    if (value === role) return;
-    setUsers(null);
-    setError(null);
-    setRole(value);
+    if ((value ?? null) === (role ?? null)) return;
+    updateParams({ role: value ?? null });
   };
+
+  const clearFilters = () => {
+    updateParams(
+      { search: null, role: null, sortBy: null, sortOrder: null },
+    );
+  };
+
+  const hasFilters =
+    !!search ||
+    !!role ||
+    sortBy !== "createdAt" ||
+    sortOrder !== "desc";
 
   const confirmVerification = async () => {
     if (!target) return;
@@ -134,8 +248,6 @@ export default function AdminUsersPage() {
     }
   };
 
-  const loading = users === null && !error;
-
   return (
     <div className="mx-auto w-full max-w-6xl">
       <DashboardPageHeader
@@ -143,9 +255,57 @@ export default function AdminUsersPage() {
         description="Every account on KrishiHaat. Only verified operators can publish harvests."
       />
 
+      <div className="mt-5 flex flex-col gap-3 sm:flex-row sm:items-center">
+        <div className="relative min-w-0 flex-1">
+          <Search
+            aria-hidden
+            className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground"
+          />
+          <Input
+            value={searchInput}
+            onChange={(event) => setSearchInput(event.target.value)}
+            placeholder="Search by name or email"
+            aria-label="Search users by name or email"
+            className="h-10 border-line bg-white pl-9"
+          />
+        </div>
+        <Select
+          value={selectedSort}
+          onValueChange={(value) => {
+            if (!value) return;
+            const [nextSortBy, nextSortOrder] = value.split(":");
+            updateParams({
+              sortBy:
+                nextSortBy === "createdAt" && nextSortOrder === "desc"
+                  ? null
+                  : nextSortBy,
+              sortOrder:
+                (nextSortBy === "createdAt" && nextSortOrder === "desc") ||
+                (nextSortBy === "name" && nextSortOrder === "asc")
+                  ? null
+                  : nextSortOrder,
+            });
+          }}
+        >
+          <SelectTrigger className="h-10 w-full bg-white sm:w-48" aria-label="Sort users">
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent>
+            {SORT_OPTIONS.map((option) => (
+              <SelectItem key={option.value} value={option.value}>
+                {option.label}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+      </div>
+
       <div className="mt-5 flex flex-wrap gap-1.5" role="group" aria-label="Filter by role">
         {FILTERS.map((filter) => {
-          const active = filter.value === role;
+          const active =
+            filter.value === undefined
+              ? searchParams.get("role") === null
+              : filter.value === role;
           return (
             <button
               key={filter.label}
@@ -163,6 +323,15 @@ export default function AdminUsersPage() {
             </button>
           );
         })}
+        {hasFilters ? (
+          <Button
+            variant="ghost"
+            onClick={clearFilters}
+            className="h-8 px-2 text-xs text-muted-foreground"
+          >
+            Clear filters
+          </Button>
+        ) : null}
       </div>
 
       {users !== null && !currentUserIsSuperAdmin ? (

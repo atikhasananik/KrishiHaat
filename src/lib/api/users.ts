@@ -25,8 +25,15 @@ export interface UsersList {
   currentUserIsSuperAdmin: boolean;
 }
 
-export function listUsers(role?: PlatformRole) {
-  return apiFetch<UsersList>(`/admin/users${queryString({ role })}`);
+export interface AdminUsersParams {
+  search?: string;
+  role?: string;
+  sortBy?: string;
+  sortOrder?: string;
+}
+
+export function listUsers(params: AdminUsersParams = {}) {
+  return apiFetch<UsersList>(`/admin/users${queryString(params)}`);
 }
 
 export function setOperatorVerified(id: string, isVerified: boolean) {
