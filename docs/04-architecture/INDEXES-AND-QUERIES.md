@@ -28,14 +28,14 @@ MongoDB guidance applied (F-28): an index avoids a collection scan but taxes eve
 
 | Index | Keys | Unique | Serves |
 |---|---|---|---|
-| `batches_open_created_idx` | `{status:1, createdAt:-1}` | — | Home latest-6 (Q-02) |
-| `batches_open_price_asc_idx` | `{status:1, pricePerKg:1, createdAt:-1}` | — | Price-asc sort (Q-03) |
-| `batches_open_price_desc_idx` | `{status:1, pricePerKg:-1, createdAt:-1}` | — | Price-desc sort (Q-03) |
-| `batches_open_harvest_idx` | `{status:1, harvestDate:1, createdAt:-1}` | — | Harvest-soonest sort (Q-03) |
-| `batches_open_cat_dist_idx` | `{status:1, category:1, district:1}` | — | Category/district filters (Q-03) — with a sort, MongoDB may sort returned page-filtered set; acceptable at demo scale (see §6) |
+| `batches_open_created_idx` | `{status:1, createdAt:-1}` | — | Browse default newest-first (Q-02/Q-03) |
+| `batches_open_price_idx` | `{status:1, pricePerKg:1}` | — | Price sorts, both directions (Q-03) |
+| `batches_open_harvest_idx` | `{status:1, harvestDate:1}` | — | Harvest-soonest sort (Q-03) |
+| `batches_open_category_created_idx` | `{status:1, category:1, createdAt:-1}` | — | Category filter + newest sort (Q-03) |
+| `batches_open_district_created_idx` | `{status:1, district:1, createdAt:-1}` | — | District filter + newest sort (Q-03) |
 | `batches_operator_idx` | `{operatorEmail:1, createdAt:-1}` | — | My Batches (Q-06), operator stats `$match` (Q-11) |
-| `batches_crop_idx` | `{cropId:1}` | — | Crop delete-guard existence (Q-09), crop→batches joins if needed |
-| `batches_cropname_text` **[Recommendation]** | text index `{title:1, cropName:1}` | — | Efficient word search alternative to regex (Q-03 note) |
+
+Implemented in `utils/ensure-indexes.ts` (18 Dec 2026): the public browse is an aggregation (`$match → $sort → $facet`) and each shape above was verified with a hinted `explain()` returning `IXSCAN`. Regex `search` is unanchored (`/term/i` across title/cropName/farmName) so no index can serve it; the planner scans at current scale. A `$text` index remains a **[Recommendation]** if search semantics ever change from substring to word matching. `{cropId:1}` is not created because no query filters batches by cropId (the crop delete-guard reads orders, and batch documents snapshot crop data).
 
 ### 1.4 `orders`
 
