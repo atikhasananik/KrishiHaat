@@ -48,7 +48,7 @@ export function FaqSection() {
             </p>
             <h2
               id="faq-heading"
-              className="font-display mt-4 text-[24px] leading-[32px] font-semibold tracking-[-0.01em] text-brand-900 lg:text-[32px] lg:leading-[40px]"
+              className="font-display mt-4 scroll-mt-48 text-[24px] leading-[32px] font-semibold tracking-[-0.01em] text-brand-900 lg:text-[32px] lg:leading-[40px]"
             >
               Got Questions? We&rsquo;ve Got Answers.
             </h2>
