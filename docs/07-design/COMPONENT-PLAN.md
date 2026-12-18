@@ -29,7 +29,8 @@
 
 | Component | Type | Props / states | Used on | Notes |
 |---|---|---|---|---|
-| `BatchCard` | Server (hover anim via client wrapper **[Rec]**) | `batch`, variant `grid` | P-01, P-03 | Equal height (flex + mt-auto); image 4/3; Sold-Out chip overlay; clamp title 2 lines; kg caption from StockProgress; whole-card-as-link **forbidden** (explicit button) |
+| `BatchCard` | Server (hover anim via client wrapper **[Rec]**) | `batch`, variant `grid` | P-03 | Equal height (flex + mt-auto); image 4/3; Sold-Out chip overlay; clamp title 2 lines; kg caption from StockProgress; whole-card-as-link **forbidden** (explicit button) |
+| `OpenHarvestBatchCard` | Server with a small client image fallback | `batch` | P-01 | Six newest open batches with stock, fetched through public catalog API; shadcn Card/Badge/Button, equal-height responsive grid, image fallback, explicit details action |
 | `StockProgress` | Server | `availableKg,totalKg` | BatchCard, P-04 | `role=progressbar` aria-valuenow/min/max + visible caption "X of Y kg left"; brand-700 fill on sand track; width transition 400ms (reduced-motion: instant) |
 | `OperatorCard` | Server | farmName, operatorName, district, verified | P-04 | Shield-check "Verified operator" chip only when true (never decorative) |
 | `StatusBadge` / `PaymentBadge` | Server | `status` enum | Cards, tables, tracking | ONE colour map (DESIGN §2) + text label always; refund_pending plum distinct from failed red |

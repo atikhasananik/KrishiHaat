@@ -180,7 +180,7 @@ export function queryString(params: object) {
   const query = new URLSearchParams();
   for (const [key, value] of Object.entries(params) as [
     string,
-    string | number | undefined,
+    string | number | boolean | undefined,
   ][]) {
     if (value !== undefined && value !== "") query.set(key, String(value));
   }

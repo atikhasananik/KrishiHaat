@@ -1,5 +1,5 @@
 import type { Crop } from "./crops";
-import type { Batch } from "./batches";
+import type { Batch, BatchPage } from "./batches";
 
 /**
  * Server-only catalog fetching for React Server Components.
@@ -36,4 +36,10 @@ export function getActiveCropsServer() {
 
 export function getBatchServer(id: string) {
   return fetchPublicCatalog<Batch>(`/batches/${id}`);
+}
+
+export function getLatestAvailableBatchesServer() {
+  return fetchPublicCatalog<BatchPage>(
+    "/batches?availableOnly=true&page=1&limit=6",
+  );
 }

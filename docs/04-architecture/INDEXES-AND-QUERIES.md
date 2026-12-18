@@ -73,7 +73,7 @@ Notation: *match* = filter document; sorts/skips as in SRS. All app queries incl
 | ID | Query | Shape | Indexes | Notes |
 |---|---|---|---|---|
 | Q-01 | Batch by id (details) | match `_id` | `_id` default | 404 on no match (AC-034) |
-| Q-02 | Home latest 6 | match `{status:'open', availableKg:{$gt:0}}`, sort `createdAt:-1`, limit 6 | `batches_open_created_idx` | FR-002/AC-031 |
+| Q-02 | Home latest 6 | `GET /batches?availableOnly=true&page=1&limit=6`; match `{status:'open', availableKg:{$gt:0}}`, sort `createdAt:-1`, limit 6 | `batches_open_created_idx` (`{status:1, createdAt:-1}`) | FR-002/AC-031. The opt-in availability predicate runs in MongoDB before pagination; the existing status/createdAt index supplies the newest-first scan, so no additional index is needed. Default public browse omits this predicate and continues to include sold-out open batches. |
 | Q-03 | Public list (Challenge 1+3) | match `{status:'open', category?, district?, title/cropName ~ search}` + sort (price±/harvest) + skip/limit 9 + **countDocuments(same match)** | §1.3 set | Search: case-insensitive substring regex `[Recommendation]` starts as regex (correct at demo scale); text index row above is the optimisation path. Filters/sort/total must share ONE match builder (AC-038/039) |
 | Q-04 | Batch by crop existence (crop delete guard) | match `{cropId}`, limit 1 | `batches_crop_idx` | Existence only — never load all |
 | Q-05 | Active crops | match `{isActive:true}`, sort name | `crops_active_idx` | Dropdowns/public |

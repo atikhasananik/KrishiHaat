@@ -66,6 +66,7 @@ export interface BrowseParams {
   category?: string;
   district?: string;
   sort?: "price-asc" | "price-desc" | "harvest-asc";
+  availableOnly?: boolean;
   page?: number;
   limit?: number;
 }
