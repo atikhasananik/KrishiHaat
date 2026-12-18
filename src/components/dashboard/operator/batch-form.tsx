@@ -13,6 +13,7 @@ import {
 } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
 import { DistrictSelect } from "@/components/forms/DistrictSelect";
+import { BatchImageUpload } from "./batch-image-upload";
 import { FormField } from "@/components/forms/FormField";
 import { RegisterInput } from "@/components/forms/RegisterInput";
 import {
@@ -52,6 +53,7 @@ export function BatchForm({
     initial?.description ?? "",
   );
   const [image, setImage] = React.useState(initial?.image ?? "");
+  const [imageUploading, setImageUploading] = React.useState(false);
   const [district, setDistrict] = React.useState(initial?.district ?? "");
   const [harvestDate, setHarvestDate] = React.useState(
     initial ? initial.harvestDate.slice(0, 10) : "",
@@ -108,9 +110,11 @@ export function BatchForm({
     if (!title.trim()) next.title = "Title is required.";
     if (!description.trim()) next.description = "Description is required.";
 
-    if (!image.trim()) next.image = "Image URL is required.";
+    // The image value only ever holds a backend-returned ImgBB URL
+    // (upload component) or the batch's existing hosted URL (edit).
+    if (!image.trim()) next.image = "Upload a harvest image first.";
     else if (!/^https?:\/\/\S+$/i.test(image.trim()))
-      next.image = "Enter a valid http(s) image URL.";
+      next.image = "Uploaded image link is invalid. Please upload again.";
 
     if (!district) next.district = "Choose the harvest district.";
 
@@ -259,16 +263,20 @@ export function BatchForm({
         />
       </FormField>
 
-      <RegisterInput
-        id="batchImage"
-        label="Harvest image URL"
-        required
-        type="url"
-        value={image}
+      <BatchImageUpload
+        uploadedUrl={image}
+        onUploadedUrlChange={(url) => {
+          setImage(url);
+          if (url) {
+            setErrors((current) => {
+              const next = { ...current };
+              delete next.image;
+              return next;
+            });
+          }
+        }}
+        onUploadingChange={setImageUploading}
         error={errors.image}
-        helper="A direct https image link until upload storage exists."
-        onChange={(event) => setImage(event.target.value)}
-        placeholder="https://…/harvest.jpg"
       />
 
       <div className="grid gap-x-4 sm:grid-cols-2">
@@ -353,7 +361,7 @@ export function BatchForm({
         </Button>
         <Button
           type="submit"
-          disabled={saving}
+          disabled={saving || imageUploading}
           className="h-9 gap-1.5 px-4 text-[13px]"
         >
           {saving ? (

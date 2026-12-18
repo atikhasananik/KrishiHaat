@@ -75,31 +75,29 @@ export function clearApiToken() {
 /**
  * Single client fetch entry point: attaches the short-lived Bearer JWT,
  * refetches once on 401 and retries once, then unwraps the envelope.
+ * `jsonBody` controls the default JSON content type (FormData uploads
+ * must leave it off so the browser sets the multipart boundary).
  */
-export async function apiFetch<T>(
+async function sendAuthed(
   path: string,
-  init: RequestInit = {},
-): Promise<T> {
-  const send = async (forceToken: boolean) => {
-    const token = await getToken(forceToken);
-    const headers = new Headers(init.headers);
-    headers.set("Authorization", `Bearer ${token}`);
-    if (init.body && !headers.has("Content-Type")) {
-      headers.set("Content-Type", "application/json");
-    }
-    return fetch(`${API_BASE_URL}${path}`, {
-      ...init,
-      headers,
-      credentials: "include",
-    });
-  };
-
-  let response = await send(false);
-  if (response.status === 401) {
-    cachedToken = null;
-    response = await send(true);
+  init: RequestInit,
+  forceToken: boolean,
+  jsonBody: boolean,
+) {
+  const token = await getToken(forceToken);
+  const headers = new Headers(init.headers);
+  headers.set("Authorization", `Bearer ${token}`);
+  if (jsonBody && init.body && !headers.has("Content-Type")) {
+    headers.set("Content-Type", "application/json");
   }
+  return fetch(`${API_BASE_URL}${path}`, {
+    ...init,
+    headers,
+    credentials: "include",
+  });
+}
 
+async function unwrap<T>(response: Response): Promise<T> {
   const payload = (await response.json().catch(() => null)) as {
     message?: string;
     errors?: Record<string, string>;
@@ -115,6 +113,40 @@ export async function apiFetch<T>(
   }
 
   return payload?.data as T;
+}
+
+export async function apiFetch<T>(
+  path: string,
+  init: RequestInit = {},
+): Promise<T> {
+  let response = await sendAuthed(path, init, false, true);
+  if (response.status === 401) {
+    cachedToken = null;
+    response = await sendAuthed(path, init, true, true);
+  }
+  return unwrap<T>(response);
+}
+
+/** Multipart image upload to our server (which proxies to ImgBB). */
+export async function uploadBatchImage(file: File) {
+  const form = new FormData();
+  form.append("image", file);
+  let response = await sendAuthed(
+    "/batches/upload-image",
+    { method: "POST", body: form },
+    false,
+    false,
+  );
+  if (response.status === 401) {
+    cachedToken = null;
+    response = await sendAuthed(
+      "/batches/upload-image",
+      { method: "POST", body: form },
+      true,
+      false,
+    );
+  }
+  return unwrap<{ url: string }>(response);
 }
 
 // ---------------------------------------------------------------- crops
