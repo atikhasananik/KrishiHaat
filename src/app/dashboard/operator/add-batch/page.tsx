@@ -30,7 +30,7 @@ export default function NewHarvestPage() {
             You can complete your farm profile in the meantime.
           </p>
           <div className="mt-4 flex flex-wrap gap-2">
-            <Button render={<Link href="/dashboard/operator/harvests" />} variant="outline" className="h-9 gap-1.5 text-[13px]">
+            <Button render={<Link href="/dashboard/operator/my-batches" />} variant="outline" className="h-9 gap-1.5 text-[13px]">
               <ArrowLeft aria-hidden className="size-3.5" />
               Back to my harvests
             </Button>
@@ -49,7 +49,7 @@ export default function NewHarvestPage() {
         title="Add harvest"
         description="Publish an upcoming harvest with its crop, date, price and available quantity."
         actions={
-          <Button render={<Link href="/dashboard/operator/harvests" />} variant="ghost" className="h-9 gap-1.5 text-[13px]">
+          <Button render={<Link href="/dashboard/operator/my-batches" />} variant="ghost" className="h-9 gap-1.5 text-[13px]">
             <ArrowLeft aria-hidden className="size-3.5" />
             Back
           </Button>
@@ -57,8 +57,8 @@ export default function NewHarvestPage() {
       />
       <div className="mt-6 rounded-2xl border border-line bg-white p-5 md:p-6">
         <BatchForm
-          onCancel={() => router.push("/dashboard/operator/harvests")}
-          onSaved={() => router.push("/dashboard/operator/harvests")}
+          onCancel={() => router.push("/dashboard/operator/my-batches")}
+          onSaved={() => router.push("/dashboard/operator/my-batches")}
         />
       </div>
     </div>

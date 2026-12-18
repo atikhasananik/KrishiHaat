@@ -17,6 +17,7 @@ import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { StatusBadge } from "@/components/dashboard/shared/status-badge";
 import { StockProgress } from "@/components/dashboard/shared/stock-progress";
+import { PreOrderForm } from "./pre-order-form";
 import { formatBdt, formatDate } from "@/lib/dashboard/format";
 import { ApiError, getBatch, type Batch } from "@/lib/api";
 
@@ -199,12 +200,7 @@ export function BatchDetails({ id }: { id: string }) {
               </div>
             </div>
 
-            <Button disabled className="mt-5 h-10 w-full">
-              Pre-order harvest
-            </Button>
-            <p className="mt-2 text-center text-[11px] leading-relaxed text-muted-foreground">
-              Pre-ordering opens once online payment is connected.
-            </p>
+            <PreOrderForm batch={batch} />
           </div>
         </div>
       </div>

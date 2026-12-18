@@ -1,8 +1,11 @@
 import {
+  CreditCard,
   LayoutDashboard,
   Leaf,
   Package,
   Plus,
+  ReceiptText,
+  ShoppingBag,
   Sprout,
   UserRound,
   Users,
@@ -59,6 +62,21 @@ export const DASHBOARD_NAV: Record<DashboardRole, DashboardNavSection[]> = {
       ],
     },
     {
+      label: "Manage",
+      items: [
+        {
+          label: "My orders",
+          href: "/dashboard/user/orders",
+          icon: ShoppingBag,
+        },
+        {
+          label: "Payments",
+          href: "/dashboard/user/payments",
+          icon: CreditCard,
+        },
+      ],
+    },
+    {
       label: "Account",
       items: [
         {
@@ -85,13 +103,13 @@ export const DASHBOARD_NAV: Record<DashboardRole, DashboardNavSection[]> = {
       label: "Manage",
       items: [
         {
-          label: "My harvests",
-          href: "/dashboard/operator/harvests",
+          label: "My batches",
+          href: "/dashboard/operator/my-batches",
           icon: Sprout,
         },
         {
-          label: "Add harvest",
-          href: "/dashboard/operator/harvests/new",
+          label: "Add batch",
+          href: "/dashboard/operator/add-batch",
           icon: Plus,
           requiresVerifiedOperator: true,
         },
@@ -134,9 +152,14 @@ export const DASHBOARD_NAV: Record<DashboardRole, DashboardNavSection[]> = {
           icon: Users,
         },
         {
-          label: "Harvests",
-          href: "/dashboard/admin/harvests",
+          label: "Batches",
+          href: "/dashboard/admin/batches",
           icon: Package,
+        },
+        {
+          label: "Transactions",
+          href: "/dashboard/admin/transactions",
+          icon: ReceiptText,
         },
       ],
     },

@@ -324,6 +324,7 @@ export interface AdminStats {
   totalBuyers: number;
   totalHarvests: number;
   pendingApprovals: number;
+  totalRevenue: number;
 }
 
 export interface OperatorStats {
@@ -331,6 +332,20 @@ export interface OperatorStats {
   openHarvests: number;
   totalKgListed: number;
   totalKgSold: number;
+  totalRevenue: number;
+}
+
+export interface UserStats {
+  totalOrders: number;
+  activeOrders: number;
+  totalKgPurchased: number;
+  totalSpent: number;
+}
+
+export interface RevenueByCategory {
+  category: string;
+  revenue: number;
+  orders: number;
 }
 
 export function getAdminStats() {
@@ -339,6 +354,128 @@ export function getAdminStats() {
 
 export function getOperatorStats() {
   return apiFetch<OperatorStats>("/operator/stats");
+}
+
+export function getUserStats() {
+  return apiFetch<UserStats>("/user/stats");
+}
+
+export function getRevenueChart() {
+  return apiFetch<RevenueByCategory[]>("/admin/revenue-chart");
+}
+
+// ---------------------------------------------------------- orders/payments
+
+export const ORDER_STATUSES = [
+  "pending",
+  "confirmed",
+  "dispatched",
+  "delivered",
+  "failed",
+  "cancelled",
+] as const;
+
+export type OrderStatus = (typeof ORDER_STATUSES)[number];
+export type OrderPaymentStatus = "unpaid" | "paid" | "refund_pending";
+
+export interface Order {
+  _id: string;
+  batchId: string;
+  batchTitle: string;
+  cropName: string;
+  category: CropCategory;
+  image: string;
+  harvestDate: string;
+  operatorEmail: string;
+  operatorName: string;
+  farmName: string;
+  buyerName: string;
+  buyerEmail: string;
+  buyerPhone: string;
+  deliveryAddress: string;
+  deliveryDistrict: string;
+  quantityKg: number;
+  pricePerKg: number;
+  deliveryCharge: number;
+  totalAmount: number;
+  status: OrderStatus;
+  paymentStatus: OrderPaymentStatus;
+  tranId: string;
+  createdAt: string;
+}
+
+export interface CreateOrderInput {
+  batchId: string;
+  quantityKg: number;
+  buyerPhone: string;
+  deliveryDistrict: string;
+  deliveryAddress: string;
+}
+
+export function createOrder(input: CreateOrderInput) {
+  return apiFetch<{ order: Order; gatewayUrl: string }>("/orders", {
+    method: "POST",
+    body: JSON.stringify(input),
+  });
+}
+
+export function listMyOrders(status?: OrderStatus) {
+  return apiFetch<Order[]>(`/orders/my${queryString({ status })}`);
+}
+
+export function payOrder(id: string) {
+  return apiFetch<{ gatewayUrl: string }>(`/orders/${id}/pay`, {
+    method: "POST",
+  });
+}
+
+export interface BatchOrderSummary {
+  totalOrders: number;
+  totalKgSold: number;
+  kgLeft: number;
+  revenue: number;
+}
+
+export function listBatchOrders(batchId: string) {
+  return apiFetch<{ summary: BatchOrderSummary; orders: Order[] }>(
+    `/batches/${batchId}/orders`,
+  );
+}
+
+export function transitionBatchStatus(id: string, status: BatchStatus) {
+  return apiFetch<{ batch: Batch; cascadedOrders: number }>(
+    `/batches/${id}/status`,
+    { method: "PATCH", body: JSON.stringify({ status }) },
+  );
+}
+
+export type PaymentRecordStatus = "VALID" | "FAILED" | "CANCELLED";
+
+export interface PaymentRecord {
+  _id: string;
+  orderId: string;
+  batchId: string;
+  tranId: string;
+  valId?: string;
+  amount: number;
+  currency: string;
+  status: PaymentRecordStatus;
+  cardType?: string;
+  buyerEmail: string;
+  operatorEmail: string;
+  cropName: string;
+  category: CropCategory;
+  createdAt: string;
+}
+
+export function listMyPayments() {
+  return apiFetch<PaymentRecord[]>("/payments/my");
+}
+
+export function listAdminPayments(status?: PaymentRecordStatus) {
+  return apiFetch<{ payments: PaymentRecord[]; totalValidRevenue: number }>(
+    `/admin/payments${queryString({ status })}`,
+  );
 }
 
 

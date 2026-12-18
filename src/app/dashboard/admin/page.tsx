@@ -17,8 +17,13 @@ import { AccountIdentityCard } from "@/components/dashboard/shared/account-ident
 import { ProfileCompletenessCard } from "@/components/dashboard/shared/profile-completeness-card";
 import { StatLedger } from "@/components/dashboard/shared/stat-ledger";
 import { useSession } from "@/lib/auth/auth-client";
-import { firstName, formatDate } from "@/lib/dashboard/format";
-import { getAdminStats, type AdminStats } from "@/lib/api";
+import { firstName, formatBdt, formatDate } from "@/lib/dashboard/format";
+import {
+  getAdminStats,
+  getRevenueChart,
+  type AdminStats,
+  type RevenueByCategory,
+} from "@/lib/api";
 
 const ADMIN_LINKS = [
   {
@@ -34,8 +39,8 @@ const ADMIN_LINKS = [
     icon: Users,
   },
   {
-    href: "/dashboard/admin/harvests",
-    label: "Harvests",
+    href: "/dashboard/admin/batches",
+    label: "Batches",
     description: "Every published batch and its live stock.",
     icon: Package,
   },
@@ -46,6 +51,7 @@ export default function AdminDashboardPage() {
   const user = session?.user;
 
   const [stats, setStats] = useState<AdminStats | null>(null);
+  const [chart, setChart] = useState<RevenueByCategory[] | null>(null);
   const [statsError, setStatsError] = useState<string | null>(null);
   const [reloadKey, setReloadKey] = useState(0);
 
@@ -53,9 +59,13 @@ export default function AdminDashboardPage() {
     let cancelled = false;
     (async () => {
       try {
-        const data = await getAdminStats();
+        const [data, series] = await Promise.all([
+          getAdminStats(),
+          getRevenueChart(),
+        ]);
         if (!cancelled) {
           setStats(data);
+          setChart(series);
           setStatsError(null);
         }
       } catch {
@@ -104,30 +114,63 @@ export default function AdminDashboardPage() {
           <StatLedger
             items={[
               {
-                label: "Accounts",
+                label: "Total users",
                 value: stats.totalUsers,
-                hint: "Everyone on KrishiHaat",
+                hint: `${stats.totalFarmers} farmers · ${stats.totalBuyers} buyers`,
                 icon: Users,
               },
               {
-                label: "Farmers",
+                label: "Total operators",
                 value: stats.totalFarmers,
-                hint: "Operator accounts",
+                hint: `${stats.pendingApprovals} awaiting verification`,
               },
               {
-                label: "Buyers",
-                value: stats.totalBuyers,
-                hint: "Pre-ordering accounts",
-              },
-              {
-                label: "Harvests",
+                label: "Total batches",
                 value: stats.totalHarvests,
-                hint: "Published batches",
+                hint: "Published harvests",
+              },
+              {
+                label: "Total revenue",
+                value: formatBdt(stats.totalRevenue),
+                hint: "Validated payments",
               },
             ]}
           />
         ) : (
           <Skeleton aria-busy="true" className="h-[122px] w-full rounded-2xl" />
+        )}
+      </div>
+
+      <div className="mt-5 rounded-2xl border border-line bg-white p-5 md:p-6">
+        <h2 className="text-sm font-semibold text-ink">Revenue by crop category</h2>
+        <p className="mt-0.5 text-xs text-muted-foreground">
+          Validated payments grouped by the crop sold.
+        </p>
+        {chart === null ? (
+          <Skeleton className="mt-4 h-36 w-full" />
+        ) : chart.length === 0 ? (
+          <p className="mt-4 text-sm text-muted-foreground">
+            No validated payments yet — the chart fills in as buyers check out.
+          </p>
+        ) : (
+          <ul className="mt-4 space-y-2.5">
+            {chart.map((row) => {
+              const max = chart[0]?.revenue || 1;
+              return (
+                <li key={row.category} className="flex items-center gap-3 text-sm">
+                  <span className="w-28 shrink-0 truncate font-medium text-ink">{row.category}</span>
+                  <span
+                    role="img"
+                    aria-label={`${row.category}: ${formatBdt(row.revenue)} from ${row.orders} payments`}
+                    className="h-2.5 min-w-1 rounded-full bg-brand-700"
+                    style={{ width: `${Math.max(2, (row.revenue / max) * 100)}%` }}
+                  />
+                  <span className="ml-auto shrink-0 font-semibold text-ink tabular-nums">{formatBdt(row.revenue)}</span>
+                  <span className="hidden w-16 shrink-0 text-right text-xs text-muted-foreground tabular-nums sm:block">{row.orders} orders</span>
+                </li>
+              );
+            })}
+          </ul>
         )}
       </div>
 

@@ -3,6 +3,8 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import {
+  CheckCircle2,
+  ClipboardList,
   Loader2,
   MoreHorizontal,
   Pencil,
@@ -12,6 +14,8 @@ import {
   Sprout,
   Trash2,
   TriangleAlert,
+  Truck,
+  XCircle,
 } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
@@ -61,7 +65,9 @@ import {
   ApiError,
   deleteBatch,
   listMyBatches,
+  transitionBatchStatus,
   type Batch,
+  type BatchStatus,
 } from "@/lib/api";
 
 function messageFor(error: unknown, fallback: string) {
@@ -78,6 +84,8 @@ export default function OperatorHarvestsPage() {
   const [editing, setEditing] = useState<Batch | null>(null);
   const [deleting, setDeleting] = useState<Batch | null>(null);
   const [deleteBusy, setDeleteBusy] = useState(false);
+  const [cancelling, setCancelling] = useState<Batch | null>(null);
+  const [cancelBusy, setCancelBusy] = useState(false);
 
   useEffect(() => {
     let cancelled = false;
@@ -116,6 +124,37 @@ export default function OperatorHarvestsPage() {
     }
   };
 
+  const applyStatus = async (batch: Batch, status: BatchStatus) => {
+    try {
+      await transitionBatchStatus(batch._id, status);
+      toast.success(
+        status === "dispatched"
+          ? "Marked as dispatched"
+          : status === "delivered"
+            ? "Marked as delivered"
+            : "Harvest cancelled",
+      );
+      refresh();
+    } catch (statusError) {
+      toast.error(messageFor(statusError, "Could not update the harvest."));
+    }
+  };
+
+  const confirmCancel = async () => {
+    if (!cancelling) return;
+    setCancelBusy(true);
+    try {
+      await transitionBatchStatus(cancelling._id, "cancelled");
+      toast.success("Harvest cancelled");
+      setCancelling(null);
+      refresh();
+    } catch (cancelError) {
+      toast.error(messageFor(cancelError, "Could not cancel the harvest."));
+    } finally {
+      setCancelBusy(false);
+    }
+  };
+
   const loading = batches === null && !error;
 
   return (
@@ -125,7 +164,7 @@ export default function OperatorHarvestsPage() {
         description="Every harvest you have published, with its live stock and pre-orders."
         actions={
           verified ? (
-            <Button render={<Link href="/dashboard/operator/harvests/new" />} className="h-9 gap-1.5 text-[13px]">
+            <Button render={<Link href="/dashboard/operator/add-batch" />} className="h-9 gap-1.5 text-[13px]">
               <Plus aria-hidden className="size-3.5" />
               Add harvest
             </Button>
@@ -187,7 +226,7 @@ export default function OperatorHarvestsPage() {
             }
             action={
               verified ? (
-                <Button render={<Link href="/dashboard/operator/harvests/new" />} className="h-9 gap-1.5 text-[13px]">
+                <Button render={<Link href="/dashboard/operator/add-batch" />} className="h-9 gap-1.5 text-[13px]">
                   <Plus aria-hidden className="size-3.5" />
                   Add harvest
                 </Button>
@@ -250,6 +289,28 @@ export default function OperatorHarvestsPage() {
                               <Pencil aria-hidden />
                               Edit harvest
                             </DropdownMenuItem>
+                            <DropdownMenuItem render={<Link href={`/dashboard/operator/my-batches/${batch._id}`} />}>
+                              <ClipboardList aria-hidden />
+                              View orders
+                            </DropdownMenuItem>
+                            {batch.status === "open" ? (
+                              <DropdownMenuItem onClick={() => void applyStatus(batch, "dispatched")}>
+                                <Truck aria-hidden />
+                                Mark dispatched
+                              </DropdownMenuItem>
+                            ) : null}
+                            {batch.status === "dispatched" ? (
+                              <DropdownMenuItem onClick={() => void applyStatus(batch, "delivered")}>
+                                <CheckCircle2 aria-hidden />
+                                Mark delivered
+                              </DropdownMenuItem>
+                            ) : null}
+                            {batch.status === "open" ? (
+                              <DropdownMenuItem variant="destructive" onClick={() => setCancelling(batch)}>
+                                <XCircle aria-hidden />
+                                Cancel harvest
+                              </DropdownMenuItem>
+                            ) : null}
                             <DropdownMenuSeparator />
                             <DropdownMenuItem variant="destructive" onClick={() => setDeleting(batch)}>
                               <Trash2 aria-hidden />
@@ -286,6 +347,28 @@ export default function OperatorHarvestsPage() {
                           <Pencil aria-hidden />
                           Edit harvest
                         </DropdownMenuItem>
+                        <DropdownMenuItem render={<Link href={`/dashboard/operator/my-batches/${batch._id}`} />}>
+                          <ClipboardList aria-hidden />
+                          View orders
+                        </DropdownMenuItem>
+                        {batch.status === "open" ? (
+                          <DropdownMenuItem onClick={() => void applyStatus(batch, "dispatched")}>
+                            <Truck aria-hidden />
+                            Mark dispatched
+                          </DropdownMenuItem>
+                        ) : null}
+                        {batch.status === "dispatched" ? (
+                          <DropdownMenuItem onClick={() => void applyStatus(batch, "delivered")}>
+                            <CheckCircle2 aria-hidden />
+                            Mark delivered
+                          </DropdownMenuItem>
+                        ) : null}
+                        {batch.status === "open" ? (
+                          <DropdownMenuItem variant="destructive" onClick={() => setCancelling(batch)}>
+                            <XCircle aria-hidden />
+                            Cancel harvest
+                          </DropdownMenuItem>
+                        ) : null}
                         <DropdownMenuSeparator />
                         <DropdownMenuItem variant="destructive" onClick={() => setDeleting(batch)}>
                           <Trash2 aria-hidden />
@@ -360,6 +443,42 @@ export default function OperatorHarvestsPage() {
                   </>
                 ) : (
                   "Delete harvest"
+                )}
+              </AlertDialogAction>
+            </AlertDialogFooter>
+          </AlertDialogContent>
+        </AlertDialog>
+      ) : null}
+
+      {cancelling ? (
+        <AlertDialog open onOpenChange={(open) => !open && !cancelBusy && setCancelling(null)}>
+          <AlertDialogContent>
+            <AlertDialogHeader>
+              <AlertDialogTitle>Cancel “{cancelling.title}”?</AlertDialogTitle>
+              <AlertDialogDescription>
+                Paid orders for this harvest become Refund Pending and its
+                stock closes. Orders that were never paid are left untouched.
+                This cannot be undone.
+              </AlertDialogDescription>
+            </AlertDialogHeader>
+            <AlertDialogFooter>
+              <AlertDialogCancel disabled={cancelBusy}>Keep harvest</AlertDialogCancel>
+              <AlertDialogAction
+                variant="destructive"
+                disabled={cancelBusy}
+                onClick={(event) => {
+                  event.preventDefault();
+                  void confirmCancel();
+                }}
+                className="gap-1.5"
+              >
+                {cancelBusy ? (
+                  <>
+                    <Loader2 aria-hidden className="animate-spin motion-reduce:animate-none" />
+                    Cancelling…
+                  </>
+                ) : (
+                  "Cancel harvest"
                 )}
               </AlertDialogAction>
             </AlertDialogFooter>

@@ -18,7 +18,7 @@ import { AccountIdentityCard } from "@/components/dashboard/shared/account-ident
 import { ProfileCompletenessCard } from "@/components/dashboard/shared/profile-completeness-card";
 import { StatLedger } from "@/components/dashboard/shared/stat-ledger";
 import { useSession } from "@/lib/auth/auth-client";
-import { firstName, formatDate } from "@/lib/dashboard/format";
+import { firstName, formatBdt, formatDate } from "@/lib/dashboard/format";
 import { getOperatorStats, type OperatorStats } from "@/lib/api";
 
 export default function OperatorDashboardPage() {
@@ -97,25 +97,25 @@ export default function OperatorDashboardPage() {
           <StatLedger
             items={[
               {
-                label: "Harvests",
+                label: "Total batches",
                 value: stats.totalHarvests,
-                hint: "Published in total",
+                hint: `${stats.openHarvests} open now`,
                 icon: Sprout,
               },
               {
-                label: "Open now",
+                label: "Open batches",
                 value: stats.openHarvests,
                 hint: "Accepting pre-orders",
               },
               {
-                label: "Kg listed",
-                value: stats.totalKgListed,
-                hint: "kg across every harvest",
+                label: "Total kg sold",
+                value: stats.totalKgSold,
+                hint: "Paid pre-orders",
               },
               {
-                label: "Kg pre-ordered",
-                value: stats.totalKgSold,
-                hint: "kg held by buyer orders",
+                label: "Total revenue",
+                value: formatBdt(stats.totalRevenue),
+                hint: "Validated payments",
               },
             ]}
           />
@@ -175,7 +175,7 @@ export default function OperatorDashboardPage() {
         </div>
         <div className="flex flex-wrap gap-2">
           <Button
-            render={<Link href="/dashboard/operator/harvests" />}
+            render={<Link href="/dashboard/operator/my-batches" />}
             variant="outline"
             className="h-9 gap-1.5 text-[13px]"
           >
@@ -184,7 +184,7 @@ export default function OperatorDashboardPage() {
           </Button>
           {verified ? (
             <Button
-              render={<Link href="/dashboard/operator/harvests/new" />}
+              render={<Link href="/dashboard/operator/add-batch" />}
               className="h-9 gap-1.5 text-[13px]"
             >
               <Plus aria-hidden className="size-3.5" />
