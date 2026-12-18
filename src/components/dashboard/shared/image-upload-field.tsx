@@ -119,7 +119,22 @@ export function ImageUploadField({
       setUploadError(null);
       onUploadingChange?.(true);
       try {
-        const { url } = await upload(file);
+        let url: string | undefined;
+        let lastError: unknown;
+        // ImgBB intermittently 400s valid files under load; one spaced
+        // retry covers most transient rejections (502s only).
+        for (let attempt = 0; attempt < 2; attempt++) {
+          try {
+            url = (await upload(file)).url;
+            break;
+          } catch (uploadErr) {
+            lastError = uploadErr;
+            const status = uploadErr instanceof ApiError ? uploadErr.status : 0;
+            if (status !== 502 || attempt === 1) throw uploadErr;
+            await new Promise((resolve) => setTimeout(resolve, 1500));
+          }
+        }
+        if (!url) throw lastError ?? new Error("upload failed");
         onUploadedUrlChange(url);
         setStatus("done");
       } catch (uploadErr) {
@@ -164,9 +179,9 @@ export function ImageUploadField({
         try {
           toUpload = await normalizeToJpeg(file);
         } catch {
-          setStatus("error");
-          setUploadError("Could not read this image. Try a JPEG or PNG photo.");
-          return;
+          // Decode failed in this browser (e.g. HEIC): try the original
+          // file — the server/ImgBB may still accept it.
+          toUpload = file;
         }
         setLocalFile(toUpload);
         await startUpload(toUpload);

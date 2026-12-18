@@ -129,11 +129,16 @@ export async function apiFetch<T>(
 
 /** Multipart image upload to our server (which proxies to ImgBB). */
 async function uploadImageTo(path: string, file: File) {
-  const form = new FormData();
-  form.append("image", file);
+  // Fresh FormData per attempt: a body consumed by a 401'd request must
+  // never be re-sent as-is on the retry.
+  const makeForm = () => {
+    const form = new FormData();
+    form.append("image", file);
+    return form;
+  };
   let response = await sendAuthed(
     path,
-    { method: "POST", body: form },
+    { method: "POST", body: makeForm() },
     false,
     false,
   );
@@ -141,7 +146,7 @@ async function uploadImageTo(path: string, file: File) {
     cachedToken = null;
     response = await sendAuthed(
       path,
-      { method: "POST", body: form },
+      { method: "POST", body: makeForm() },
       true,
       false,
     );
