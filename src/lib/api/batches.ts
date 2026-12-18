@@ -70,6 +70,22 @@ export interface BrowseParams {
   limit?: number;
 }
 
+export type OperatorBatchSortBy =
+  | "createdAt"
+  | "harvestDate"
+  | "pricePerKg"
+  | "title";
+
+export interface OperatorBatchParams {
+  search?: string;
+  status?: BatchStatus;
+  category?: CropCategory;
+  page?: number;
+  limit?: number;
+  sortBy?: OperatorBatchSortBy;
+  sortOrder?: "asc" | "desc";
+}
+
 export function browseBatches(params: BrowseParams = {}) {
   return publicFetch<BatchPage>(`/batches${queryString(params)}`);
 }
@@ -78,8 +94,8 @@ export function getBatch(id: string) {
   return publicFetch<Batch>(`/batches/${id}`);
 }
 
-export function listMyBatches() {
-  return apiFetch<Batch[]>("/operator/batches");
+export function listMyBatches(params: OperatorBatchParams = {}) {
+  return apiFetch<BatchPage>(`/operator/batches${queryString(params)}`);
 }
 
 export function createBatch(input: BatchInput) {

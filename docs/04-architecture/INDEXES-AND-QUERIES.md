@@ -34,6 +34,11 @@ MongoDB guidance applied (F-28): an index avoids a collection scan but taxes eve
 | `batches_open_category_created_idx` | `{status:1, category:1, createdAt:-1}` | — | Category filter + newest sort (Q-03) |
 | `batches_open_district_created_idx` | `{status:1, district:1, createdAt:-1}` | — | District filter + newest sort (Q-03) |
 | `batches_operator_idx` | `{operatorEmail:1, createdAt:-1}` | — | My Batches (Q-06), operator stats `$match` (Q-11) |
+| operator + status + newest | `{operatorEmail:1, status:1, createdAt:-1}` | — | Status-filtered My Batches |
+| operator + category + newest | `{operatorEmail:1, category:1, createdAt:-1}` | — | Category-filtered My Batches |
+| operator + harvest date | `{operatorEmail:1, harvestDate:1}` | — | Harvest-date-sorted My Batches |
+| operator + price | `{operatorEmail:1, pricePerKg:1}` | — | Price-sorted My Batches |
+| operator + title | `{operatorEmail:1, title:1}` | — | Title-sorted My Batches |
 
 Implemented in `utils/ensure-indexes.ts` (18 Dec 2026): the public browse is an aggregation (`$match → $sort → $facet`) and each shape above was verified with a hinted `explain()` returning `IXSCAN`. Regex `search` is unanchored (`/term/i` across title/cropName/farmName) so no index can serve it; the planner scans at current scale. A `$text` index remains a **[Recommendation]** if search semantics ever change from substring to word matching. `{cropId:1}` is not created because no query filters batches by cropId (the crop delete-guard reads orders, and batch documents snapshot crop data).
 
