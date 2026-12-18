@@ -13,7 +13,7 @@ import {
 } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
 import { DistrictSelect } from "@/components/forms/DistrictSelect";
-import { BatchImageUpload } from "./batch-image-upload";
+import { ImageUploadField } from "@/components/dashboard/shared/image-upload-field";
 import { FormField } from "@/components/forms/FormField";
 import { RegisterInput } from "@/components/forms/RegisterInput";
 import {
@@ -21,6 +21,7 @@ import {
   createBatch,
   listActiveCrops,
   updateBatch,
+  uploadBatchImage,
   type Batch,
   type BatchInput,
   type Crop,
@@ -263,7 +264,10 @@ export function BatchForm({
         />
       </FormField>
 
-      <BatchImageUpload
+      <ImageUploadField
+        label="Harvest image"
+        required
+        upload={uploadBatchImage}
         uploadedUrl={image}
         onUploadedUrlChange={(url) => {
           setImage(url);

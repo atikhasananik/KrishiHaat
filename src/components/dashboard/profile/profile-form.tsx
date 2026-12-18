@@ -7,6 +7,8 @@ import { Button } from "@/components/ui/button";
 import { DistrictSelect } from "@/components/forms/DistrictSelect";
 import { RegisterInput } from "@/components/forms/RegisterInput";
 import { authClient, useSession } from "@/lib/auth/auth-client";
+import { ImageUploadField } from "@/components/dashboard/shared/image-upload-field";
+import { uploadProfileImage } from "@/lib/api";
 import { normalizeDashboardRole } from "@/lib/dashboard/navigation";
 import { DISTRICTS } from "@/lib/districts";
 
@@ -43,6 +45,7 @@ export function ProfileForm() {
   }));
   const [errors, setErrors] = React.useState<ProfileErrors>({});
   const [saving, setSaving] = React.useState(false);
+  const [imageUploading, setImageUploading] = React.useState(false);
 
   const set = (field: keyof ProfileValues, value: string) => {
     setValues((current) => ({ ...current, [field]: value }));
@@ -75,7 +78,7 @@ export function ProfileForm() {
 
   const handleSubmit = async (event: React.FormEvent) => {
     event.preventDefault();
-    if (saving) return;
+    if (saving || imageUploading) return;
 
     const nextErrors = validate();
     setErrors(nextErrors);
@@ -129,15 +132,13 @@ export function ProfileForm() {
           />
         </div>
         <div className="sm:col-span-2">
-          <RegisterInput
-            id="profileImage"
+          <ImageUploadField
             label="Profile picture"
-            type="url"
-            placeholder="https://…/photo.jpg"
-            value={values.image}
+            upload={uploadProfileImage}
+            uploadedUrl={values.image}
+            onUploadedUrlChange={(url) => set("image", url)}
+            onUploadingChange={setImageUploading}
             error={errors.image}
-            helper="Paste a direct image link, or a same-site path such as /images/crops/mango.webp. Leave empty to remove your picture."
-            onChange={(event) => set("image", event.target.value)}
           />
         </div>
         <RegisterInput
@@ -195,7 +196,7 @@ export function ProfileForm() {
         >
           Reset
         </Button>
-        <Button type="submit" disabled={saving} className="h-9 gap-1.5 px-4 text-[13px]">
+        <Button type="submit" disabled={saving || imageUploading} className="h-9 gap-1.5 px-4 text-[13px]">
           {saving ? (
             <>
               <Loader2 aria-hidden className="animate-spin motion-reduce:animate-none" />

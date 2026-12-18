@@ -128,11 +128,11 @@ export async function apiFetch<T>(
 }
 
 /** Multipart image upload to our server (which proxies to ImgBB). */
-export async function uploadBatchImage(file: File) {
+async function uploadImageTo(path: string, file: File) {
   const form = new FormData();
   form.append("image", file);
   let response = await sendAuthed(
-    "/batches/upload-image",
+    path,
     { method: "POST", body: form },
     false,
     false,
@@ -140,13 +140,21 @@ export async function uploadBatchImage(file: File) {
   if (response.status === 401) {
     cachedToken = null;
     response = await sendAuthed(
-      "/batches/upload-image",
+      path,
       { method: "POST", body: form },
       true,
       false,
     );
   }
   return unwrap<{ url: string }>(response);
+}
+
+export function uploadBatchImage(file: File) {
+  return uploadImageTo("/batches/upload-image", file);
+}
+
+export function uploadProfileImage(file: File) {
+  return uploadImageTo("/users/upload-image", file);
 }
 
 // ---------------------------------------------------------------- crops

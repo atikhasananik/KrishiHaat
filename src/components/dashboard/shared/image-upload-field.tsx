@@ -12,7 +12,7 @@ import {
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
-import { ApiError, uploadBatchImage } from "@/lib/api";
+import { ApiError } from "@/lib/api";
 
 const MAX_IMAGE_BYTES = 5 * 1024 * 1024;
 const ALLOWED_IMAGE_TYPES = ["image/jpeg", "image/png", "image/webp"] as const;
@@ -65,27 +65,34 @@ async function normalizeToJpeg(file: File): Promise<File> {
     canvas.toBlob(resolve, "image/jpeg", 0.85),
   );
   if (!blob) throw new Error("encode failed");
-  return new File([blob], "harvest.jpg", { type: "image/jpeg" });
+  return new File([blob], "image.jpg", { type: "image/jpeg" });
 }
 
 type UploadStatus = "idle" | "uploading" | "done" | "error";
 
 /**
- * Batch image upload: file → backend → ImgBB. The value handed to the
+ * Image upload: file → backend → ImgBB. The value handed to the
  * form is always the backend-returned URL; the local preview object URL
  * is display-only and never submitted. Replacing a file clears the
  * previous URL until the new upload succeeds.
  */
-export function BatchImageUpload({
+export function ImageUploadField({
   uploadedUrl,
   onUploadedUrlChange,
   onUploadingChange,
   error,
+  label = "Image",
+  required = false,
+  upload,
 }: {
   uploadedUrl: string;
   onUploadedUrlChange: (url: string) => void;
   onUploadingChange?: (uploading: boolean) => void;
   error?: string;
+  label?: string;
+  /** Shows the required asterisk; leave off for optional fields (profile picture). */
+  required?: boolean;
+  upload: (file: File) => Promise<{ url: string }>;
 }) {
   const inputRef = React.useRef<HTMLInputElement>(null);
   const [status, setStatus] = React.useState<UploadStatus>(
@@ -112,7 +119,7 @@ export function BatchImageUpload({
       setUploadError(null);
       onUploadingChange?.(true);
       try {
-        const { url } = await uploadBatchImage(file);
+        const { url } = await upload(file);
         onUploadedUrlChange(url);
         setStatus("done");
       } catch (uploadErr) {
@@ -126,7 +133,7 @@ export function BatchImageUpload({
         onUploadingChange?.(false);
       }
     },
-    [onUploadedUrlChange, onUploadingChange],
+    [onUploadedUrlChange, onUploadingChange, upload],
   );
 
   const acceptFile = React.useCallback(
@@ -187,11 +194,13 @@ export function BatchImageUpload({
   return (
     <div className="mb-5">
       <span className="mb-1.5 block text-sm font-medium text-ink">
-        Harvest image
-        <span aria-hidden className="text-destructive">
-          {" "}
-          *
-        </span>
+        {label}
+        {required ? (
+          <span aria-hidden className="text-destructive">
+            {" "}
+            *
+          </span>
+        ) : null}
       </span>
 
       <input
@@ -212,7 +221,7 @@ export function BatchImageUpload({
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img
             src={shownPreview}
-            alt="Harvest preview"
+            alt="Image preview"
             className="aspect-[16/9] w-full bg-sand object-cover"
           />
           <div className="flex flex-wrap items-center gap-2 bg-white px-3 py-2.5">
@@ -314,8 +323,7 @@ export function BatchImageUpload({
         </p>
       ) : (
         <p className="mt-1.5 text-xs text-muted-foreground">
-          The image is uploaded securely and its hosted link is saved with
-          the harvest.
+          The image is uploaded securely and its hosted link is saved.
         </p>
       )}
     </div>
