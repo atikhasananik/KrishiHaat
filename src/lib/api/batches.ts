@@ -118,7 +118,7 @@ export function deleteBatch(id: string) {
   });
 }
 
-export function listAdminBatches(status?: BatchStatus) {
+export function listAdminBatches(status?: string) {
   return apiFetch<Batch[]>(`/admin/batches${queryString({ status })}`);
 }
 

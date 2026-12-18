@@ -1,6 +1,7 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { Suspense, useEffect, useState } from "react";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useSession } from "@/lib/auth/auth-client";
 import { Package, RefreshCw, TriangleAlert } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -42,19 +43,44 @@ const FILTERS: { label: string; value: BatchStatus | undefined }[] = [
 ];
 
 export default function AdminHarvestsPage() {
-  const [status, setStatus] = useState<BatchStatus | undefined>(undefined);
+  return (
+    <Suspense
+      fallback={
+        <div className="mx-auto w-full max-w-6xl pt-5" aria-busy="true">
+          <Skeleton className="h-8 w-64 rounded-full" />
+        </div>
+      }
+    >
+      <AdminHarvestsContent />
+    </Suspense>
+  );
+}
+
+function AdminHarvestsContent() {
+  const searchParams = useSearchParams();
+  const router = useRouter();
+  const pathname = usePathname();
+  const query = searchParams.toString();
+  const status = searchParams.get("status") ?? undefined;
+
   const [batches, setBatches] = useState<Batch[] | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [reloadKey, setReloadKey] = useState(0);
 
   const { data: session, isPending } = useSession();
+  const sessionId = session?.user.id;
+  const fetchKey = `${query}#${reloadKey}`;
+  const [loadedKey, setLoadedKey] = useState<string | null>(null);
+  const loading = loadedKey !== fetchKey;
 
   useEffect(() => {
-    if (isPending || !session) return;
+    if (isPending || !sessionId) return;
     let cancelled = false;
     (async () => {
       try {
-        const data = await listAdminBatches(status);
+        const requestedStatus =
+          new URLSearchParams(query).get("status") ?? undefined;
+        const data = await listAdminBatches(requestedStatus);
         if (!cancelled) {
           setBatches(data);
           setError(null);
@@ -63,22 +89,26 @@ export default function AdminHarvestsPage() {
         if (!cancelled) {
           setError(messageFor(loadError, "Could not load harvests."));
         }
+      } finally {
+        if (!cancelled) setLoadedKey(fetchKey);
       }
     })();
     return () => {
       cancelled = true;
     };
-  }, [reloadKey, status, session?.user.id, isPending, session]);
+  }, [fetchKey, isPending, query, sessionId]);
 
   const refresh = () => setReloadKey((key) => key + 1);
   const chooseFilter = (value: BatchStatus | undefined) => {
-    if (value === status) return;
-    setBatches(null);
-    setError(null);
-    setStatus(value);
+    if ((value ?? null) === (status ?? null)) return;
+    const next = new URLSearchParams(searchParams.toString());
+    if (value) next.set("status", value);
+    else next.delete("status");
+    const nextQuery = next.toString();
+    router.push(nextQuery ? `${pathname}?${nextQuery}` : pathname, {
+      scroll: false,
+    });
   };
-
-  const loading = batches === null && !error;
 
   return (
     <div className="mx-auto w-full max-w-6xl">
@@ -89,7 +119,10 @@ export default function AdminHarvestsPage() {
 
       <div className="mt-5 flex flex-wrap gap-1.5" role="group" aria-label="Filter by status">
         {FILTERS.map((filter) => {
-          const active = filter.value === status;
+          const active =
+            filter.value === undefined
+              ? status === undefined
+              : filter.value === status;
           return (
             <button
               key={filter.label}
