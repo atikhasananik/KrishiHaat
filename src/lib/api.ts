@@ -362,6 +362,7 @@ export interface AdminStats {
   totalUsers: number;
   totalFarmers: number;
   totalBuyers: number;
+  totalOrders: number;
   totalHarvests: number;
   pendingApprovals: number;
   totalRevenue: number;
@@ -378,6 +379,8 @@ export interface OperatorStats {
 export interface UserStats {
   totalOrders: number;
   activeOrders: number;
+  completedOrders: number;
+  pendingOrders: number;
   totalKgPurchased: number;
   totalSpent: number;
 }

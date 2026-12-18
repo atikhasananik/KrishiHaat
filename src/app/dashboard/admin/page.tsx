@@ -6,10 +6,12 @@ import {
   ArrowRight,
   Leaf,
   Package,
+  ReceiptText,
   RefreshCw,
   ShieldCheck,
   Users,
 } from "lucide-react";
+import { motion, useReducedMotion } from "motion/react";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { DashboardPageHeader } from "@/components/dashboard/shared/dashboard-page-header";
@@ -17,11 +19,15 @@ import { AccountIdentityCard } from "@/components/dashboard/shared/account-ident
 import { ProfileCompletenessCard } from "@/components/dashboard/shared/profile-completeness-card";
 import { StatLedger } from "@/components/dashboard/shared/stat-ledger";
 import { useSession } from "@/lib/auth/auth-client";
-import { firstName, formatBdt, formatDate } from "@/lib/dashboard/format";
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
+import { RoleBadge } from "@/components/layout/navbar/UserMenu";
+import { formatBdt, formatDate, getInitials } from "@/lib/dashboard/format";
 import {
   getAdminStats,
   getRevenueChart,
+  listUsers,
   type AdminStats,
+  type PlatformUser,
   type RevenueByCategory,
 } from "@/lib/api";
 
@@ -44,14 +50,22 @@ const ADMIN_LINKS = [
     description: "Every published batch and its live stock.",
     icon: Package,
   },
+  {
+    href: "/dashboard/admin/transactions",
+    label: "Transactions",
+    description: "Every payment attempt and valid revenue.",
+    icon: ReceiptText,
+  },
 ];
 
 export default function AdminDashboardPage() {
   const { data: session } = useSession();
   const user = session?.user;
+  const reduceMotion = useReducedMotion() ?? false;
 
   const [stats, setStats] = useState<AdminStats | null>(null);
   const [chart, setChart] = useState<RevenueByCategory[] | null>(null);
+  const [recentUsers, setRecentUsers] = useState<PlatformUser[] | null>(null);
   const [statsError, setStatsError] = useState<string | null>(null);
   const [reloadKey, setReloadKey] = useState(0);
 
@@ -73,6 +87,12 @@ export default function AdminDashboardPage() {
           setStatsError("Platform numbers could not be loaded.");
         }
       }
+      try {
+        const users = await listUsers();
+        if (!cancelled) setRecentUsers(users.slice(0, 5));
+      } catch {
+        if (!cancelled) setRecentUsers([]);
+      }
     })();
     return () => {
       cancelled = true;
@@ -82,14 +102,19 @@ export default function AdminDashboardPage() {
   if (!user) return null;
 
   return (
-    <div className="mx-auto w-full max-w-6xl">
+    <motion.div
+      initial={reduceMotion ? false : { opacity: 0, y: 10 }}
+      animate={{ opacity: 1, y: 0 }}
+      transition={{ duration: 0.35, ease: "easeOut" }}
+      className="mx-auto w-full max-w-6xl"
+    >
       <DashboardPageHeader
-        title={`Welcome back, ${firstName(user.name)}`}
-        description="The platform at a glance: people, catalogue, harvests and verification."
+        title="Platform Overview"
+        description="Monitor marketplace activity and manage the KrishiHaat ecosystem."
         actions={
           <Button
             render={<Link href="/dashboard/profile" />}
-            variant="outline"
+            variant="ghost"
             className="h-9 text-[13px]"
           >
             Admin profile
@@ -120,19 +145,20 @@ export default function AdminDashboardPage() {
                 icon: Users,
               },
               {
-                label: "Total operators",
-                value: stats.totalFarmers,
-                hint: `${stats.pendingApprovals} awaiting verification`,
+                label: "Total orders",
+                value: stats.totalOrders,
+                hint: "Pre-orders placed",
               },
               {
                 label: "Total batches",
                 value: stats.totalHarvests,
-                hint: "Published harvests",
+                hint: `${stats.pendingApprovals} approvals pending`,
               },
               {
                 label: "Total revenue",
                 value: formatBdt(stats.totalRevenue),
                 hint: "Validated payments",
+                emphasis: true,
               },
             ]}
           />
@@ -162,14 +188,75 @@ export default function AdminDashboardPage() {
                   <span
                     role="img"
                     aria-label={`${row.category}: ${formatBdt(row.revenue)} from ${row.orders} payments`}
-                    className="h-2.5 min-w-1 rounded-full bg-brand-700"
-                    style={{ width: `${Math.max(2, (row.revenue / max) * 100)}%` }}
-                  />
-                  <span className="ml-auto shrink-0 font-semibold text-ink tabular-nums">{formatBdt(row.revenue)}</span>
+                    className="h-2.5 min-w-0 flex-1 overflow-hidden rounded-full bg-brand-100"
+                  >
+                    <span
+                      className="block h-full rounded-full bg-brand-700 transition-[width] duration-500 motion-reduce:transition-none"
+                      style={{ width: `${Math.max(2, (row.revenue / max) * 100)}%` }}
+                    />
+                  </span>
+                  <span className="shrink-0 font-semibold text-ink tabular-nums">{formatBdt(row.revenue)}</span>
                   <span className="hidden w-16 shrink-0 text-right text-xs text-muted-foreground tabular-nums sm:block">{row.orders} orders</span>
                 </li>
               );
             })}
+          </ul>
+        )}
+      </div>
+
+      <div className="mt-5 overflow-hidden rounded-2xl border border-line bg-white">
+        <div className="flex items-center justify-between border-b border-line px-5 py-4 md:px-6">
+          <div>
+            <h2 className="text-sm font-semibold text-ink">Recent users</h2>
+            <p className="mt-0.5 text-xs text-muted-foreground">
+              Newest KrishiHaat accounts across all roles.
+            </p>
+          </div>
+          <Link
+            href="/dashboard/admin/users"
+            className="inline-flex items-center gap-1 text-xs font-medium text-brand-700 hover:underline hover:underline-offset-4"
+          >
+            View all
+            <ArrowRight aria-hidden className="size-3.5" />
+          </Link>
+        </div>
+        {!recentUsers ? (
+          <div aria-busy="true" className="space-y-3 p-5">
+            {[0, 1, 2].map((row) => (
+              <div key={row} className="flex items-center gap-3">
+                <Skeleton className="size-9 rounded-full" />
+                <div className="flex-1 space-y-2">
+                  <Skeleton className="h-3.5 w-40 max-w-full" />
+                  <Skeleton className="h-3 w-52 max-w-full" />
+                </div>
+                <Skeleton className="hidden h-5 w-20 rounded-full sm:block" />
+              </div>
+            ))}
+          </div>
+        ) : recentUsers.length === 0 ? (
+          <p className="px-5 py-8 text-center text-sm text-muted-foreground">
+            No users yet — accounts appear here as people join.
+          </p>
+        ) : (
+          <ul className="divide-y divide-line">
+            {recentUsers.map((member) => (
+              <li key={member.id} className="flex items-center gap-3 px-5 py-3 md:px-6">
+                <Avatar className="size-9 shrink-0">
+                  {member.image ? <AvatarImage src={member.image} alt="" /> : null}
+                  <AvatarFallback className="bg-brand-100 text-xs font-semibold text-brand-900">
+                    {getInitials(member.name)}
+                  </AvatarFallback>
+                </Avatar>
+                <div className="min-w-0 flex-1">
+                  <p className="truncate text-sm font-medium text-ink">{member.name}</p>
+                  <p className="truncate text-xs text-muted-foreground">{member.email}</p>
+                </div>
+                <RoleBadge role={member.role} />
+                <span className="hidden w-24 shrink-0 text-right text-xs text-muted-foreground tabular-nums sm:block">
+                  {formatDate(member.createdAt)}
+                </span>
+              </li>
+            ))}
           </ul>
         )}
       </div>
@@ -212,7 +299,7 @@ export default function AdminDashboardPage() {
           </Button>
         </div>
 
-        <div className="grid gap-3 sm:grid-cols-3">
+        <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
           {ADMIN_LINKS.map((link) => {
             const Icon = link.icon;
             return (
@@ -264,6 +351,6 @@ export default function AdminDashboardPage() {
           ]}
         />
       </div>
-    </div>
+    </motion.div>
   );
 }
