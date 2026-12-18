@@ -66,8 +66,9 @@ export function CropFormDialog({
     const nextErrors: Record<string, string> = {};
     if (!name.trim()) nextErrors.name = "Name is required.";
     if (!image.trim()) nextErrors.image = "Image URL is required.";
-    else if (!/^https?:\/\/\S+$/i.test(image.trim()))
-      nextErrors.image = "Enter a valid http(s) image URL.";
+    else if (!/^(\/[^/\s]\S*|https?:\/\/\S+)$/i.test(image.trim()))
+      nextErrors.image =
+        "Enter a valid http(s) image URL or a same-site path (e.g. /images/crops/mango.webp).";
     if (!season.trim()) nextErrors.season = "Season is required.";
     if (!description.trim())
       nextErrors.description = "Description is required.";
@@ -167,7 +168,7 @@ export function CropFormDialog({
             type="url"
             value={image}
             error={errors.image}
-            helper="A direct https image link until upload storage exists."
+            helper="A direct https image link, or a same-site path such as /images/crops/mango.webp."
             onChange={(event) => setImage(event.target.value)}
             placeholder="https://…/mango.jpg"
           />
