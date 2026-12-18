@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { useSession } from "@/lib/auth/auth-client";
 import Link from "next/link";
 import { Loader2, RefreshCw, ShoppingBag, TriangleAlert } from "lucide-react";
 import { toast } from "sonner";
@@ -52,7 +53,10 @@ export default function MyOrdersPage() {
   const [reloadKey, setReloadKey] = useState(0);
   const [payingId, setPayingId] = useState<string | null>(null);
 
+  const { data: session, isPending } = useSession();
+
   useEffect(() => {
+    if (isPending || !session) return;
     let cancelled = false;
     (async () => {
       try {
@@ -74,7 +78,7 @@ export default function MyOrdersPage() {
     return () => {
       cancelled = true;
     };
-  }, [reloadKey, status]);
+  }, [reloadKey, status, session?.user.id, isPending, session]);
 
   const refresh = () => setReloadKey((key) => key + 1);
 

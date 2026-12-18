@@ -124,6 +124,28 @@ export async function apiFetch<T>(
     cachedToken = null;
     response = await sendAuthed(path, init, true, true);
   }
+  if (response.status === 401) {
+    // Persistent 401 on a protected page: drop the dead session and go
+    // to login once (with returnTo) instead of leaving pages empty.
+    clearApiToken();
+    if (
+      typeof window !== "undefined" &&
+      window.location.pathname.startsWith("/dashboard")
+    ) {
+      const returnTo = encodeURIComponent(
+        window.location.pathname + window.location.search,
+      );
+      window.location.replace(`/login?returnTo=${returnTo}`);
+    }
+  }
+  return unwrap<T>(response);
+}
+
+/** Unauthenticated fetch for public catalog endpoints (crops/batches). */
+async function publicFetch<T>(path: string): Promise<T> {
+  const response = await fetch(`${API_BASE_URL}${path}`, {
+    credentials: "include",
+  });
   return unwrap<T>(response);
 }
 
@@ -196,7 +218,7 @@ export interface CropInput {
 }
 
 export function listActiveCrops() {
-  return apiFetch<Crop[]>("/crops");
+  return publicFetch<Crop[]>("/crops");
 }
 
 export function listAdminCrops() {
@@ -298,11 +320,11 @@ function queryString(params: object) {
 }
 
 export function browseBatches(params: BrowseParams = {}) {
-  return apiFetch<BatchPage>(`/batches${queryString(params)}`);
+  return publicFetch<BatchPage>(`/batches${queryString(params)}`);
 }
 
 export function getBatch(id: string) {
-  return apiFetch<Batch>(`/batches/${id}`);
+  return publicFetch<Batch>(`/batches/${id}`);
 }
 
 export function listMyBatches() {

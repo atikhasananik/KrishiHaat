@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { useSession } from "@/lib/auth/auth-client";
 import { ReceiptText, RefreshCw, TriangleAlert } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -37,7 +38,10 @@ export default function AdminTransactionsPage() {
   const [error, setError] = useState<string | null>(null);
   const [reloadKey, setReloadKey] = useState(0);
 
+  const { data: session, isPending } = useSession();
+
   useEffect(() => {
+    if (isPending || !session) return;
     let cancelled = false;
     (async () => {
       try {
@@ -59,7 +63,7 @@ export default function AdminTransactionsPage() {
     return () => {
       cancelled = true;
     };
-  }, [reloadKey, status]);
+  }, [reloadKey, status, session?.user.id, isPending, session]);
 
   const chooseFilter = (value: PaymentRecordStatus | undefined) => {
     if (value === status) return;

@@ -70,6 +70,7 @@ export default function AdminDashboardPage() {
   const [reloadKey, setReloadKey] = useState(0);
 
   useEffect(() => {
+    if (!user) return;
     let cancelled = false;
     (async () => {
       try {
@@ -97,7 +98,7 @@ export default function AdminDashboardPage() {
     return () => {
       cancelled = true;
     };
-  }, [reloadKey]);
+  }, [reloadKey, user?.id, user]);
 
   if (!user) return null;
 

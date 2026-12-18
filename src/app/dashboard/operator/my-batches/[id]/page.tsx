@@ -2,6 +2,7 @@
 
 import { use } from "react";
 import { useEffect, useState } from "react";
+import { useSession } from "@/lib/auth/auth-client";
 import Link from "next/link";
 import {
   ArrowLeft,
@@ -47,7 +48,10 @@ export default function BatchOrdersPage({
   const [error, setError] = useState<string | null>(null);
   const [reloadKey, setReloadKey] = useState(0);
 
+  const { data: session, isPending } = useSession();
+
   useEffect(() => {
+    if (isPending || !session) return;
     let cancelled = false;
     (async () => {
       try {
@@ -69,7 +73,7 @@ export default function BatchOrdersPage({
     return () => {
       cancelled = true;
     };
-  }, [id, reloadKey]);
+  }, [id, reloadKey, session?.user.id, isPending, session]);
 
   const loading = data === null && !error;
 

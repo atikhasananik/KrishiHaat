@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { useSession } from "@/lib/auth/auth-client";
 import {
   Loader2,
   RefreshCw,
@@ -76,7 +77,10 @@ export default function AdminUsersPage() {
   const [target, setTarget] = useState<PlatformUser | null>(null);
   const [verifying, setVerifying] = useState(false);
 
+  const { data: session, isPending } = useSession();
+
   useEffect(() => {
+    if (isPending || !session) return;
     let cancelled = false;
     (async () => {
       try {
@@ -94,7 +98,7 @@ export default function AdminUsersPage() {
     return () => {
       cancelled = true;
     };
-  }, [reloadKey, role]);
+  }, [reloadKey, role, session?.user.id, isPending, session]);
 
   const refresh = () => setReloadKey((key) => key + 1);
   const chooseFilter = (value: PlatformRole | undefined) => {

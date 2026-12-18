@@ -35,6 +35,7 @@ export default function BuyerDashboardPage() {
   const [reloadKey, setReloadKey] = useState(0);
 
   useEffect(() => {
+    if (!user) return;
     let cancelled = false;
     (async () => {
       try {
@@ -59,7 +60,7 @@ export default function BuyerDashboardPage() {
     return () => {
       cancelled = true;
     };
-  }, [reloadKey]);
+  }, [reloadKey, user?.id, user]);
 
   if (!user) return null;
 

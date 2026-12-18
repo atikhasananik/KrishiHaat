@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { useSession } from "@/lib/auth/auth-client";
 import { Leaf, Plus, RefreshCw, TriangleAlert } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
@@ -30,7 +31,10 @@ export default function AdminCropsPage() {
   const [deleteTarget, setDeleteTarget] = useState<Crop | null>(null);
   const [busyId, setBusyId] = useState<string | null>(null);
 
+  const { data: session, isPending } = useSession();
+
   useEffect(() => {
+    if (isPending || !session) return;
     let cancelled = false;
     (async () => {
       try {
@@ -50,7 +54,7 @@ export default function AdminCropsPage() {
     return () => {
       cancelled = true;
     };
-  }, [reloadKey]);
+  }, [reloadKey, session?.user.id, isPending, session]);
 
   const refresh = () => setReloadKey((key) => key + 1);
 

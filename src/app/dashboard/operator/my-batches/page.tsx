@@ -88,6 +88,7 @@ export default function OperatorHarvestsPage() {
   const [cancelBusy, setCancelBusy] = useState(false);
 
   useEffect(() => {
+    if (!session) return;
     let cancelled = false;
     (async () => {
       try {
@@ -105,7 +106,7 @@ export default function OperatorHarvestsPage() {
     return () => {
       cancelled = true;
     };
-  }, [reloadKey]);
+  }, [reloadKey, session?.user.id, session]);
 
   const refresh = () => setReloadKey((key) => key + 1);
 

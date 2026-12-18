@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { useSession } from "@/lib/auth/auth-client";
 import Link from "next/link";
 import { CreditCard, RefreshCw, TriangleAlert } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -40,7 +41,10 @@ export default function OperatorPaymentsPage() {
   const [error, setError] = useState<string | null>(null);
   const [reloadKey, setReloadKey] = useState(0);
 
+  const { data: session, isPending } = useSession();
+
   useEffect(() => {
+    if (isPending || !session) return;
     let cancelled = false;
     (async () => {
       try {
@@ -62,7 +66,7 @@ export default function OperatorPaymentsPage() {
     return () => {
       cancelled = true;
     };
-  }, [reloadKey, status]);
+  }, [reloadKey, status, session?.user.id, isPending, session]);
 
   const chooseFilter = (value: PaymentRecordStatus | undefined) => {
     if (value === status) return;
