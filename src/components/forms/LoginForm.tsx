@@ -60,7 +60,7 @@ export function LoginForm() {
 
     const params = new URLSearchParams(window.location.search);
     const returnTo = params.get("returnTo");
-    router.push(isSafeReturnTo(returnTo) ? returnTo : "/");
+    router.push(isSafeReturnTo(returnTo) ? returnTo : "/dashboard");
     router.refresh();
   };
 
