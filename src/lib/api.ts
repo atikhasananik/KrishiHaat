@@ -521,4 +521,10 @@ export function listAdminPayments(status?: PaymentRecordStatus) {
   );
 }
 
+export function listOperatorPayments(status?: PaymentRecordStatus) {
+  return apiFetch<{ payments: PaymentRecord[]; totalValidRevenue: number }>(
+    `/operator/payments${queryString({ status })}`,
+  );
+}
+
 

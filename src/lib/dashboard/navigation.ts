@@ -113,6 +113,11 @@ export const DASHBOARD_NAV: Record<DashboardRole, DashboardNavSection[]> = {
           icon: Plus,
           requiresVerifiedOperator: true,
         },
+        {
+          label: "Payments",
+          href: "/dashboard/operator/payments",
+          icon: CreditCard,
+        },
       ],
     },
     {
