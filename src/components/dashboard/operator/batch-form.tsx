@@ -193,6 +193,10 @@ export function BatchForm({
           </span>
         </label>
         <Select
+          items={(crops ?? []).map((crop) => ({
+            value: crop._id,
+            label: crop.category,
+          }))}
           value={crops?.some((crop) => crop._id === cropId) ? cropId : ""}
           onValueChange={(value) => {
             setCropId((value as string) ?? "");
@@ -210,7 +214,7 @@ export function BatchForm({
           <SelectContent>
             {(crops ?? []).map((crop) => (
               <SelectItem key={crop._id} value={crop._id}>
-                {crop.name}
+                {crop.category}
               </SelectItem>
             ))}
           </SelectContent>
