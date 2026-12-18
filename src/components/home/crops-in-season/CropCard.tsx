@@ -5,7 +5,7 @@ import Link from "next/link";
 import { motion, useReducedMotion } from "motion/react";
 import { CalendarDays, MapPin, User } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import type { SeasonalCrop } from "./mock-crops";
+import type { SeasonalCrop } from "./crop-types";
 
 function CropCardImage({ crop }: { crop: SeasonalCrop }) {
   return (
@@ -17,17 +17,19 @@ function CropCardImage({ crop }: { crop: SeasonalCrop }) {
         sizes="(min-width: 1024px) 400px, (min-width: 640px) 45vw, calc(100vw - 32px)"
         className="object-cover motion-safe:transition-transform motion-safe:duration-500 motion-safe:group-hover:scale-105"
       />
-      <span
-        className={
-          crop.status === "preorder-open"
-            ? "absolute top-3 left-3 rounded-full bg-leaf px-2.5 py-1 text-xs font-semibold text-ink"
-            : "absolute top-3 left-3 rounded-full bg-sand px-2.5 py-1 text-xs font-semibold text-ink/80 ring-1 ring-line"
-        }
-      >
-        {crop.status === "preorder-open"
-          ? "Available for pre-order"
-          : "Coming soon"}
-      </span>
+      {crop.status ? (
+        <span
+          className={
+            crop.status === "preorder-open"
+              ? "absolute top-3 left-3 rounded-full bg-leaf px-2.5 py-1 text-xs font-semibold text-ink"
+              : "absolute top-3 left-3 rounded-full bg-sand px-2.5 py-1 text-xs font-semibold text-ink/80 ring-1 ring-line"
+          }
+        >
+          {crop.status === "preorder-open"
+            ? "Available for pre-order"
+            : "Coming soon"}
+        </span>
+      ) : null}
     </div>
   );
 }

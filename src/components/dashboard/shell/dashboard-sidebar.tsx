@@ -1,0 +1,160 @@
+"use client";
+
+import Link from "next/link";
+import { usePathname } from "next/navigation";
+import { House, Lock, LogOut, Sprout } from "lucide-react";
+import {
+  Sidebar,
+  SidebarContent,
+  SidebarFooter,
+  SidebarGroup,
+  SidebarGroupContent,
+  SidebarGroupLabel,
+  SidebarHeader,
+  SidebarMenu,
+  SidebarMenuButton,
+  SidebarMenuItem,
+  SidebarMenuBadge,
+  useSidebar,
+} from "@/components/ui/sidebar";
+import { cn } from "@/lib/utils";
+import {
+  DASHBOARD_NAV,
+  isNavItemActive,
+  ROLE_HOME,
+  type DashboardRole,
+} from "@/lib/dashboard/navigation";
+
+/**
+ * Role-aware dashboard sidebar. Items come only from
+ * DASHBOARD_NAV[role] (session role), never from the URL.
+ */
+export function DashboardSidebar({
+  role,
+  isVerifiedOperator,
+  onSignOut,
+}: {
+  role: DashboardRole;
+  isVerifiedOperator: boolean;
+  onSignOut: () => void;
+}) {
+  const pathname = usePathname();
+  const { setOpenMobile, isMobile } = useSidebar();
+
+  const closeOnNavigate = () => {
+    if (isMobile) setOpenMobile(false);
+  };
+
+  return (
+    <Sidebar
+      collapsible="icon"
+      className="border-r border-line [&_[data-sidebar=menu-button]]:transition-colors"
+    >
+      <SidebarHeader className="h-16 justify-center border-b border-line px-2">
+        <SidebarMenu>
+          <SidebarMenuItem>
+            <SidebarMenuButton
+              size="lg"
+              tooltip="KrishiHaat"
+              render={<Link href={ROLE_HOME[role]} onClick={closeOnNavigate} />}
+              className="group-data-[collapsible=icon]:mx-auto"
+            >
+              <span className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-brand-100">
+                <Sprout
+                  aria-hidden
+                  className="size-4 text-brand-900"
+                  strokeWidth={1.9}
+                />
+              </span>
+              <span className="font-display truncate text-lg leading-none font-bold text-brand-900 group-data-[collapsible=icon]:hidden">
+                KrishiHaat
+              </span>
+            </SidebarMenuButton>
+          </SidebarMenuItem>
+        </SidebarMenu>
+      </SidebarHeader>
+
+      <SidebarContent className="px-0 py-2">
+        {DASHBOARD_NAV[role].map((section) => (
+          <SidebarGroup key={section.label}>
+            <SidebarGroupLabel className="text-[11px] font-medium tracking-wide text-muted-foreground">
+              {section.label}
+            </SidebarGroupLabel>
+            <SidebarGroupContent>
+              <SidebarMenu className="gap-0.5">
+                {section.items.map((item) => {
+                  const Icon = item.icon;
+                  const active = isNavItemActive(pathname, item);
+                  const locked =
+                    item.requiresVerifiedOperator && !isVerifiedOperator;
+
+                  return (
+                    <SidebarMenuItem key={item.href}>
+                      <SidebarMenuButton
+                        isActive={active}
+                        tooltip={
+                          locked
+                            ? "Available after your account is verified"
+                            : item.label
+                        }
+                        aria-disabled={locked || undefined}
+                        aria-current={active ? "page" : undefined}
+                        onClick={locked ? undefined : closeOnNavigate}
+                        render={
+                          locked ? (
+                            <button type="button" className="cursor-not-allowed" />
+                          ) : (
+                            <Link href={item.href} />
+                          )
+                        }
+                        className={cn(
+                          "h-9 text-[13.5px] font-medium text-ink group-data-[collapsible=icon]:mx-auto",
+                          active &&
+                            "bg-brand-100 font-semibold text-brand-900 hover:bg-brand-100 hover:text-brand-900",
+                          locked && "opacity-55",
+                        )}
+                      >
+                        <Icon aria-hidden className="size-4" />
+                        <span>{item.label}</span>
+                      </SidebarMenuButton>
+                      {locked ? (
+                        <SidebarMenuBadge aria-hidden>
+                          <Lock className="size-3" />
+                        </SidebarMenuBadge>
+                      ) : null}
+                    </SidebarMenuItem>
+                  );
+                })}
+              </SidebarMenu>
+            </SidebarGroupContent>
+          </SidebarGroup>
+        ))}
+      </SidebarContent>
+
+      <SidebarFooter className="gap-0 border-t border-line p-2">
+        <SidebarMenu>
+          <SidebarMenuItem>
+            <SidebarMenuButton
+              tooltip="Back to home"
+              render={<Link href="/" onClick={closeOnNavigate} />}
+              className="h-9 text-[13.5px] font-medium text-muted-foreground group-data-[collapsible=icon]:mx-auto"
+            >
+              <House aria-hidden className="size-4" />
+              <span>Back to home</span>
+            </SidebarMenuButton>
+          </SidebarMenuItem>
+          <SidebarMenuItem>
+            <SidebarMenuButton
+              tooltip="Sign out"
+              onClick={onSignOut}
+              className="h-9 text-[13.5px] font-medium text-muted-foreground group-data-[collapsible=icon]:mx-auto hover:text-destructive"
+            >
+              <LogOut aria-hidden className="size-4" />
+              <span>Sign out</span>
+            </SidebarMenuButton>
+          </SidebarMenuItem>
+        </SidebarMenu>
+      </SidebarFooter>
+    </Sidebar>
+  );
+}

@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { LayoutDashboard, LogOut } from "lucide-react";
+import { LayoutDashboard, LogOut, UserRound } from "lucide-react";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -62,9 +62,12 @@ function getInitials(name: string): string {
 export function UserMenu({
   user,
   onLogout,
+  profileHref,
 }: {
   user: NavbarUser;
   onLogout?: () => void;
+  /** Rendered only where a profile route exists (dashboard). */
+  profileHref?: string;
 }) {
   return (
     <DropdownMenu>
@@ -112,6 +115,15 @@ export function UserMenu({
           </DropdownMenuLabel>
         </DropdownMenuGroup>
         <DropdownMenuSeparator />
+        {profileHref ? (
+          <DropdownMenuItem
+            render={<Link href={profileHref} />}
+            className="cursor-pointer px-2 py-2 text-[15px]"
+          >
+            <UserRound aria-hidden className="size-4" />
+            Profile
+          </DropdownMenuItem>
+        ) : null}
         <DropdownMenuItem
           render={<Link href={ROLE_DASHBOARD_HREF[user.role]} />}
           className="cursor-pointer px-2 py-2 text-[15px]"
@@ -121,6 +133,7 @@ export function UserMenu({
         </DropdownMenuItem>
         {onLogout ? (
           <DropdownMenuItem
+            variant="destructive"
             onClick={onLogout}
             className="cursor-pointer px-2 py-2 text-[15px]"
           >
