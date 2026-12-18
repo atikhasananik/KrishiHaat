@@ -175,7 +175,10 @@ export default function BatchOrdersPage({
                       <p className="mt-1 text-xs text-muted-foreground">
                         {order.buyerPhone} · {order.deliveryDistrict} · {order.quantityKg} kg
                       </p>
-                      <p className="truncate text-xs text-muted-foreground">{order.deliveryAddress}</p>
+                      <p className="mt-0.5 text-xs break-words text-muted-foreground">
+                        <span className="text-muted-foreground/70">Deliver to </span>
+                        {order.deliveryAddress}
+                      </p>
                       <div className="mt-2 flex gap-2">
                         <StatusBadge status={order.status} />
                         <StatusBadge status={order.paymentStatus === "paid" ? "paid" : order.paymentStatus} />

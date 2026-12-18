@@ -101,7 +101,17 @@ export default function AdminCropsPage() {
 
       <div className="mt-6 overflow-hidden rounded-2xl border border-line bg-white">
         {loading ? (
-          <div aria-busy="true" aria-label="Loading crops" className="space-y-3 p-5">
+          <div aria-busy="true" aria-label="Loading crops" className="p-4 md:p-5">
+            <div className="grid gap-3 md:hidden" aria-hidden="true">
+              {[0, 1, 2].map((row) => (
+                <div key={row} className="space-y-2.5 rounded-xl border border-line p-3">
+                  <Skeleton className="h-3.5 w-2/3" />
+                  <Skeleton className="h-3 w-1/2" />
+                  <Skeleton className="h-3 w-1/3" />
+                </div>
+              ))}
+            </div>
+            <div className="hidden space-y-3 md:block">
             {[0, 1, 2, 3].map((row) => (
               <div key={row} className="flex items-center gap-3">
                 <Skeleton className="size-10 rounded-lg" />
@@ -113,6 +123,7 @@ export default function AdminCropsPage() {
                 <Skeleton className="size-7 rounded-md" />
               </div>
             ))}
+            </div>
           </div>
         ) : error ? (
           <div className="flex flex-col items-center px-6 py-12 text-center">

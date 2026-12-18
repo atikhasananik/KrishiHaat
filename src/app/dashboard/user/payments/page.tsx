@@ -64,7 +64,17 @@ export default function BuyerPaymentsPage() {
 
       <div className="mt-6 overflow-hidden rounded-2xl border border-line bg-white">
         {loading ? (
-          <div aria-busy="true" aria-label="Loading payments" className="space-y-3 p-5">
+          <div aria-busy="true" aria-label="Loading payments" className="p-4 md:p-5">
+            <div className="grid gap-3 md:hidden" aria-hidden="true">
+              {[0, 1, 2].map((row) => (
+                <div key={row} className="space-y-2.5 rounded-xl border border-line p-3">
+                  <Skeleton className="h-3.5 w-2/3" />
+                  <Skeleton className="h-3 w-1/2" />
+                  <Skeleton className="h-3 w-1/3" />
+                </div>
+              ))}
+            </div>
+            <div className="hidden space-y-3 md:block">
             {[0, 1, 2].map((row) => (
               <div key={row} className="flex items-center gap-3">
                 <div className="flex-1 space-y-2">
@@ -74,6 +84,7 @@ export default function BuyerPaymentsPage() {
                 <Skeleton className="hidden h-5 w-20 rounded-full sm:block" />
               </div>
             ))}
+            </div>
           </div>
         ) : error ? (
           <div className="flex flex-col items-center px-6 py-12 text-center">
@@ -141,8 +152,14 @@ export default function BuyerPaymentsPage() {
                     {formatBdt(payment.amount)}
                     {payment.cardType ? ` · ${payment.cardType}` : ""}
                   </p>
-                  <p className="truncate font-mono text-[11px] text-muted-foreground">{payment.tranId}</p>
-                  <p className="text-[11px] text-muted-foreground tabular-nums">{formatDateTime(payment.createdAt)}</p>
+                  <p className="mt-1 flex min-w-0 gap-1.5 text-[11px] text-muted-foreground">
+                    <span className="shrink-0 text-muted-foreground/70">Tran ID</span>
+                    <span className="truncate font-mono">{payment.tranId}</span>
+                  </p>
+                  <p className="flex gap-1.5 text-[11px] text-muted-foreground tabular-nums">
+                    <span className="text-muted-foreground/70">Date</span>
+                    <span>{formatDateTime(payment.createdAt)}</span>
+                  </p>
                 </li>
               ))}
             </ul>
