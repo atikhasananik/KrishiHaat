@@ -88,7 +88,7 @@
 | Component | Type | Props / states | Used on | Notes |
 |---|---|---|---|---|
 | `Toaster` (sonner mount) | Client | position/config per DESIGN §20 | Root layout | success/error/danger accent icons; no duplicate toasts per action |
-| `ChatPanel` | Client | messages[], onSend, state idle\|loading\|error | P-05 | Auto-scroll **[Rec: only if near bottom]**, composer 44px+, char hint. Shipped frontend-only as `KrishiAiAssistant` + `KrishiAiMessageList`/`KrishiAiComposer` (public layout; mock provider, v1.19/C32) |
+| `ChatPanel` | Client | messages[], onSend, state idle\|loading\|error | P-05 | Auto-scroll **[Rec: only if near bottom]**, composer 44px+, char hint. Shipped frontend-only as `KrishiAiAssistant` + `KrishiAiMessageList`/`KrishiAiComposer` (public layout; mock provider, v1.19/C32); the `/ai-assistant` page (`KrishiAiAssistantPage`) reuses the same components |
 | `ChatBubble` | Client | role user\|assistant\|error, text | P-05 | Assistant bubbles left (sand), user right (brand-700/white); error variant = retry button inline. Shipped as `KrishiAiMessageBubble` (user on brand-900; error = danger tint + retry) |
 | `TypingIndicator` | Client | — | P-05 | Three-dot pulse (static under reduced-motion), `aria-label="Assistant is thinking"`. Shipped as `KrishiAiTypingIndicator` |
 | `SuggestionChips` | Client | prompts[] | P-05 empty state | 3 grounded starter prompts (DB-backed topics). Shipped as welcome cards + contextual chips (`suggestions.ts`); topics are guidance-only until the backend grounds replies in live data |
