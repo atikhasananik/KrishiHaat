@@ -58,11 +58,20 @@ interface UseKrishiAiChatOptions {
  * welcome state); the conversation record is created on the first message.
  */
 export function useKrishiAiChat({ service = groqChatService }: UseKrishiAiChatOptions = {}) {
-  const [conversations, setConversations] = useState<Conversation[]>(() => loadConversations());
-  const [activeConversationId, setActiveConversationId] = useState<string | null>(
-    () => loadConversations()[0]?.id ?? null,
-  );
+  const [conversations, setConversations] = useState<Conversation[]>([]);
+  const [activeConversationId, setActiveConversationId] = useState<string | null>(null);
   const [isResponding, setIsResponding] = useState(false);
+
+  // localStorage is client-only; load after mount so server-prerendered HTML
+  // matches the first client render (no hydration tree error) and so
+  // loadConversations() never runs on the server.
+  // localStorage is client-only; load after mount so server-prerendered HTML
+  // matches the first client render (no hydration tree error).
+  useEffect(() => {
+    const saved = loadConversations();
+    setConversations(saved); // eslint-disable-line react-hooks/set-state-in-effect
+    setActiveConversationId(saved[0]?.id ?? null);
+  }, []);
 
   const requestSeqRef = useRef(0);
   const serviceRef = useRef(service);
