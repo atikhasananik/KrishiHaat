@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| Version | 1.0 — 17 Dec 2026 · **Cases designed, not yet implemented or executed** |
+| Version | 1.1 — 19 Dec 2026 · **Cases designed; Stripe unit checks exist, end-to-end cases not executed** |
 | Source criteria | `ACCEPTANCE-CRITERIA.md` (same TC numbers); strategy in `TEST-PLAN.md` |
 | Coverage | The 8 release-blocking cases (money, stock, authz, session). All other TCs are specified at register level in TEST-PLAN §6 |
 
@@ -42,53 +42,65 @@
 ## TC-045 — Concurrent purchase / overselling prevention (P0) ★
 
 - **Feature:** Atomic conditional decrement under race (SRS FR-034/035, BR-012, Challenge 4)
-- **Preconditions:** Integration env with test DB; batch Bt `open`, `availableKg = 10`, `minOrderKg = 5`; buyers B-1, B-2; mocked SSLCommerz validation returning VALID for both; parallel client harness able to fire both confirmations simultaneously.
+- **Preconditions:** Integration env with test DB; batch Bt `open`, `availableKg = 10`, `minOrderKg = 5`; buyers B-1, B-2; signed mocked Stripe success events for both; parallel client harness able to fire both confirmations simultaneously.
 - **Steps:**
   1. B-1 creates order qty 10 (pending), B-2 creates order qty 10 (pending).
-  2. Fire both payment confirmations (browser-callback handler) concurrently.
+  2. Deliver both matching signed paid webhook events concurrently.
   3. Repeat the whole scenario 20× with fresh batches/orders.
 - **Expected result (every run):** Exactly one order `confirmed`/`paid`; the other `cancelled`/`refund_pending` with its VALID payment row retained and sold-out message queued. Final `availableKg = 0`, **never negative** in any run. Invariant audit: `totalKg − availableKg = Σ quantityKg of paid orders`.
 - **Priority:** P0
 
 ## TC-048 — Successful payment confirmation + duplicate notifications (P0) ★
 
-- **Feature:** VALID path end-to-end incl. callback+IPN duplication (SRS FR-074…077; PAYMENT-FLOW §4/§8)
-- **Preconditions:** Mocked provider (integration) or sandbox (staging variant); order pending, batch available ≥ qty.
+- **Feature:** Signed paid-session settlement and webhook replay (SRS FR-074…077; PAYMENT-FLOW §4/§8)
+- **Preconditions:** Mocked Stripe events (integration) or Stripe test mode (staging); order pending, batch available ≥ qty.
 - **Steps:**
-  1. Init payment; simulate gateway success.
-  2. Deliver browser success callback; assert states.
-  3. Deliver the **same** success again (replay), then deliver IPN for the same tranId.
+  1. Create a Checkout Session.
+  2. Deliver a matching signed paid-session event; assert states.
+  3. Deliver the **same** event again, then a distinct success event for that session.
   4. Re-query batch, order, payments.
-- **Expected result:** After step 2: order `confirmed`/`paid`, exactly one VALID payment (`valId` stored), `availableKg` reduced by exactly `quantityKg`. Steps 3: both replays are no-ops (2xx ack / redirect), counts unchanged — one VALID row, one decrement, one confirmation.
+- **Expected result:** After step 2: order `confirmed`/`paid`, exactly one VALID payment, `availableKg` reduced by exactly `quantityKg`. Steps 3: both replays are no-ops, counts unchanged — one VALID row, one decrement, one confirmation.
 - **Priority:** P0
 
 ## TC-049 — Invalid validation must not confirm (P0)
 
-- **Feature:** Amount/tranId mismatch & invalid val_id rejection (SRS FR-076/080)
-- **Preconditions:** Pending order with known tranId/total; mocked validation endpoint controllable per-test.
+- **Feature:** Signed webhook mismatch rejection (SRS FR-076/080)
+- **Preconditions:** Pending order with known session/order/amount/currency; webhook fixture controllable per-test.
 - **Steps:**
-  1. Callback arrives; mocked validation returns amount ≠ order total (all else VALID).
-  2. Reset; mocked validation returns different tranId.
-  3. Reset; mocked validation returns `INVALID_TRANSACTION`.
-- **Expected result:** In all three: order **not** confirmed (→ `failed` path per PAYMENT-FLOW §5), zero stock change, no VALID payment row. Buyer lands on fail page.
+  1. Deliver a correctly signed event with amount different from the order total.
+  2. Reset; deliver one with mismatched order metadata.
+  3. Reset; deliver one with a mismatched currency.
+- **Expected result:** In all three: order is not confirmed, zero stock change, and no VALID payment row. Amount/currency mismatches are flagged for review; metadata mismatch is ignored. Buyer-facing status remains based on the saved order.
 - **Priority:** P0
 
 ## TC-050 — Failed payment leaves inventory untouched (P0)
 
 - **Feature:** Fail path correctness (SRS FR-078; INVENTORY §3)
-- **Preconditions:** Pending order; batch `availableKg = 100`; mocked provider fail outcome.
-- **Steps:** 1. Simulate gateway failure → fail callback. 2. Assert order/payment/batch. 3. Buyer immediately places a fresh valid order for the same qty (new tranId) and completes VALID payment.
+- **Preconditions:** Pending order; batch `availableKg = 100`; signed async-failure event fixture.
+- **Steps:** 1. Deliver `checkout.session.async_payment_failed`. 2. Assert order/payment/batch. 3. Buyer immediately places a fresh order for the same qty and completes a verified payment.
 - **Expected result:** After step 1: order `failed`/`unpaid`, FAILED payment row exists, `availableKg` still 100. Step 3 succeeds normally (stock was never reserved/lost).
 - **Priority:** P0
 
-## TC-051 — Cancelled payment leaves inventory untouched (P0)
+## TC-051 — Checkout return does not mutate payment state (P0)
 
-- **Feature:** Cancel path correctness (SRS FR-078)
-- **Preconditions:** As TC-050.
-- **Steps:** 1. Simulate user cancelling at gateway → cancel callback. 2. Assert states. 3. Verify buyer cancel page copy ("nothing was charged") and back-to-batch link.
-- **Expected result:** Order `failed`/`unpaid`, CANCELLED payment row, stock unchanged, cancel page correct.
+- **Feature:** Cancel URL is informational (SRS FR-078/079)
+- **Preconditions:** Authenticated buyer owns a pending/unpaid order with an open Stripe Checkout Session.
+- **Steps:** 1. Return to `/payment/cancel` without completing Checkout. 2. Assert order/payment/stock state. 3. Deliver `checkout.session.expired` and assert terminal state.
+- **Expected result:** Browser return alone leaves payment/order/stock unchanged and page says order remains pending. After signed expiry, payment becomes CANCELLED, order becomes failed, and stock remains unchanged.
+- **Priority:** P0
+
+## TC-083 — Stripe Checkout webhook settlement (P0)
+
+- **Feature:** Sole-provider signed and idempotent settlement (ADR-010, AC-075)
+- **Preconditions:** Test database supports transactions; Stripe test credentials belong to a supported merchant country and can present BDT; buyer B-1 owns a pending unpaid order; stock is sufficient.
+- **Steps:**
+  1. Create an order without supplying an amount or buyer ID; attempt checkout as another buyer.
+  2. Create Checkout as B-1; repeat the request and verify the same open session is returned.
+  3. Deliver a validly signed `checkout.session.completed` event with the matching session, amount, currency, and paid status. Replay the same event, then deliver a distinct duplicate-success event for that session.
+  4. In a separate fresh order, deliver an invalid signature; then deliver signed `payment_intent.payment_failed`, `async_payment_failed`, and `expired` events in separate cases. Also test a signed paid event with mismatched amount/currency.
+- **Expected result:** Unowned/provider-mismatched orders are rejected; request-supplied identity/amount cannot affect the saved total; one Stripe attempt/session exists per order; invalid signature is rejected; only matching signed paid events set payment `VALID` and order `confirmed/paid` while stock decreases once. Replays do not change state or stock. Failure/expiry fails an unpaid order without stock changes; amount/currency mismatch is flagged for review and never confirms.
 - **Priority:** P0
 
 ---
 
-**Traceability:** TC-010↔AC-010/FR-057 · TC-011↔AC-011/FR-053 · TC-012↔AC-012/FR-054 · TC-045↔AC-045/FR-034/035 · TC-048↔AC-048/FR-076/077 · TC-049↔AC-049/FR-076 · TC-050↔AC-050/FR-078 · TC-051↔AC-051/FR-078. Execution results will be recorded in the test-plan phase; none of the above has been run.
+**Traceability:** TC-010↔AC-010/FR-057 · TC-011↔AC-011/FR-053 · TC-012↔AC-012/FR-054 · TC-045↔AC-045/FR-034/035 · TC-048↔AC-048/FR-076/077 · TC-049↔AC-049/FR-076 · TC-050↔AC-050/FR-078 · TC-051↔AC-051/FR-078 · TC-083↔AC-075/ADR-010. Execution results will be recorded in the test-plan phase; these cases have not been run end-to-end.

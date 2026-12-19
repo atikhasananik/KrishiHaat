@@ -61,6 +61,8 @@ Implemented in `utils/ensure-indexes.ts` (18 Dec 2026): the public browse is an 
 | Index | Keys | Unique | Serves |
 |---|---|---|---|
 | `payments_tranid_valid_uidx` | `{tranId:1}` **partial** `status='VALID'` | ✔ (partial) | Idempotent confirmation: at most one VALID row per transaction (§4.2) |
+| `one_stripe_attempt_per_order` | `{orderId:1, provider:1}` **partial** `provider='stripe'` | ✔ (partial) | One Stripe attempt per Stripe-bound order (ADR-009) |
+| `unique_stripe_checkout_session` | `{stripeCheckoutSessionId:1}` sparse | ✔ | Prevents a Checkout Session being linked to multiple payment rows |
 | `payments_buyer_idx` | `{buyerEmail:1, createdAt:-1}` | — | Buyer payment history (Q-07b) |
 | `payments_status_idx` | `{status:1, createdAt:-1}` | — | Admin transactions filter (Q-15) |
 | `payments_operator_idx` | `{operatorEmail:1, status:1}` | — | Revenue aggregations `$match` (Q-11/12) |
@@ -85,7 +87,7 @@ Notation: *match* = filter document; sorts/skips as in SRS. All app queries incl
 | Q-06 | My batches | match `{operatorEmail: token}`, sort `createdAt:-1` | `batches_operator_idx` | Dashboard (FR-020) |
 | Q-07 | My orders (+status filter) | match `{buyerEmail: token, status?}`, sort `createdAt:-1` | `orders_buyer_status_idx` | Tracking (FR-036) |
 | Q-07b | My payments | match `{buyerEmail: token}`, sort `createdAt:-1` | `payments_buyer_idx` | History (FR-038) |
-| Q-08 | Order by tranId (callbacks) | match `{tranId}` | `orders_tranid_uidx` | Payment confirmation entry point |
+| Q-08 | Order by tranId | match `{tranId}` | `orders_tranid_uidx` | Buyer/admin correlation and unique order reference |
 | Q-09 | Crop in-use check | = Q-04 | `batches_crop_idx` | BR-029 |
 | Q-10 | Batch buyer list + summary | match `{batchId}` sort `createdAt:1`; summary = aggregate or in-service fold over the same fetched set (small N) | `orders_batch_idx` | FR-026/AC-030; revenue in summary = Σ amounts where paymentStatus=paid |
 | Q-11 | Operator stats | payments: match `{operatorEmail: token, status:'VALID'}` → group sum(amount), sum(qty via orders join or batch sold math) + batches: match operatorEmail → count/open-count | `payments_operator_idx`, `batches_operator_idx` | §5 pipeline P-1; kg-sold from batches (`totalKg−availableKg` sum) avoids joins |
@@ -115,7 +117,7 @@ Rules: aggregations run **server-side only** (FR-041); `$match` always first wit
 | Duplicate crop name | Unique index `crops_name_uidx` → duplicate-key error → 409 (FR-062). Note F-31 lesson: uniqueness holds only once the index exists — create indexes **before** seed/prod traffic. |
 | Duplicate email | BetterAuth adapter unique index on `user.email` (F-15) + app-level error mapping. |
 | Duplicate tranId (order) | Generated ID (time+random, ≤30 chars) + unique `orders_tranid_uidx`; collision ⇒ regenerate once, then 500 (astronomically unlikely). |
-| Duplicate VALID payment (callback+IPN double-arrival) | Partial-unique `payments_tranid_valid_uidx` + effects guarded by conditional order transition (§7.1): second arrival finds order no longer `pending` ⇒ no-op ack. |
+| Duplicate VALID payment (webhook redelivery) | Partial-unique `payments_tranid_valid_uidx`, stored Stripe event IDs, and effects guarded by transaction + conditional order transition (§7.1): replay is a no-op. |
 | Duplicate crop/batch creation on double-submit | Client disables submit during flight (UX) + server uniqueness where applicable; batch has no natural unique key — double-create yields two batches (acceptable; documented behaviour, not corruption). |
 
 ## 5. Preventing Overselling — Atomic Inventory (Challenge 4 core)
@@ -124,7 +126,7 @@ Single-document atomicity is sufficient and required (F-26/F-29): decrement iff 
 
 ```mermaid
 flowchart TD
-    A[VALID payment evidence] --> B{Payment row insert<br/>partial-unique guard}
+    A[Signed paid Checkout event] --> B{Payment row transition<br/>event-id + status guard}
     B -->|duplicate VALID| Z[Already processed → ack, stop]
     B -->|inserted| C{Atomic decrement<br/>matches open ∧ avail ≥ qty?}
     C -->|yes| D[Order pending→confirmed/paid<br/>conditional transition]
@@ -133,7 +135,7 @@ flowchart TD
     E --> F
 ```
 
-`availableKg` can never go negative because the guard and the increment are one server-side operation — concurrent buyers serialise on the document. Order-transition writes use status-conditioned updates (`{ _id, status:'pending' }`) so replayed callbacks can't re-drive effects (§7.1).
+`availableKg` can never go negative because the guard and the increment are one server-side operation — concurrent buyers serialise on the document. Order-transition writes use status-conditioned updates (`{ _id, status:'pending' }`) so replayed webhook events can't re-drive effects (§7.1).
 
 ## 6. Pagination Performance
 
@@ -144,8 +146,8 @@ flowchart TD
 
 ## 7. Consistency & Transaction Boundaries
 
-### 7.1 Payment confirmation (multi-write, idempotent by construction)
-Writes: payment insert → stock decrement → order transition. **No Mongo transaction required for correctness** if ordered as §5 with guards: payment-row partial-unique dedupes replays; atomic decrement serialises stock; conditional order transition (`status:'pending'` → target) makes the loser/replay a no-op. **[Decision D-DB-6]** default = this guard-based sequence (works on standalone too). Optional hardening: wrap all three in a session transaction *iff* topology is a replica set (F-29/30) — then upload ordering must respect retry semantics (side-effects after commit only).
+### 7.1 Payment confirmation (multi-write, transactional and idempotent)
+Stripe settlement uses one MongoDB session transaction for payment status, conditional stock decrement, and order transition. The service records each Stripe event ID on the payment; a repeated event is a no-op, while conditional order/payment updates protect against distinct duplicate events. The deployment must support MongoDB transactions (Atlas replica set). A transaction abort leaves all three records unchanged so Stripe can safely retry delivery.
 
 ### 7.2 Batch edit vs concurrent payment (totalKg race)
 Edit rule `totalKg ≥ sold` reads `totalKg − availableKg`. Race: payment decrements between read and edit-write ⇒ stored total could dip below true sold. **Guard:** conditional update filtered on the observed `availableKg` value (`{_id, availableKg: <observed>, status:'open'}`) setting new `totalKg`; zero-match ⇒ re-read and return 409 "batch changed — retry". Same pattern protects status transitions (filter on current status).
@@ -164,7 +166,7 @@ Sold-kg and Sold-Out are **derived** from stored fields (DATABASE §5) — nothi
 | R-2 | Batch delete concurrent with order create | Delete allowed only with zero confirmed orders; order create re-validates batch `open`+stock at insert; delete uses conditional `{status:'open'}` + recheck | Orphan order possible only if delete lands between order's checks — order still references snapshot data; operator-visible. Accepted for v1 |
 | R-3 | Double-dispatch / illegal transition race | All transitions are status-conditioned updates (§7.2 pattern) → loser gets zero-match ⇒ 409 | None material |
 | R-4 | Oversell | §5 atomic guard | None (Challenge 4) |
-| R-5 | Duplicate VALID via callback+IPN | Partial-unique index + conditional transition (§7.1) | None material |
+| R-5 | Duplicate settlement via Stripe webhook replay | Stored event IDs + transaction + conditional transition (§7.1) | None material |
 | R-6 | Email identity drift (user changes email) | Email change is out of assignment scope (profile email read-only FR-042); scoping keys stable | None in scope |
 
 ## 9. Topology Note

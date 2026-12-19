@@ -19,7 +19,7 @@ verifyToken (401) → verifyUser | verifyOperator | verifyAdmin (403; operator w
                   → controller → validators (400) → service (ownership re-checks here too) → envelope
 ```
 
-Public routes skip the chain entirely but **must still scope results** (open-only batches; active-only crops — AC-064/C-10 in traceability register). Payment callbacks skip JWT but are authenticated by Validation-API checks (API-SPEC §8).
+Public routes skip the chain entirely but **must still scope results** (open-only batches; active-only crops — AC-064/C-10 in traceability register). The Stripe webhook skips JWT and instead requires a valid signature over the raw request body (API-SPEC §8).
 
 ## 3. Permission Matrix (normative)
 
@@ -45,7 +45,7 @@ Operator-stats and admin-stats endpoints are scoped aggregations — the `operat
 | Resource | Owner key | Read rule | Write rule |
 |---|---|---|---|
 | Order | `buyerEmail` | Buyer: own only. Operator: orders on **own batches** (buyer-list view). Admin: all. | Created by buyer only; status mutated only by payment service / batch cascades |
-| Payment | `buyerEmail` (+ operatorEmail snapshot) | Buyer: own. Admin: all. Operator: via own-batch revenue only (no direct payment-list endpoint in assignment) | Created only by payment service (callbacks/init-failure paths) |
+| Payment | `buyerEmail` (+ operatorEmail snapshot) | Buyer: own. Admin: all. Operator: own-batch payment records | Created by Checkout initiation; finalized only by verified Stripe webhooks |
 | Batch | `operatorEmail` | Public: `open` batches (list); details by id (D-API-4). Operator: own all. Admin: all read-only | Owner-operator only, state-gated |
 | Crop | — (master data) | Public: active. Admin: all | Admin only; delete blocked when referenced (BR-029) |
 | User profile | `_id` = token user | Self; Admin list view (no password data ever) | Self (editable fields only); Admin verify endpoint for `isVerified` |

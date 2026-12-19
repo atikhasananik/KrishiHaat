@@ -17,7 +17,7 @@
 | M5 | Harvest batch management | M3, M4 | 2 / 2 |
 | M6 | Buyer browsing & discovery (incl. Challenge 1+3) | M5 (read APIs can start on shape) | 3 / 1 |
 | M7 | Orders & inventory | M2, M5 | 2 / 1 |
-| M8 | SSLCommerz integration | M7 | 1 / 2 |
+| M8 | Stripe Checkout integration | M7 | 1 / 2 |
 | M9 | Role dashboards & analytics | M3–M8 surfaces | 4 / 1 |
 | M10 | Gemini AI integration | M5 (grounding data) — *sequence-adjusted: can parallel M9* | 1 / 1 |
 | M11 | Testing & seed data (hardening) | M1–M10 | 1 / 1 |
@@ -73,12 +73,12 @@
 - **Dependencies:** M2, M5. **Deliverables:** pending orders exist and are tracked; stock provably untouched (AC-044).
 - **Acceptance:** AC-040…044, AC-046, AC-053/054 (stats after payments exist in M8 — re-verify then). **Testing:** boundary matrix AC-042 both UI+API. **Completion:** tamper tests pass (AC-043).
 
-## M8 — SSLCommerz Integration
+## M8 — Stripe Checkout Integration
 - **Objective:** Validated payments confirm orders and decrement stock atomically; failures are safe.
-- **Features:** init session (prod callback URLs), success/fail/cancel handlers, Validation-API confirmation, IPN handler **[Recommendation adopted in PAYMENT-FLOW]**, partial-unique VALID guard, atomic decrement + oversell refund-pending path, result pages.
-- **Dependencies:** M7. **Deliverables:** sandbox end-to-end on staging-like public URL.
-- **Acceptance:** AC-047…052 + critical TC-045/048/049/050/051. **Testing:** mocked-provider integration (CI) + sandbox smoke (staging).
-- **Completion:** oversell race ×20 green; duplicate notification no-op proven.
+- **Features:** Stripe Checkout creation, signed raw-body webhook, idempotent payment/order/stock settlement, and safe failure/expiration paths.
+- **Dependencies:** M7. **Deliverables:** Stripe test-mode webhook on a staging-like public URL; supported merchant country and BDT eligibility verified before live use.
+- **Acceptance:** AC-047…052 and AC-075; critical TC-045/048/049/050/051/075. **Testing:** mocked Stripe integration plus Stripe test-mode webhook smoke.
+- **Completion:** oversell race ×20 green; duplicate Stripe webhook deliveries are no-ops; Stripe account eligibility documented before live enablement.
 
 ## M9 — Role-Based Dashboards & Analytics
 - **Objective:** Each role sees its numbers and worklists (aggregation-backed).
@@ -100,7 +100,7 @@
 
 ## M12 — Deployment & Final Documentation
 - **Objective:** Production-correct submission.
-- **Features:** client (Vercel) + server (public HTTPS host) with env parity, CORS/trustedOrigins/callback domains set, prod seed + test accounts, README(s) complete (credentials, features incl. AI, packages), commit-count audit, final smoke (AC-071).
+- **Features:** client (Vercel) + server (public HTTPS host) with env parity, CORS/trustedOrigins/Stripe webhook URL set, prod seed + test accounts, README(s) complete (credentials, features incl. AI, packages), commit-count audit, final smoke (AC-071).
 - **Dependencies:** M11. **Deliverables:** live URLs, submission fields (admin/operator/user creds, repo links).
 - **Acceptance:** AC-070…073 + PRD §10 all items. **Testing:** prod smoke script. **Completion:** Definition-of-Done (release level) signed off; tag/release notes.
 

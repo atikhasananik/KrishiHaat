@@ -67,40 +67,37 @@ flowchart TD
 
 ---
 
-## J3 — Buyer Payment (SSLCommerz sandbox)
+## J3 — Buyer Payment (Stripe Checkout)
 
-**Actor:** Buyer + SSLCommerz · **Goal:** pay the full order amount; order becomes confirmed only on a *validated* payment. **Preconditions:** J2 submitted; order `pending`/`unpaid` exists.
+**Actor:** Buyer + Stripe Checkout · **Goal:** pay the full order amount; order becomes confirmed only on a signature-verified paid session. **Preconditions:** J2 submitted; order `pending`/`unpaid` exists.
 
-1. Client calls protected API (e.g. `POST /api/orders`, JWT `verifyUser`). Server checks rules, calculates `totalAmount`, saves order + `tranId`, calls SSLCommerz init (`BDT`, buyer details, `success/fail/cancel_url` = **deployed server**).
-2. Server returns `GatewayPageURL`; client redirects buyer to SSLCommerz.
-3. **Success callback (server POST):** server validates via Validation API with `val_id` and checks amount + `tran_id` match the order.
-   - VALID → save `VALID` payment record → **atomically** decrement `availableKg` (`$gte` guard, BR-12) → order `confirmed`/`paid` → redirect client `/payment/success`.
-   - VALID but stock gone (oversell race lost) → keep VALID payment, order `cancelled`/`refund_pending`, redirect success page with *"sold out, refund pending"* message.
-4. **Fail/Cancel callbacks:** order → `failed`, save `FAILED`/`CANCELLED` payment, redirect `/payment/fail` or `/payment/cancel` ("nothing charged" + back to batch).
+1. Client calls protected `POST /api/v1/orders` with order fields and buyer JWT. The server validates rules, calculates `totalAmount`, saves the order + `tranId`, and creates a Checkout Session in BDT using integer paisa.
+2. Server returns the hosted Checkout URL; client redirects the buyer to Stripe.
+3. Stripe redirects the browser to the result page and sends a signed webhook to the server. The redirect is informational only; it cannot confirm payment.
+4. The server verifies the raw-body signature, session/payment status, order metadata, amount, and currency.
+   - Verified paid session → save `VALID` payment record → transactionally decrement `availableKg` (`$gte` guard, BR-12) → order `confirmed`/`paid`.
+   - Verified paid session but stock gone (oversell race lost) → keep VALID payment, order `cancelled`/`refund_pending`, show *"sold out, refund pending"* on the success result page.
+   - Verified async failure or expired session → save `FAILED`/`CANCELLED` payment, order `failed`, stock untouched.
 5. Buyer views outcome page (batch, kg, amount, tranId) → **My Orders**.
 
 ```mermaid
 flowchart TD
     A[Submit order API<br/>verifyUser JWT] --> B[Server: validate rules,<br/>compute totalAmount, save<br/>pending/unpaid + tranId]
-    B --> C[SSLCommerz init<br/>amount BDT, prod callback URLs]
-    C --> D[Redirect buyer to GatewayPageURL]
-    D --> E{Outcome at SSLCommerz}
-    E -- Success --> F[Server POST: Validate via val_id<br/>amount + tran_id match?]
-    F -- Invalid --> G[Do NOT confirm<br/>treat as failed path]
-    F -- Valid --> H[Save VALID payment record]
+    B --> C[Create Stripe Checkout Session<br/>amount BDT in paisa]
+    C --> D[Redirect buyer to hosted Checkout]
+    D --> E{Signed Stripe webhook}
+    E -- Invalid signature or mismatch --> G[Do NOT confirm<br/>no stock change]
+    E -- Paid and matching --> H[Save VALID payment record]
     H --> I{Atomic stock decrement<br/>availableKg ≥ qty?}
     I -- Yes --> J[Order confirmed/paid<br/>availableKg decreased]
     I -- No, sold out --> K[Order cancelled/refund_pending<br/>VALID payment kept for refund]
-    J --> L[Redirect /payment/success]
+    J --> L[Buyer sees /payment/success]
     K --> L
-    E -- Fail --> M[Order failed<br/>save FAILED payment]
-    E -- Cancel --> N[Order failed<br/>save CANCELLED payment]
-    G --> M
-    M --> O[Redirect /payment/fail]
-    N --> P[Redirect /payment/cancel]
+    E -- Async fail or expiry --> M[Order failed<br/>save FAILED/CANCELLED payment]
+    M --> O[Buyer sees payment result]
 ```
 
-**System results:** `payments` row for every attempt; stock changes **only** on validated payment (BR-05); `availableKg` can never go below 0 (BR-12).
+**System results:** `payments` row for every Checkout attempt; stock changes **only** on a matching signed paid event (BR-05); `availableKg` can never go below 0 (BR-12).
 
 ---
 

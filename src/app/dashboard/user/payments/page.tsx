@@ -59,7 +59,7 @@ export default function BuyerPaymentsPage() {
     <div className="mx-auto w-full max-w-6xl">
       <DashboardPageHeader
         title="Payment history"
-        description="Every payment attempt linked to your pre-orders, exactly as the gateway reported it."
+        description="Stripe Checkout attempts linked to your pre-orders."
       />
 
       <div className="mt-6 overflow-hidden rounded-2xl border border-line bg-white">
@@ -104,7 +104,7 @@ export default function BuyerPaymentsPage() {
           <EmptyState
             icon={CreditCard}
             title="No payments yet"
-            description="When you pay for a pre-order, the attempt will be recorded here — valid, failed or cancelled."
+            description="When you start checkout, its status will appear here — pending, successful, failed or expired."
             action={
               <Button render={<Link href="/dashboard/user/orders" />} className="h-9 text-[13px]">
                 View my orders
@@ -121,7 +121,7 @@ export default function BuyerPaymentsPage() {
                     <TableHead className="pl-5 text-xs text-muted-foreground">Crop</TableHead>
                     <TableHead className="text-xs text-muted-foreground">Amount</TableHead>
                     <TableHead className="text-xs text-muted-foreground">Transaction ID</TableHead>
-                    <TableHead className="text-xs text-muted-foreground">Method</TableHead>
+                    <TableHead className="text-xs text-muted-foreground">Provider</TableHead>
                     <TableHead className="text-xs text-muted-foreground">Status</TableHead>
                     <TableHead className="pr-5 text-xs text-muted-foreground">Date</TableHead>
                   </TableRow>
@@ -132,7 +132,7 @@ export default function BuyerPaymentsPage() {
                       <TableCell className="pl-5 text-sm font-medium text-ink">{payment.cropName}</TableCell>
                       <TableCell className="text-sm font-semibold whitespace-nowrap text-ink tabular-nums">{formatBdt(payment.amount)}</TableCell>
                       <TableCell className="font-mono text-xs text-muted-foreground">{payment.tranId}</TableCell>
-                      <TableCell className="text-sm text-muted-foreground">{payment.cardType ?? "—"}</TableCell>
+                      <TableCell className="text-sm text-muted-foreground">Stripe Checkout</TableCell>
                       <TableCell><StatusBadge status={payment.status} /></TableCell>
                       <TableCell className="pr-5 text-sm whitespace-nowrap text-muted-foreground tabular-nums">{formatDateTime(payment.createdAt)}</TableCell>
                     </TableRow>
@@ -150,7 +150,7 @@ export default function BuyerPaymentsPage() {
                   </div>
                   <p className="mt-1 text-xs text-muted-foreground">
                     {formatBdt(payment.amount)}
-                    {payment.cardType ? ` · ${payment.cardType}` : ""}
+                    · Stripe Checkout
                   </p>
                   <p className="mt-1 flex min-w-0 gap-1.5 text-[11px] text-muted-foreground">
                     <span className="shrink-0 text-muted-foreground/70">Tran ID</span>

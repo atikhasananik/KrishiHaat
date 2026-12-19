@@ -41,7 +41,7 @@ const BENEFITS: {
   {
     title: "Payment validation",
     description:
-      "SSLCommerz payments are validated before the order is confirmed.",
+      "Stripe payments are verified before the order is confirmed.",
     Icon: CreditCard,
   },
   {

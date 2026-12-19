@@ -66,7 +66,7 @@ erDiagram
         ObjectId batchId FK
         string tranId ""
         string status "VALID|FAILED|CANCELLED"
-        string valId ""
+
     }
 ```
 
@@ -157,7 +157,7 @@ erDiagram
 | `totalAmount` | number | ✔ | **server-computed** | `quantityKg × pricePerKg + deliveryCharge`, 2dp (§9.3); client value never accepted |
 | `status` | string enum | ✔ | `"pending"` | ∈ pending/confirmed/dispatched/delivered/failed/cancelled |
 | `paymentStatus` | string enum | ✔ | `"unpaid"` | ∈ unpaid/paid/refund_pending |
-| `tranId` | string | ✔ | generated | **Unique**; ≤30 chars (provider limit F-32) **[Decision D-DB-4: format `KH<base36 time><rand>` sized ≤30]** |
+| `tranId` | string | ✔ | generated | **Unique**; bounded internal order reference **[Decision D-DB-4: format `KH<base36 time><rand>`]** |
 | `createdAt` | date | auto | now | |
 
 **Status coupling (invariant):** `confirmed ⇒ paymentStatus=paid`; `cancelled` (post-payment paths) ⇒ `refund_pending`; `failed` only from payment failure of a `pending` order. Fulfilment statuses mirror the batch (BR-026). No other combinations should be creatable — service enforces; INDEXES §7 patterns use conditional updates so races can't produce them.
@@ -165,23 +165,26 @@ erDiagram
 
 ## 7. Collection: `payments`
 
-**Purpose:** immutable attempt ledger. One document per payment attempt outcome; the reconciliation source for revenue.
+**Purpose:** Stripe Checkout attempt ledger and revenue reconciliation source.
 
 | Field | Type | Req | Default | Validation |
 |---|---|---|---|---|
 | `_id` | ObjectId | auto | — | |
 | `orderId` | ObjectId → orders | ✔ | — | Must exist |
 | `batchId` | ObjectId → batches | ✔ | — | Copied from order |
-| `tranId` | string | ✔ | = order's | Matches exactly one order (lookup key for callbacks) |
-| `valId` | string | VALID only | — | Provider validation ID; absent on FAILED/CANCELLED |
+| `tranId` | string | ✔ | = order's | Matches exactly one order (buyer/admin correlation reference) |
+| `provider` | string | ✔ | `"stripe"` | Stripe is the sole supported provider |
 | `amount` | number | ✔ | — | Provider-validated amount = order total (checked FR-076) |
-| `currency` | string | ✔ | `"BDT"` | Provider returns BDT; mismatch ⇒ do not confirm |
-| `status` | string enum | ✔ | — | ∈ VALID, FAILED, CANCELLED (provider vocabulary preserved verbatim) |
-| `cardType` | string | — | provider-returned | e.g. "VISA-Brac bank", bKash (free text from provider) |
+| `amountMinor` | integer | ✔ | — | BDT amount in paisa (`amount × 100`), sent to Stripe |
+| `currency` | string | ✔ | `"BDT"` | Must match signed Stripe Checkout Session |
+| `status` | string enum | ✔ | — | PENDING → VALID, FAILED, or CANCELLED |
+| `stripeCheckoutSessionId`, `stripePaymentIntentId` | string | — | — | Unique Checkout Session; Payment Intent when available |
+| `stripeEventIds` | string[] | — | `[]` | Signed webhook event IDs used for idempotent processing |
+| `stripeReviewRequired`, `stripeReviewReason` | boolean/string | — | — | Set when a signed paid event mismatches the saved order; never auto-confirms |
 | `buyerEmail`, `operatorEmail`, `cropName` | string | ✔ | copied | History/scoping without joins |
-| `createdAt` | date | auto | now | Attempt timestamp |
+| `createdAt`, `updatedAt` | date | auto | now | Attempt and latest update timestamps |
 
-**Immutability rule:** payment documents are append-only — corrections are new documents, never edits. **Duplicate prevention:** partial-unique index on `tranId` where `status='VALID'` (INDEXES §4) guarantees at most one VALID record per transaction even if browser callback **and** IPN both arrive; FAILED/CANCELLED rows may repeat per order across retries. Provider redundancy: treat VALIDATED (F-33) as VALID evidence but store our status as `VALID` (single assignment vocabulary).
+**Immutability rule:** a Stripe attempt has one `PENDING` row per order and transitions to a final status; no second Stripe attempt/session is created for that order. **Duplicate prevention:** the partial-unique index on `tranId` where `status='VALID'`, unique `{orderId, provider}` and session indexes (INDEXES §4), stored event IDs, conditional order transitions, and transactional stock update make repeated webhooks no-ops.
 **Ownership:** buyerEmail scope (buyer history), admin all (transactions audit).
 
 ### 7.1 Collection: `ai_conversations` (ADR-007)

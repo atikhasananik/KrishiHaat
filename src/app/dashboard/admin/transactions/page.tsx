@@ -27,6 +27,7 @@ import {
 
 const FILTERS: { label: string; value: PaymentRecordStatus | undefined }[] = [
   { label: "All", value: undefined },
+  { label: "PENDING", value: "PENDING" },
   { label: "VALID", value: "VALID" },
   { label: "FAILED", value: "FAILED" },
   { label: "CANCELLED", value: "CANCELLED" },
@@ -178,7 +179,7 @@ export default function AdminTransactionsPage() {
                     <TableHead className="text-xs text-muted-foreground">Operator</TableHead>
                     <TableHead className="text-xs text-muted-foreground">Crop</TableHead>
                     <TableHead className="text-xs text-muted-foreground">Amount</TableHead>
-                    <TableHead className="text-xs text-muted-foreground">Method</TableHead>
+                    <TableHead className="text-xs text-muted-foreground">Provider</TableHead>
                     <TableHead className="text-xs text-muted-foreground">Status</TableHead>
                     <TableHead className="pr-5 text-xs text-muted-foreground">Date</TableHead>
                   </TableRow>
@@ -191,7 +192,7 @@ export default function AdminTransactionsPage() {
                       <TableCell className="max-w-36 truncate text-sm text-muted-foreground">{payment.operatorEmail}</TableCell>
                       <TableCell className="text-sm text-ink">{payment.cropName}</TableCell>
                       <TableCell className="text-sm font-semibold whitespace-nowrap text-ink tabular-nums">{formatBdt(payment.amount)}</TableCell>
-                      <TableCell className="text-sm text-muted-foreground">{payment.cardType ?? "—"}</TableCell>
+                      <TableCell className="text-sm text-muted-foreground">Stripe Checkout</TableCell>
                       <TableCell><StatusBadge status={payment.status} /></TableCell>
                       <TableCell className="pr-5 text-sm whitespace-nowrap text-muted-foreground tabular-nums">{formatDateTime(payment.createdAt)}</TableCell>
                     </TableRow>
@@ -224,8 +225,8 @@ export default function AdminTransactionsPage() {
                       <span className="truncate">{payment.operatorEmail}</span>
                     </p>
                     <p className="flex gap-1.5">
-                      <span className="text-muted-foreground/70">Method</span>
-                      <span>{payment.cardType ?? "—"}</span>
+                      <span className="text-muted-foreground/70">Provider</span>
+                      <span>Stripe Checkout</span>
                     </p>
                     <p className="flex gap-1.5 tabular-nums">
                       <span className="text-muted-foreground/70">Date</span>

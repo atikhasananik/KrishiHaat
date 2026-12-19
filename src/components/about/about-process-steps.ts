@@ -24,11 +24,11 @@ export const ABOUT_PROCESS_STEPS: ProcessStepData[] = [
     icon: Scale,
   },
   {
-    id: "pay-through-sslcommerz",
+    id: "pay-through-stripe",
     number: "03",
     title: "Pay securely",
     description:
-      "Pay in full through SSLCommerz. Payment is validated before an order is confirmed.",
+      "Pay in full through Stripe Checkout. Payment is verified before an order is confirmed.",
     icon: ShieldCheck,
   },
   {

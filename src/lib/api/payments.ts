@@ -1,18 +1,20 @@
 import { apiFetch, queryString } from "./client";
 import type { CropCategory } from "./crops";
 
-export type PaymentRecordStatus = "VALID" | "FAILED" | "CANCELLED";
+export type PaymentRecordStatus = "PENDING" | "VALID" | "FAILED" | "CANCELLED";
 
 export interface PaymentRecord {
   _id: string;
   orderId: string;
   batchId: string;
   tranId: string;
-  valId?: string;
+  provider: "stripe";
   amount: number;
+  amountMinor?: number;
   currency: string;
   status: PaymentRecordStatus;
-  cardType?: string;
+  stripeCheckoutSessionId?: string;
+  stripePaymentIntentId?: string;
   buyerEmail: string;
   operatorEmail: string;
   cropName: string;

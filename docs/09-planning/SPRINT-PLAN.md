@@ -25,9 +25,9 @@
 - **Exit gate:** AC-021…039 green (buyer-list totals deferred to Sprint 3 re-run). Commits ≈ C5/S3 (cum. C11/S9).
 
 ## Sprint 3 — Money Path (M7, M8)
-- **Goal:** pre-order → validated payment → stock decremented, oversell-proof.
-- **Backlog:** order create/totals/tranId · payment init · validation + callbacks + IPN · atomic decrement + refund-pending paths · result pages · buyer tracking pages.
-- **Demo:** sandbox payment on public staging URL end-to-end; parallel last-kg race shown at integration level.
+- **Goal:** pre-order → signed-webhook-confirmed Stripe payment → stock decremented, oversell-proof.
+- **Backlog:** order create/totals/tranId · Checkout Session creation · raw-body signature verification + event idempotency · atomic payment/order/stock transaction + refund-pending paths · result pages · buyer tracking pages.
+- **Demo:** Stripe test-mode payment and webhook on public staging URL end-to-end; parallel last-kg race shown at integration level.
 - **Exit gate:** TC-045/048/049/050/051 green; AC-040…052. Commits ≈ C3/S4 (cum. C14/S13 — server floor already cleared).
 
 ## Sprint 4 — Dashboards & AI (M9, M10)
@@ -38,7 +38,7 @@
 
 ## Sprint 5 — Hardening, Seed & Ship (M11, M12)
 - **Goal:** full-suite green, demo data live, submission complete.
-- **Backlog:** remaining E2E/security/responsive suites · defect fixes · full seed + invariant audits · prod deploy (env parity, CORS/trustedOrigins/callbacks) · READMEs + commit audit · prod smoke (AC-071).
+- **Backlog:** remaining E2E/security/responsive suites · defect fixes · full seed + invariant audits · prod deploy (env parity, CORS/trustedOrigins/Stripe webhook URL) · READMEs + commit audit · prod smoke (AC-071).
 - **Demo:** examiner script walk-through on live URLs with test accounts.
 - **Exit gate:** Definition-of-Done (release) all true. Commits ≈ C4/S2 (cum. **C23/S17** planned).
 

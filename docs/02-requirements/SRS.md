@@ -22,7 +22,9 @@
 Implementation-ready software specification for KrishiHaat: what the client/server system shall do, how it shall be secured, validated and deployed, and how each statement is verified. Business intent lives in `BRD.md` (BR-001…057); user stories/acceptance tests in `PRD.md` §9–10.
 
 ### 1.2 Scope of the system
-A two-tier web system (Next.js client + separate Express API server) implementing: public batch discovery, BetterAuth authentication with roles, operator verification, crop/batch/order/payment management over **5 MongoDB collections**, SSLCommerz sandbox prepayment with oversell protection, role dashboards with server-side aggregation analytics + chart, and one server-side Gemini AI feature. Out-of-scope items: `PRD.md` §13 / `BRD.md` BR-038ff.
+A two-tier web system (Next.js client + separate Express API server) implementing: public batch discovery, BetterAuth authentication with roles, operator verification, crop/batch/order/payment management over **5 MongoDB collections**, Stripe Checkout prepayment with oversell protection, role dashboards with server-side aggregation analytics + chart, and one server-side Gemini AI feature. Out-of-scope items: `PRD.md` §13 / `BRD.md` BR-038ff.
+
+Owner-approved implementation decision ADR-010 makes Stripe Checkout the sole payment provider.
 
 ## 2. System Overview
 
@@ -36,7 +38,7 @@ Express API server (public HTTPS origin)
   ├─ BetterAuth (MongoDB adapter + JWT)        ── MongoDB Atlas (5 collections)
   ├─ modules: crop · batch · order · payment · user/admin · ai · auth
   ├─ middlewares: verifyToken · verifyUser · verifyOperator · verifyAdmin
-  ├─ SSLCommerz: init → gateway redirect → validation API → callbacks (server URLs)
+  ├─ Stripe Checkout: hosted session → signed webhook → payment/order/stock settlement
   └─ Google Gemini (server-side call only, DB-grounded prompts)
 ```
 
@@ -45,14 +47,14 @@ Express API server (public HTTPS origin)
 | Component | Responsibility |
 |---|---|
 | Client (Next.js 16 App Router, TS, Tailwind, Motion) | Public pages, auth UI, dashboards, charts (Recharts), toasts; holds **no** server secrets |
-| Express server (Express 5, TS) | Modular APIs (§9), business-rule enforcement (§4/§12), aggregation stats, SSLCommerz orchestration, Gemini calls, BetterAuth + JWT issuance/verification |
+| Express server (Express 5, TS) | Modular APIs (§9), business-rule enforcement (§4/§12), aggregation stats, Stripe Checkout orchestration, Gemini calls, BetterAuth + JWT issuance/verification |
 | MongoDB (native driver) | `users, crops, batches, orders, payments` (+ BetterAuth-owned auth collections, not counted) |
-| SSLCommerz sandbox | Gateway redirect + validation; callbacks terminate on this server |
+| Stripe Checkout | Hosted payment page + signature-verified webhooks |
 | Gemini | Inference behind `POST /api/v1/ai/...` only |
 
 ### 2.3 Technology constraints **[M]**
 
-Next.js App Router; TypeScript (both tiers); Tailwind CSS; Motion (framer-motion) on banner + batch cards; separate Express backend following the modular pattern (route/controller/service/collection-layer per feature); MongoDB via **native driver (owner decision, deviation from brief's "Mongoose model" wording — confirm with instructor, see Appendix B OD-4)**; BetterAuth + JWT role auth; SSLCommerz sandbox; Gemini server-only. Installed-version realities: Next 16.5.2, Express 5.3, React 19, Tailwind v4 (ASSIGNMENT-ANALYSIS §2, §20).
+Next.js App Router; TypeScript (both tiers); Tailwind CSS; Motion (framer-motion) on banner + batch cards; separate Express backend following the modular pattern (route/controller/service/collection-layer per feature); MongoDB via **native driver (owner decision, deviation from brief's "Mongoose model" wording — confirm with instructor, see Appendix B OD-4)**; BetterAuth + JWT role auth; Stripe Checkout (ADR-010); Gemini server-only. Installed-version realities: Next 16.5.2, Express 5.3, React 19, Tailwind v4 (ASSIGNMENT-ANALYSIS §2, §20).
 
 ## 3. System Actors
 
@@ -61,7 +63,7 @@ Next.js App Router; TypeScript (both tiers); Tailwind CSS; Motion (framer-motion
 | Buyer (`user`) | Human | Browses, pre-orders, pays, tracks, AI chat (PRD US-001/010–017/021) |
 | Operator (`operator`) | Human | Verified-only batch CRUD + fulfilment cascades (US-002/007–009/018) |
 | Admin (`admin`) | Human | Crop CRUD, user/verification management, monitoring, analytics (US-005/006/019) |
-| SSLCommerz gateway | External system | Init/redirect/validation + success/fail/cancel POST callbacks (§10) |
+| Stripe Checkout | External system | Hosted payment page + signed server webhook (§10) |
 | Google Gemini | External system | Server-invoked inference (§11) |
 | BetterAuth | Library/service component | Registration/login/Google, sessions, JWT issuance (§6) |
 | MongoDB | External system | Persistence + aggregation (§8) |
@@ -185,7 +187,7 @@ Next.js App Router; TypeScript (both tiers); Tailwind CSS; Motion (framer-motion
 
 | ID | Requirement | Pri | Verification |
 |---|---|---|---|
-| FR-060 | The system shall persist exactly 5 application collections — `users, crops, batches, orders, payments` — with fields, types, enums and defaults per ASSIGNMENT-ANALYSIS §8.1 (users incl. BetterAuth additionalFields; crops unique name + 6-category enum + `isActive` default true; batches copied crop/operator snapshots + status enum; orders snapshots + status/paymentStatus enums + server total; payments VALID/FAILED/CANCELLED + copied buyer/operator/crop). | M | Schema/DB inspection vs §8.1 checklist. |
+| FR-060 | The system shall persist exactly 5 application collections — `users, crops, batches, orders, payments` — with fields, types, enums and defaults per ASSIGNMENT-ANALYSIS §8.1 (users incl. BetterAuth additionalFields; crops unique name + 6-category enum + `isActive` default true; batches copied crop/operator snapshots + status enum; orders snapshots + status/paymentStatus enums + server total; payments PENDING/VALID/FAILED/CANCELLED + Stripe references and copied buyer/operator/crop). | M | Schema/DB inspection vs §8.1 checklist. |
 | FR-061 | Relationships shall hold as references: `batches.cropId→crops`, `batches.operatorEmail→users(operator)`, `orders.batchId→batches`, `orders.buyerEmail→users(buyer)`, `payments.orderId→orders` (+ shared `tranId`). Dangling references shall not be creatable through the API (existence checks on create). | M | API negative tests (bogus cropId etc.). |
 | FR-062 | Uniqueness shall be enforced in MongoDB: unique index on `crops.name` and on `orders.tranId`; duplicate writes shall fail and surface as errors, not silent overwrites. | M | Duplicate-create tests (US-006 AC-006.2; tranId generation collision test). |
 | FR-063 | Query-supporting indexes shall exist for: batches (status, harvestDate, district, category, operatorEmail), orders (buyerEmail, batchId, status), payments (tranId, status, operatorEmail). *[D — index set is an implementation choice serving FR-008…013/041]* | D | `getIndexes()` inspection. |
@@ -197,25 +199,25 @@ Next.js App Router; TypeScript (both tiers); Tailwind CSS; Motion (framer-motion
 
 | ID | Requirement | Pri | Verification |
 |---|---|---|---|
-| FR-067 | All APIs shall mount under the **`/api/v1`** prefix (owner decision 2026-12-17, closing OD-1), used identically by client, server callbacks and docs; BetterAuth mounts at `/api/v1/auth`. Mixing prefixes fails this requirement. | M/D | Config/code inspection. |
+| FR-067 | All APIs shall mount under the **`/api/v1`** prefix (owner decision 2026-12-17, closing OD-1), used identically by client, server webhooks and docs; BetterAuth mounts at `/api/v1/auth`. Mixing prefixes fails this requirement. | M/D | Config/code inspection. |
 | FR-068 | Public endpoints (§7 matrix) shall succeed without any token; protected endpoints shall fail per FR-053/054 without/with-wrong token. | C2 | Matrix test pack. |
 | FR-069 | Batch list endpoint shall accept `search, category, district, sort, page, limit` and respond `{batches,total,page,totalPages}` (FR-012). | C1+C3 | US-011 API assertions. |
 | FR-070 | Success responses shall use one documented JSON envelope and error responses one documented shape with HTTP status + human message. *Envelope specifics: [D] — brief does not mandate a shape; choose once, use everywhere.* | D | Contract inspection + negative tests. |
 | FR-071 | HTTP semantics: 401 = missing/invalid token, 403 = authenticated but not entitled **[M, brief]**; 400 = validation/illegal transition, 404 = missing resource, 409 = uniqueness/state conflict **[D — adopted convention, testable once adopted]**. | M/D | Status-code assertions in API tests. |
-| FR-072 | The server shall parse form-encoded bodies (SSLCommerz callbacks) in addition to JSON for the payment module. | M | Callback tests with `application/x-www-form-urlencoded`. |
+| FR-072 | The server shall receive Stripe webhooks as raw JSON and verify the `Stripe-Signature` against the original request bytes before parsing or processing them. | M | Valid/invalid signature tests against raw payload bytes. |
 | FR-073 | No endpoint shall leak stack traces, secrets, or other users' records in responses or errors. | M | Negative tests + response inspection. |
 
-## 10. Payment Requirements (SSLCommerz sandbox)
+## 10. Payment Requirements (Stripe Checkout)
 
 | ID | Requirement | Pri | Verification |
 |---|---|---|---|
-| FR-074 | Payment initiation shall be a protected endpoint (`verifyUser`): validate FR-030, persist order (FR-031), then call SSLCommerz init with server `totalAmount`, `currency='BDT'`, `tran_id`, buyer details, and success/fail/cancel URLs on the **deployed server origin**. | M | US-014 AC-014.1 (URL inspection incl. prod). |
-| FR-075 | The API shall return the gateway URL and the client shall redirect the buyer to it (no in-page card collection). | M | Redirect observation. |
-| FR-076 | Success callback shall validate via the SSLCommerz Validation API using `val_id` and shall confirm only if the validated amount and `tran_id` match the stored order. | M | US-014 AC-014.2/014.3 (incl. mismatch probe). |
-| FR-077 | On VALID: persist VALID payment (`valId`, cardType, amount), atomically decrement stock (FR-034), set order `confirmed`/`paid`, redirect browser to client `/payment/success`. On stock-loss: FR-035 path. | M+C4 | DB + redirect assertions (US-014/016). |
-| FR-078 | On fail/cancel/invalid validation: set order `failed`, persist FAILED/CANCELLED payment, leave stock unchanged, redirect to `/payment/fail`·`/payment/cancel`. | M | US-015 AC-015.1/015.2. |
-| FR-079 | `/payment/success` shall display batch, kg, amount, tranId + My Orders action; fail/cancel pages shall state nothing was charged + back-to-batch action. Success page shall support the oversell message variant (FR-035). | M | US-014/015/016 page-content checks. |
-| FR-080 | Client-supplied amounts/prices shall never influence charges, confirmations or revenue at any step (FR-024 applied to payments). | M | Tamper tests (US-013 AC-013.4 + callback probe). |
+| FR-074 | Payment initiation shall be protected (`verifyUser`): validate FR-030, persist order (FR-031), compute the BDT total server-side, convert it to integer paisa, then create a Stripe Checkout Session with order metadata. | M | US-014 AC-014.1; inspect Stripe request amount and metadata. |
+| FR-075 | The API shall return the hosted Checkout URL and the client shall redirect the buyer to it (no in-page card collection). | M | Redirect observation. |
+| FR-076 | Only a signature-verified Stripe webhook with a matching session, order metadata, amount, and BDT currency may confirm payment. Browser redirects are not proof of payment. | M | Signed webhook tests, including signature and amount/currency mismatch probes. |
+| FR-077 | On verified paid session: persist VALID payment, atomically decrement stock (FR-034), set order `confirmed`/`paid`. On stock-loss: FR-035 path; retain payment as VALID and set order `cancelled`/`refund_pending`. | M+C4 | DB state and webhook replay assertions (US-014/016). |
+| FR-078 | On verified async failure or session expiration: set order `failed`, persist FAILED/CANCELLED payment, leave stock unchanged. A failed PaymentIntent that can be retried within an open Checkout Session does not fail the order. | M | Signed webhook event tests; no stock changes. |
+| FR-079 | Payment result pages shall display batch, kg, amount, tranId + My Orders action and reflect server order status; a browser redirect alone shall not claim confirmation. Checkout cancellation remains pending until a signed payment event or session expiry; the success page shall support the oversell/refund-pending variant (FR-035). | M | US-014/015/016 page-content checks. |
+| FR-080 | Client-supplied amounts/prices shall never influence charges, confirmations or revenue at any step (FR-024 applied to payments). | M | Tamper tests (US-013 AC-013.4 + signed-webhook mismatch probe). |
 
 ## 11. AI Requirements
 
@@ -271,10 +273,10 @@ All rules below are enforced **server-side**; client enforcement (where stated i
 
 | ID | Requirement | Pri | Verification |
 |---|---|---|---|
-| NFR-012 | All secrets shall live in env vars only: client `.env.local` (public keys only, e.g. ImgBB), server `.env` (MongoDB URI, BetterAuth secret, JWT keys, SSLCommerz store credentials, Gemini key). No secret shall appear in source, bundle, or committed files (`.gitignore` covers `.env*` with example-file exceptions). | M | Repo/bundle secret scan. |
+| NFR-012 | All secrets shall live in env vars only: client `.env.local` (public keys only, e.g. ImgBB), server `.env` (MongoDB URI, BetterAuth secret, JWT keys, Stripe secrets, Gemini key). No secret shall appear in source, bundle, or committed files (`.gitignore` covers `.env*` with example-file exceptions). | M | Repo/bundle secret scan. |
 | NFR-013 | The Gemini key shall be used only server-side (FR-081) and shall never be prefixed `NEXT_PUBLIC_` or otherwise shipped to the browser. | M | US-021 AC-021.2. |
 | NFR-014 | Server CORS shall allow only the production client origin (+ explicit localhost dev origins); BetterAuth `trustedOrigins` shall list the same production origin. Wildcard CORS with credentials is prohibited. | M | Preflight probes from foreign origin → blocked. |
-| NFR-015 | Prices/totals computed server-side (FR-024); ownership checks on every mutating batch/order endpoint (FR-023/056); payment confirmation only via provider validation (FR-076). | M | Tamper/IDOR test pack. |
+| NFR-015 | Prices/totals computed server-side (FR-024); ownership checks on every mutating batch/order endpoint (FR-023/056); payment confirmation only via a verified Stripe webhook (FR-076). | M | Tamper/IDOR test pack. |
 | NFR-016 | Passwords shall be stored only as BetterAuth-managed hashes; the application shall never persist plaintext passwords or log credentials/tokens. | M | DB field inspection; log review. |
 | NFR-017 | Role/`isVerified` changes shall be possible only via admin-guarded endpoints (FR-054/055/059); profile updates shall ignore client-sent role/email (FR-042). | M | Privilege-escalation probes. |
 
@@ -282,7 +284,7 @@ All rules below are enforced **server-side**; client enforcement (where stated i
 
 | ID | Requirement | Pri | Verification |
 |---|---|---|---|
-| NFR-018 | Client and server shall be deployed at public HTTPS origins; SSLCommerz success/fail/cancel URLs shall point to the deployed **server** origin (FR-074). Localhost callbacks in production fail this requirement. | M | Config inspection + live sandbox flow (US-014). |
+| NFR-018 | Client and server shall be deployed at public HTTPS origins; Stripe's webhook endpoint shall be reachable at the deployed **server** origin. Localhost webhook URLs in production fail this requirement. | M | Config inspection + Stripe test-mode webhook flow (US-014). |
 | NFR-019 | Every client route (public, dashboard, payment results) shall load correctly on direct navigation **and** full reload; authenticated reloads shall not bounce to `/login` (FR-057). | M | Reload matrix test (PRD §10.1). |
 | NFR-020 | Production smoke shall show no CORS errors, no 404s on exercised assets/APIs, and no 504/timeout failures across the PRD §9 flows. | M | Smoke script run log. |
 | NFR-021 | Hosting dashboards shall carry the same env var *names* as local `.env`/`.env.local` (values secret); a var present in code but absent in production shall fail deployment checks before demo. | M | Env checklist diff local-vs-prod names. |
@@ -310,11 +312,11 @@ All rules below are enforced **server-side**; client enforcement (where stated i
 | OD-3 | Unverify-operator effect on existing batches (PRD §8.3 note) | Blocks new writes only; existing batches untouched. |
 | OD-4 | **Native driver vs brief's Mongoose wording (FR-065)** — confirm examiner acceptance | Proceed native per owner instruction; record in ADR-002 + README. |
 | OD-5 | Existing empty `modules/dashboard` dir: keep as stats module or fold into user/batch services (NFR-001) | Fold unless stats endpoints justify it. |
-| OD-6 | External credentials/hosts: MongoDB, SSLCommerz sandbox, Gemini, Google OAuth, ImgBB, server host (ASSIGNMENT-ANALYSIS §23) | Blockers for FR-047/074/081 and NFR-018 acceptance runs. |
+| OD-6 | External credentials/hosts: MongoDB, Stripe account, Gemini, Google OAuth, ImgBB, server host (ASSIGNMENT-ANALYSIS §23) | Blockers for FR-047/074/081 and NFR-018 acceptance runs. Verify supported merchant country and BDT eligibility. |
 | OD-7 | Performance budgets NFR-010 | **[R]** — adopt only by owner decision. |
 
 ## Appendix C — Definitions
 
-**Batch/Order/Payment statuses:** batch `open|dispatched|delivered|cancelled`; order `pending|confirmed|dispatched|delivered|failed|cancelled`; `paymentStatus` `unpaid|paid|refund_pending`; payment `VALID|FAILED|CANCELLED`. **Sold Out:** derived (`open ∧ availableKg=0`). **Snapshot fields:** values copied onto child documents at creation (ASSIGNMENT-ANALYSIS §8.1). **Aggregation stats:** server-computed `$match/$group/$sum` results (FR-041).
+**Batch/Order/Payment statuses:** batch `open|dispatched|delivered|cancelled`; order `pending|confirmed|dispatched|delivered|failed|cancelled`; `paymentStatus` `unpaid|paid|refund_pending`; payment `PENDING|VALID|FAILED|CANCELLED`. **Sold Out:** derived (`open ∧ availableKg=0`). **Snapshot fields:** values copied onto child documents at creation (ASSIGNMENT-ANALYSIS §8.1). **Aggregation stats:** server-computed `$match/$group/$sum` results (FR-041).
 
 *Consistency verified: every [M]/[C] FR/NFR above traces to a PRD §8 requirement and an assignment clause via Appendix A; unsupported numbers are confined to NFR-010 [R]; known deviations/unknowns are isolated in Appendix B instead of being silently normalised.*

@@ -19,7 +19,7 @@ function roleOf(role?: string | null) {
 
 /**
  * Buyer pre-order form. The displayed total is a mirror only; the
- * server recomputes authoritatively and initiates SSLCommerz.
+ * server recomputes authoritatively and initiates Stripe Checkout.
  */
 export function PreOrderForm({ batch }: { batch: Batch }) {
   const { data: session, isPending } = useSession();

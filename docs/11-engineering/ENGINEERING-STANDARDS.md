@@ -55,15 +55,15 @@ Follow FOLDER-STRUCTURE.md exactly: server `modules/<feature>/{*.route,*.control
 ## 7. Logging
 
 - Server: structured-ish `console` logs at info/error with request context (`tranId`, route, status) — no logging library mandated in v1 **[Decision: keep dependency-free until volume justifies]**.
-- **Never log:** passwords, JWTs, session tokens, DB URIs, store password, Gemini key, full card data. `valId`/`tranId` are log-safe correlation IDs.
+- **Never log:** passwords, JWTs, session tokens, DB URIs, Stripe secrets, Gemini key, full card data. Stripe event IDs/`tranId` are log-safe correlation IDs.
 - Auth failures, payment outcomes (VALID/FAILED/mismatch), and 5xx are always logged (F-39 auditability). Client: no `console.log` in committed code except via dev-only logger guard.
 
 ## 8. Environment Configuration
 
 - Names-only contract in each repo's `.env.example`; real `.env`/`.env.local` git-ignored (root `.gitignore` covers `.env*` with example exceptions).
-- Server env (fail-fast at boot if missing in prod): `PORT, MONGODB_URI, BETTER_AUTH_SECRET, BETTER_AUTH_URL, CLIENT_URL, GOOGLE_CLIENT_ID/SECRET, SSLCOMMERZ_STORE_ID/PASSWD, SSLCOMMERZ_IS_LIVE, GEMINI_API_KEY`.
+- Server env: `PORT, MONGODB_URI, BETTER_AUTH_SECRET, BETTER_AUTH_URL, CLIENT_URL, GOOGLE_CLIENT_ID/SECRET, STRIPE_SECRET_KEY, STRIPE_WEBHOOK_SECRET, GROQ_API_KEY`.
 - Client env (public-safe only): `NEXT_PUBLIC_API_URL, NEXT_PUBLIC_BETTER_AUTH_URL, NEXT_PUBLIC_IMGBB_API_KEY`.
-- New var ⇒ add to `.env.example` + host dashboard + this file in the same PR. Sandbox/live switches (SSLCommerz host+creds) move together via env.
+- New var ⇒ add to `.env.example` + host dashboard + this file in the same PR. Stripe credentials remain server-only and are configured for the intended test/live environment.
 
 ## 9. Git, Commits, Code Review & Documentation Practices
 
