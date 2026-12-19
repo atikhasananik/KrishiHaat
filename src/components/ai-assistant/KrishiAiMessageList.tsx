@@ -5,26 +5,22 @@ import { useReducedMotion } from "motion/react";
 import type { ChatMessage } from "@/lib/ai-assistant/types";
 import { KrishiAiMessageBubble } from "./KrishiAiMessageBubble";
 import { KrishiAiTypingIndicator } from "./KrishiAiTypingIndicator";
-import { KrishiAiWelcome } from "./KrishiAiWelcome";
 
 interface KrishiAiMessageListProps {
   messages: ChatMessage[];
   isResponding: boolean;
-  onSuggestionSelect: (prompt: string) => void;
   onRetry: (messageId: string) => void;
 }
 
 /**
- * Scrollable conversation surface.
- *
- * Auto-scrolls to the newest message when the reader is already near the
- * bottom (or just sent a message); scrolling up to re-read history is never
- * interrupted. Motion is instant under prefers-reduced-motion.
+ * Scrollable conversation surface: a centered reading column
+ * (`max-w-3xl`, ChatGPT rhythm). Auto-scrolls to the newest message when
+ * the reader is already near the bottom (or just sent a message); scrolling
+ * up to re-read history is never interrupted. Instant under reduced motion.
  */
 export function KrishiAiMessageList({
   messages,
   isResponding,
-  onSuggestionSelect,
   onRetry,
 }: KrishiAiMessageListProps) {
   const reduceMotion = useReducedMotion() ?? false;
@@ -55,8 +51,6 @@ export function KrishiAiMessageList({
     }
   }, [messages, isResponding, reduceMotion]);
 
-  const isEmpty = messages.length === 0 && !isResponding;
-
   return (
     <div
       ref={scrollRef}
@@ -66,16 +60,12 @@ export function KrishiAiMessageList({
       aria-live="polite"
       className="min-h-0 flex-1 overflow-y-auto [scrollbar-width:thin]"
     >
-      {isEmpty ? (
-        <KrishiAiWelcome onSuggestionSelect={onSuggestionSelect} />
-      ) : (
-        <div className="flex flex-col gap-4 px-4 py-4 sm:px-5">
-          {messages.map((message) => (
-            <KrishiAiMessageBubble key={message.id} message={message} onRetry={onRetry} />
-          ))}
-          {isResponding ? <KrishiAiTypingIndicator /> : null}
-        </div>
-      )}
+      <div className="mx-auto flex w-full max-w-3xl flex-col gap-6 px-4 py-6 sm:px-6">
+        {messages.map((message) => (
+          <KrishiAiMessageBubble key={message.id} message={message} onRetry={onRetry} />
+        ))}
+        {isResponding ? <KrishiAiTypingIndicator /> : null}
+      </div>
     </div>
   );
 }

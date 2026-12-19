@@ -16,9 +16,10 @@ interface KrishiAiComposerProps {
 }
 
 /**
- * Message composer: auto-growing textarea (Enter sends, Shift+Enter adds a
- * line), length counter near the API-SPEC limit, and the standing AI
- * disclaimer. Bottom padding respects the device safe area on mobile.
+ * Message composer (ChatGPT-style pill): borderless auto-growing textarea
+ * inside a white rounded pill with a round brand-900 send button.
+ * Enter sends, Shift+Enter adds a line; the AI disclaimer sits centered
+ * beneath the pill. Safe-area padding is the caller's job (bottom bar).
  */
 export function KrishiAiComposer({
   value,
@@ -38,13 +39,13 @@ export function KrishiAiComposer({
   };
 
   return (
-    <div className="border-t border-line bg-white px-3 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:px-4">
+    <div>
       <form
         onSubmit={(event) => {
           event.preventDefault();
           if (canSend) onSend();
         }}
-        className="flex items-end gap-2"
+        className="flex items-end gap-1.5 rounded-[26px] border border-line bg-white py-1.5 pr-1.5 pl-3 shadow-[0_2px_12px_rgba(11,46,31,0.06)] transition-colors duration-150 focus-within:border-brand-700/60"
       >
         <label htmlFor="krishi-ai-composer" className="sr-only">
           Message Krishi AI
@@ -57,13 +58,13 @@ export function KrishiAiComposer({
             onChange(event.target.value.slice(0, MAX_CHAT_MESSAGE_LENGTH))
           }
           onKeyDown={handleKeyDown}
-          placeholder="Ask about crops, harvests, or pre-ordering…"
+          placeholder="Ask Krishi AI…"
           rows={1}
           maxLength={MAX_CHAT_MESSAGE_LENGTH}
           aria-describedby="krishi-ai-disclaimer"
           className={cn(
-            "max-h-36 min-h-11 flex-1 resize-none overflow-y-auto rounded-xl border-line bg-cream/60 px-3.5 py-2.5",
-            "text-base focus-visible:border-brand-700 focus-visible:ring-brand-700/40 sm:text-[15px]",
+            "max-h-36 min-h-9 flex-1 resize-none overflow-y-auto rounded-none border-0 bg-transparent px-1.5 py-1.5",
+            "text-base shadow-none focus-visible:border-0 focus-visible:ring-0 sm:text-[15px]",
           )}
         />
         <Button
@@ -71,30 +72,31 @@ export function KrishiAiComposer({
           size="icon-lg"
           disabled={!canSend}
           aria-label="Send message"
-          className="size-11 shrink-0 rounded-full bg-brand-900 text-white hover:bg-brand-950 focus-visible:ring-2 focus-visible:ring-brand-700 focus-visible:ring-offset-0 disabled:bg-brand-900"
+          className="size-9 shrink-0 rounded-full bg-brand-900 text-white hover:bg-brand-950 focus-visible:ring-2 focus-visible:ring-brand-700 focus-visible:ring-offset-0 disabled:bg-brand-900"
         >
-          <SendHorizonal aria-hidden className="size-5" />
+          <SendHorizonal aria-hidden className="size-4.5" />
         </Button>
       </form>
 
-      <div className="mt-2 flex items-baseline justify-between gap-3">
-        <p id="krishi-ai-disclaimer" className="text-[11px] leading-4 text-muted-foreground">
-          AI can make mistakes. Verify important agricultural information.
-        </p>
+      <p
+        id="krishi-ai-disclaimer"
+        className="mt-2.5 text-center text-[11px] leading-4 text-muted-foreground"
+      >
+        Krishi AI can make mistakes. Verify important agricultural information.
         {nearLimit ? (
           <span
             aria-live="polite"
             className={cn(
-              "shrink-0 text-[11px] tabular-nums",
+              "ml-2 tabular-nums",
               value.length >= MAX_CHAT_MESSAGE_LENGTH
                 ? "font-medium text-[#b3261e]"
-                : "text-muted-foreground",
+                : undefined,
             )}
           >
             {value.length}/{MAX_CHAT_MESSAGE_LENGTH}
           </span>
         ) : null}
-      </div>
+      </p>
     </div>
   );
 }
