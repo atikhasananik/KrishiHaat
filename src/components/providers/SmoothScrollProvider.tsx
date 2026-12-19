@@ -23,7 +23,7 @@ gsap.registerPlugin(ScrollTrigger);
  *   sticky navbar, dialogs, and `data-lenis-prevent` nested scrollers
  *   (chat lists, sidebars, sheets) keep working.
  * - Route changes reset to the top (except back/forward, which keeps the
- *   browser-restored position).
+ *   browser-restored scroll position).
  */
 export function SmoothScrollProvider({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();

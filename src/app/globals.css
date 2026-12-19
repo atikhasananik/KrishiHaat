@@ -140,7 +140,7 @@
 
 .hero-progress-fill {
   animation-name: hero-progress;
-  animation-timing-function: linear;
+  animation-timing-time-function: linear;
   animation-fill-mode: forwards;
   transform-origin: left;
 }
