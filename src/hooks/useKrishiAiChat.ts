@@ -3,7 +3,10 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { ApiError } from "@/lib/api/client";
 import type { ChatService } from "@/lib/ai-assistant/chat-service";
-import { groqChatService } from "@/lib/ai-assistant/groq-chat-service";
+import {
+  deleteServerConversation,
+  groqChatService,
+} from "@/lib/ai-assistant/groq-chat-service";
 import {
   loadConversations,
   saveConversations,
@@ -23,6 +26,9 @@ const ERROR_MESSAGE =
 /** Friendly bubble copy per backend failure (server messages pass through for 502). */
 function friendlyErrorMessage(error: unknown): string {
   if (error instanceof ApiError) {
+    if (error.status === 401) {
+      return "Your session has expired. Please log in again to continue.";
+    }
     if (error.status === 429) {
       return "Krishi AI is receiving messages too quickly right now. Please wait a moment and try again.";
     }
@@ -115,9 +121,23 @@ export function useKrishiAiChat({ service = groqChatService }: UseKrishiAiChatOp
         timestamp: now,
       };
       const alreadyInHistory = priorMessages.some((m) => m.id === userMessage.id);
-      const historyInput = [...priorMessages, ...(alreadyInHistory ? [] : [userMessage])]
-        .slice(-MAX_CHAT_HISTORY_MESSAGES)
-        .map((m) => ({ role: m.role, content: m.content }));
+      // Defensive wire sanitisation: restored/legacy localStorage history
+      // must never trip server validation (empty or >2000-char stored
+      // messages, or a transcript not ending in a user turn). UI state is
+      // untouched — this only shapes the request copy.
+      const historyInput: { role: ChatMessage["role"]; content: string }[] = [
+        ...priorMessages,
+        ...(alreadyInHistory ? [] : [userMessage]),
+      ]
+        .map((m) => ({
+          role: m.role,
+          content: m.content.trim().slice(0, MAX_CHAT_MESSAGE_LENGTH),
+        }))
+        .filter((m) => m.content.length > 0)
+        .slice(-MAX_CHAT_HISTORY_MESSAGES);
+      while (historyInput.length > 0 && historyInput[historyInput.length - 1].role !== "user") {
+        historyInput.pop();
+      }
 
       const seq = ++requestSeqRef.current;
       setIsResponding(true);
@@ -144,7 +164,7 @@ export function useKrishiAiChat({ service = groqChatService }: UseKrishiAiChatOp
       }
 
       try {
-        const result = await serviceRef.current.send(historyInput);
+        const result = await serviceRef.current.send(historyInput, conversationId);
         if (seq !== requestSeqRef.current) return; // superseded (new chat / retry)
         appendAssistantMessage(conversationId, {
           id: createId(),
@@ -213,8 +233,21 @@ export function useKrishiAiChat({ service = groqChatService }: UseKrishiAiChatOp
     setActiveConversationId(id);
   }, []);
 
+  /**
+   * Replaces local state with the logged-in user's server-saved history
+   * (ADR-007). Called by the page after `GET /ai/conversations` succeeds;
+   * an empty server list keeps any local legacy chats untouched.
+   */
+  const hydrateConversations = useCallback((serverConversations: Conversation[]) => {
+    requestSeqRef.current += 1;
+    setIsResponding(false);
+    setConversations(serverConversations);
+    setActiveConversationId(serverConversations[0]?.id ?? null);
+  }, []);
+
   const deleteConversation = useCallback(
     (id: string) => {
+      void deleteServerConversation(id);
       setConversations((prev) => prev.filter((c) => c.id !== id));
       if (id === activeConversationId) {
         requestSeqRef.current += 1;
@@ -242,6 +275,7 @@ export function useKrishiAiChat({ service = groqChatService }: UseKrishiAiChatOp
     openConversation,
     deleteConversation,
     clearActiveConversation,
+    hydrateConversations,
   };
 }
 

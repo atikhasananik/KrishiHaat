@@ -66,6 +66,11 @@ Implemented in `utils/ensure-indexes.ts` (18 Dec 2026): the public browse is an 
 | `payments_operator_idx` | `{operatorEmail:1, status:1}` | — | Revenue aggregations `$match` (Q-11/12) |
 | `payments_order_idx` | `{orderId:1}` | — | Order→attempts audit |
 
+### 1.6 `ai_conversations` (ADR-007)
+
+- `{ userEmail: 1, conversationId: 1 }` **unique** — one document per client conversation per owner; backs the replace-upsert.
+- `{ userEmail: 1, updatedAt: -1 }` — history list (newest first, limit 20).
+
 ## 2. Query Catalogue (important queries)
 
 Notation: *match* = filter document; sorts/skips as in SRS. All app queries include their ownership predicate (§8.2 DATABASE).

@@ -40,6 +40,20 @@ export interface SendChatResult {
   reply: string;
 }
 
+/** Wire shape of a persisted conversation from `GET /ai/conversations`. */
+export interface ServerConversationMessage {
+  role: ChatRole;
+  content: string;
+  createdAt: string;
+}
+
+export interface ServerConversation {
+  conversationId: string;
+  title: string;
+  updatedAt: string;
+  messages: ServerConversationMessage[];
+}
+
 /** Maximum message length, aligned with API-SPEC §5 (1..2000 chars). */
 export const MAX_CHAT_MESSAGE_LENGTH = 2000;
 

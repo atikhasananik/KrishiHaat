@@ -2,12 +2,12 @@
 
 | Field | Value |
 |---|---|
-| Database | MongoDB (Atlas assumed; topology to confirm — see §9) · 5 application collections exactly |
+| Database | MongoDB (Atlas assumed; topology to confirm — see §9) · 5 application collections + `ai_conversations` (ADR-007 exception) |
 | Version | 1.0 — 17 Dec 2026 · **Design only — no models or implementation code in this document** |
 | Inputs | Assignment §Logical Data Design; SRS §8 (FR-060…066); TECHNICAL-RESEARCH F-25…F-30 |
 | Persistence layer | **Unresolved conflict carried from ARCHITECTURE.md:** Mongoose models (task-critical stack) vs owner-instructed native driver. This design is **layer-agnostic**: fields, indexes and operations below are identical either way; only the accessor code differs. Confirm before build (ADR-002). |
 
-## 1. Collection Inventory (exactly 5 application collections)
+## 1. Collection Inventory (5 application collections + ADR-007 exception)
 
 | # | Collection | Owner (writer) | Purpose (one line) |
 |---|---|---|---|
@@ -16,6 +16,7 @@
 | 3 | `batches` | Verified operators (own) | One upcoming harvest offer with live stock |
 | 4 | `orders` | Buyers (via API) | One buyer's kg pre-order against one batch |
 | 5 | `payments` | Payment service only | One row per payment *attempt* (VALID/FAILED/CANCELLED) |
+| 6* | `ai_conversations` | AI service (on successful exchange) | One logged-in user's saved Krishi AI conversation (ADR-007) |
 
 **Outside the count (BetterAuth-managed, per assignment):** `session`, `account`, `verification`, and the JWT plugin's `jwks` collection (F-22). These are infrastructure for auth, never queried by application features except through BetterAuth. `users` **is** BetterAuth's user collection, renamed via `user.modelName: "users"` (AUTHENTICATION.md) and extended with additionalFields — it counts as the 1 application `users` collection, not an extra.
 
@@ -183,6 +184,21 @@ erDiagram
 **Immutability rule:** payment documents are append-only — corrections are new documents, never edits. **Duplicate prevention:** partial-unique index on `tranId` where `status='VALID'` (INDEXES §4) guarantees at most one VALID record per transaction even if browser callback **and** IPN both arrive; FAILED/CANCELLED rows may repeat per order across retries. Provider redundancy: treat VALIDATED (F-33) as VALID evidence but store our status as `VALID` (single assignment vocabulary).
 **Ownership:** buyerEmail scope (buyer history), admin all (transactions audit).
 
+### 7.1 Collection: `ai_conversations` (ADR-007)
+
+**Purpose:** persisted Krishi AI history, one document per client-generated conversation, owned by exactly one account. The sole sanctioned exception to the five-collection rule.
+
+| Field | Type | Req | Default | Validation |
+|---|---|---|---|---|
+| `_id` | ObjectId | auto | — | |
+| `conversationId` | string | ✔ | client UUID | 1–64 chars; unique per `userEmail` |
+| `userEmail` | string | ✔ | token email | Scoping key — every query filters by it (BR-030 style) |
+| `title` | string | ✔ | derived at write | From first user message, ≤43 chars |
+| `messages` | array | ✔ | — | `{role: user\|assistant, content ≤2000, createdAt}` transcript (replace-upsert per successful exchange) |
+| `createdAt` / `updatedAt` | date | auto | now | List sorted by `updatedAt` desc |
+
+**Ownership:** owner-only reads/deletes (other users' ids ⇒ 404). **Write rule:** only successful Groq exchanges are persisted; the write is best-effort (reply still returns on failure; next successful send re-upserts the full transcript).
+
 ## 8. Cross-Cutting Data Rules
 
 ### 8.1 Referential integrity (application-enforced — MongoDB has no FKs)
@@ -191,13 +207,13 @@ erDiagram
 - **Orphan risk accepted & bounded:** snapshots mean orphaned references degrade gracefully (history still readable); guards above prevent *new* orphans through the API.
 
 ### 8.2 Ownership & scoping keys (recap)
-`users`: token email. `batches`: `operatorEmail`. `orders`: `buyerEmail` (buyer) / `operatorEmail` (operator views). `payments`: `buyerEmail` / `operatorEmail` snapshots. Every service query includes its scope predicate (INDEXES-AND-QUERIES Q-catalogue).
+`users`: token email. `batches`: `operatorEmail`. `orders`: `buyerEmail` (buyer) / `operatorEmail` (operator views). `payments`: `buyerEmail` / `operatorEmail` snapshots. `ai_conversations`: `userEmail` (ADR-007). Every service query includes its scope predicate (INDEXES-AND-QUERIES Q-catalogue).
 
 ### 8.3 Money & quantity typing
 - Kg quantities: integers (D-DB-2). Prices/totals: JSON numbers in BDT rounded to 2dp at write (service `money.ts`), per assignment "Number" typing; **[Decision D-DB-5]** Decimal128 rejected for v1 (assignment + payload simplicity) — revisit only if rounding defects appear in tests.
 - `totalAmount` is never client-influenced (BR-004); stored value is the charging authority.
 
 ### 8.4 What is *not* stored
-No carts, no sessions-in-app-collections, no audit log collection, no notifications — anything else would breach the exactly-5 rule. Analytics are computed, not materialised.
+No carts, no sessions-in-app-collections, no audit log collection, no notifications — anything else would breach the exactly-5 rule. The one exception is `ai_conversations` (ADR-007, owner-approved for login-only chat persistence); any further collection needs its own superseding ADR. Analytics are computed, not materialised.
 
 *Next: `INDEXES-AND-QUERIES.md` — index inventory, query catalogue, atomicity/transaction/consistency analysis.*

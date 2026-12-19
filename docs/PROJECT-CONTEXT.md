@@ -44,7 +44,7 @@ Registration accepts only `user`/`operator` roles (anything else ⇒ `user`, hoo
 
 ## 5. Database Rules
 
-- **Exactly 5:** `users` (BetterAuth's, renamed via `modelName`), `crops`, `batches`, `orders`, `payments`. BetterAuth's `session/account/verification/jwks` are auth infrastructure, outside the count. **Never add a 6th application collection** without superseding ADR-002.
+- **Exactly 5 + 1 sanctioned exception:** `users` (BetterAuth's, renamed via `modelName`), `crops`, `batches`, `orders`, `payments` — plus `ai_conversations` for login-only Krishi AI history (ADR-007, owner-approved 19 Dec 2026). BetterAuth's `session/account/verification/jwks` are auth infrastructure, outside the count. **Never add another application collection** without a superseding ADR.
 - **References:** `batches.cropId→crops`, `orders.batchId→batches`, `payments.orderId→orders` (ObjectIds, existence-checked on write); people referenced by **email snapshots** (`buyerEmail`/`operatorEmail`) — token identity, scoping key. History fields are snapshots (title/prices/names frozen at creation).
 - **Ownership scoping:** buyer→own orders/payments; operator→own batches + their orders; admin→all. Always from token email (BR-030).
 - **Inventory consistency:** `availableKg` starts `=totalKg`, decreases **only** via the atomic conditional decrement at validated payment, never negative; sold-kg and Sold-Out (`open ∧ availableKg=0`) are derived, never stored counters. Pending orders hold **no** stock reservation.
@@ -105,7 +105,7 @@ Also: `01-discovery/` (vision/personas/journeys/competitor research) for product
 Do **not** change any of these without explicit project-owner approval (and an ADR superseding the cited doc):
 
 1. **Persistence layer** (ADR-002 Proposed: Mongoose vs native driver) — *currently awaiting sign-off; write no data-layer code until resolved.*
-2. **Five-collection limit** and the email-snapshot referencing style (DATABASE §1–2).
+2. **Five-collection limit** (sole exception: `ai_conversations` per ADR-007) and the email-snapshot referencing style (DATABASE §1–2).
 3. **API prefix `/api/v1`**, envelope/status conventions (API-SPEC §1) — changing them breaks clients, callbacks and ACCEPTANCE mapping.
 4. **Auth model:** BetterAuth+JWT split, server-owned role/isVerified, `minPasswordLength:6` override, cookieCache stance (ADR-003).
 5. **Money/stock invariants:** server-computed totals, validation-before-confirmation, atomic decrement, idempotency stack (ADR-004) — never weaken for convenience.

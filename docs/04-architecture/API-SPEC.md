@@ -60,7 +60,10 @@ Mounted handler: `auth.handler` at **`/api/v1/auth/*`** (Express: `app.all("/api
 | `POST /api/v1/orders` | Create pre-order **and initiate SSLCommerz payment** | user | `{batchId, quantityKg, buyerPhone, deliveryDistrict, deliveryAddress}` — **no amount fields trusted** | `201 data:{order:{_id,tranId,totalAmount,status:'pending'}, gatewayUrl}` → client redirects | Batch open ∧ harvest future ∧ qty integer ∈ [minOrderKg, availableKg] (**400** otherwise, FR-030); district ∈ 64; gateway init failure ⇒ **502** + order stays pending/failed per payment.service handling (document choice at build: mark order `failed` + FAILED record only on provider-confirmed failure paths, FR-078) | 401 no token · 403 operator/admin token · 404 batch · 400 rules · 502 gateway |
 | `GET /api/v1/orders/my?status=` | My orders (tracking) | user | Query `status` ∈ order enum (optional) | `200 data:[order…]` scoped `buyerEmail=token email` | Invalid status ⇒ 400 | 401 |
 | `GET /api/v1/payments/my` | My payment history | user | — | `200 data:[payment…]` scoped by buyerEmail | — | 401 |
-| `POST /api/v1/ai/chat` | Krishi AI assistant (Groq, ADR-006) | **Public (guests included)** by owner decision — supersedes D-API-5; per-IP rate-limited (20/min → envelope 429) | `{messages: [{role: "user"\|"assistant", content: string(1..2000)}]}` (1–50 items, last = user; client `system` role and unknown fields ⇒ 400; server owns the system prompt) | `200 data:{reply}` — stateless: client resends recent history (≤20) per request; server prepends its system prompt + ≤12 soonest open batches as live grounding, then calls Groq | Empty/oversize/invalid ⇒ 400 with per-field errors; provider 429/timeout/auth/network or unconfigured key ⇒ friendly `502 {success:false,message}` (D-API-6: HTTP semantics kept; client renders friendly copy + retry) | 400 · 429 rate-limited · 502 provider/unconfigured |
+| `POST /api/v1/ai/chat` | Krishi AI assistant (Groq, ADR-006/007) | **JWT + user\|operator (login-only)** by owner decision — supersedes ADR-006 guest access; per-IP rate-limited (20/min → envelope 429) | `{conversationId: string(1..64), messages: [{role: "user"\|"assistant", content: string(1..2000)}]}` (1–50 items, last = user; client `system` role and unknown fields ⇒ 400; server owns the system prompt) | `200 data:{reply}` — client resends recent history (≤20) per request; server prepends its system prompt + today’s date + ≤12 soonest open batches as live grounding, calls Groq, then **persists the exchange** in `ai_conversations` under the token email (best-effort; reply still returned if the write fails) | Empty/oversize/invalid ⇒ 400 with per-field errors; provider 429/timeout/auth/network or unconfigured key ⇒ friendly `502 {success:false,message}` (D-API-6: HTTP semantics kept; client renders friendly copy + retry) | 401 · 403 (admin) · 400 · 429 rate-limited · 502 provider/unconfigured |
+| `GET /api/v1/ai/conversations` | Saved Krishi AI history (own) | JWT + user\|operator | — | `200 data:[{conversationId, title, updatedAt, messages:[{role, content, createdAt}]}]` newest first, ≤20 | — | 401 · 403 |
+| `GET /api/v1/ai/conversations/:id` | One saved conversation (own) | JWT + user\|operator | Path `:id` = client conversationId | `200 data:{conversationId, title, updatedAt, messages}` | — | 401 · 403 · 404 (missing or not owned) |
+| `DELETE /api/v1/ai/conversations/:id` | Delete saved conversation (own) | JWT + user\|operator | Path `:id` = client conversationId | `200 data:{deleted:true}` | — | 401 · 403 · 404 (missing or not owned) |
 
 ## 6. Operator Endpoints — `JWT + operator (+ isVerified for writes)`
 
@@ -105,8 +108,9 @@ Client result pages read `?tranId=` and fetch own order (`GET /api/v1/orders/my`
 
 | Guard | Endpoints |
 |---|---|
-| Public | `GET /health`, `GET /batches`, `GET /batches/:id`, `GET /crops`, BetterAuth public routes, payment callbacks (§8), `POST /ai/chat` (rate-limited, ADR-006) |
+| Public | `GET /health`, `GET /batches`, `GET /batches/:id`, `GET /crops`, BetterAuth public routes, payment callbacks (§8) |
 | `verifyToken+verifyUser` | `POST /orders`, `GET /orders/my`, `GET /orders/:id`, `GET /payments/my` |
+| `verifyToken+user\|operator` | `POST /ai/chat`, `GET /ai/conversations`, `GET /ai/conversations/:id`, `DELETE /ai/conversations/:id` (login-only, ADR-007) |
 | `verifyToken` (any role, self) | `PATCH /users/me` |
 | `verifyToken+verifyOperator` | §6 all (writes also `isVerified`) |
 | `verifyToken+verifyAdmin` | §7 all |

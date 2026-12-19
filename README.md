@@ -41,13 +41,13 @@ Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/bui
 
 ## Krishi AI chatbot
 
-Krishi AI lives at **`/ai-assistant`** (navbar “AI Assistant”) — a ChatGPT-style full-page chat with on-device history (localStorage), suggested prompts, typing indicator, and retry on failure. Guests can use it without logging in.
+Krishi AI lives at **`/ai-assistant`** (navbar “AI Assistant”) — a ChatGPT-style full-page chat with per-account saved history (database; localStorage cache), suggested prompts, typing indicator, and retry on failure. **Login is required** (Buyer/Operator accounts; guests see a login prompt).
 
 How it communicates:
 
 ```
 Browser (/ai-assistant page)
-  → POST /api/v1/ai/chat  { messages: [{role, content}…] }   (last 20 messages, via lib/api publicFetch)
+  → POST /api/v1/ai/chat  { conversationId, messages: [{role, content}…] }   (Bearer JWT via lib/api apiFetch; last 20 messages)
   → KrishiHaat Express server (modules/ai) — adds its system prompt + live open-batch context
   → Groq API (server-side only; GROQ_API_KEY never reaches the browser)
   → { success, message, data: { reply } }  → rendered as the assistant bubble

@@ -1,8 +1,10 @@
 "use client";
 
 import * as React from "react";
+import Link from "next/link";
 import { motion, useReducedMotion } from "motion/react";
-import { Menu, PanelLeft, SquarePen, Trash2 } from "lucide-react";
+import { Menu, PanelLeft, Sprout, SquarePen, Trash2 } from "lucide-react";
+import { useSession } from "@/lib/auth/auth-client";
 import { Button } from "@/components/ui/button";
 import {
   Sheet,
@@ -11,6 +13,7 @@ import {
   SheetTitle,
 } from "@/components/ui/sheet";
 import { useKrishiAiChat } from "@/hooks/useKrishiAiChat";
+import { fetchServerConversations } from "@/lib/ai-assistant/groq-chat-service";
 import { cn } from "@/lib/utils";
 import { KrishiAiComposer } from "./KrishiAiComposer";
 import { KrishiAiHistory } from "./KrishiAiHistory";
@@ -22,8 +25,9 @@ import { WELCOME_SUGGESTIONS } from "./suggestions";
  * `/ai-assistant` (P-05) — ChatGPT-style full-height chat, on the site theme
  * (cream ground, white sidebar, brand-900 primary action, Sora greeting).
  * Empty state centers greeting → composer → suggestions; once chatting,
- * the composer pins to the bottom. Replies come from the Groq-backed
- * `POST /api/v1/ai/chat` endpoint (guest-accessible, rate-limited).
+ * the composer pins to the bottom. Login-only (ADR-007): replies come from
+ * the Groq-backed `POST /api/v1/ai/chat` endpoint and chats are saved to
+ * the signed-in user's account (server history hydrates this page).
  */
 export function KrishiAiAssistantPage() {
   const reduceMotion = useReducedMotion() ?? false;
@@ -38,12 +42,38 @@ export function KrishiAiAssistantPage() {
     openConversation,
     deleteConversation,
     clearActiveConversation,
+    hydrateConversations,
   } = useKrishiAiChat();
 
   const [draft, setDraft] = React.useState("");
   const [sidebarOpen, setSidebarOpen] = React.useState(true);
   const [mobileHistoryOpen, setMobileHistoryOpen] = React.useState(false);
   const textareaRef = React.useRef<HTMLTextAreaElement>(null);
+
+  // Login-only access (ADR-007): guests get a login card, admins a notice.
+  const { data: session, isPending: sessionPending } = useSession();
+  const sessionUser = session?.user;
+  const userRole = sessionUser?.role;
+  const isAdminAccount = userRole === "admin";
+  const canChat = !sessionPending && Boolean(sessionUser) && !isAdminAccount;
+  const userEmail = sessionUser?.email;
+
+  // Server history (saved chats) is the source of truth when signed in;
+  // an empty server list keeps any local legacy chats untouched.
+  React.useEffect(() => {
+    if (!userEmail || isAdminAccount) return;
+    let cancelled = false;
+    fetchServerConversations()
+      .then((list) => {
+        if (!cancelled && list.length > 0) hydrateConversations(list);
+      })
+      .catch(() => {
+        // Keep the local cache on server/network errors.
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [userEmail, isAdminAccount, hydrateConversations]);
 
   const focusComposer = () => {
     // preventScroll: browser focus-reveal must not fight the list's own
@@ -104,10 +134,72 @@ export function KrishiAiAssistantPage() {
   const iconButtonClass =
     "size-9 shrink-0 text-ink hover:bg-brand-100 hover:text-brand-900 focus-visible:ring-brand-700";
 
+  const gateShellClass = "flex min-h-0 flex-1 items-center justify-center px-4";
+  const loginGate = (
+    <div className={gateShellClass}>
+      <div className="w-full max-w-md rounded-2xl border border-line bg-white p-6 text-center sm:p-8">
+        <span
+          aria-hidden
+          className="mx-auto flex size-12 items-center justify-center rounded-full bg-brand-900 text-cream"
+        >
+          <Sprout className="size-6" />
+        </span>
+        <h2 className="font-display mt-4 text-xl font-semibold text-brand-950">
+          Log in to chat with Krishi AI
+        </h2>
+        <p className="mt-2 text-sm leading-6 text-muted-foreground">
+          Krishi AI is available to logged-in buyers and farmers. Your
+          conversations are saved to your account.
+        </p>
+        <Button
+          render={<Link href="/login?returnTo=/ai-assistant" />}
+          className="mt-5 h-11 w-full bg-brand-900 text-white hover:bg-brand-950 focus-visible:ring-brand-700"
+        >
+          Log in
+        </Button>
+      </div>
+    </div>
+  );
+
+  const adminNotice = (
+    <div className={gateShellClass}>
+      <div className="w-full max-w-md rounded-2xl border border-line bg-white p-6 text-center sm:p-8">
+        <span
+          aria-hidden
+          className="mx-auto flex size-12 items-center justify-center rounded-full bg-brand-900 text-cream"
+        >
+          <Sprout className="size-6" />
+        </span>
+        <h2 className="font-display mt-4 text-xl font-semibold text-brand-950">
+          Krishi AI is for buyers and farmers
+        </h2>
+        <p className="mt-2 text-sm leading-6 text-muted-foreground">
+          This account is an admin account, so chat is disabled here. Use the
+          admin dashboard to manage crops, users, and harvests.
+        </p>
+        <Button
+          render={<Link href="/dashboard/admin" />}
+          variant="ghost"
+          className="mt-5 h-11 w-full text-brand-900 hover:bg-brand-100 focus-visible:ring-brand-700"
+        >
+          Go to Admin Dashboard
+        </Button>
+      </div>
+    </div>
+  );
+
+  const sessionLoading = (
+    <div className={gateShellClass}>
+      <p role="status" className="text-sm text-muted-foreground">
+        Loading…
+      </p>
+    </div>
+  );
+
   return (
     <div className="flex h-[calc(100dvh-4rem)] min-h-0 w-full bg-cream text-ink">
       {/* Desktop sidebar (collapsible). */}
-      {sidebarOpen ? (
+      {canChat && sidebarOpen ? (
         <motion.aside
           initial={reduceMotion ? { opacity: 0 } : { opacity: 0, x: -10 }}
           animate={{ opacity: 1, x: 0 }}
@@ -125,34 +217,39 @@ export function KrishiAiAssistantPage() {
       >
         {/* Chat top bar (under the site navbar). */}
         <div className="flex h-12 shrink-0 items-center gap-1.5 px-3 sm:px-4">
-          <Button
-            type="button"
-            variant="ghost"
-            size="icon"
-            onClick={() => setMobileHistoryOpen(true)}
-            aria-label="Open conversation history"
-            className={cn(iconButtonClass, "lg:hidden")}
-          >
-            <Menu aria-hidden className="size-5" />
-          </Button>
-          <Button
-            type="button"
-            variant="ghost"
-            size="icon"
-            onClick={() => setSidebarOpen((value) => !value)}
-            aria-label={sidebarOpen ? "Hide sidebar" : "Show sidebar"}
-            aria-expanded={sidebarOpen}
-            className={cn(iconButtonClass, "hidden lg:inline-flex")}
-          >
-            <PanelLeft aria-hidden className="size-5" />
-          </Button>
+          {canChat ? (
+            <>
+              <Button
+                type="button"
+                variant="ghost"
+                size="icon"
+                onClick={() => setMobileHistoryOpen(true)}
+                aria-label="Open conversation history"
+                className={cn(iconButtonClass, "lg:hidden")}
+              >
+                <Menu aria-hidden className="size-5" />
+              </Button>
+              <Button
+                type="button"
+                variant="ghost"
+                size="icon"
+                onClick={() => setSidebarOpen((value) => !value)}
+                aria-label={sidebarOpen ? "Hide sidebar" : "Show sidebar"}
+                aria-expanded={sidebarOpen}
+                className={cn(iconButtonClass, "hidden lg:inline-flex")}
+              >
+                <PanelLeft aria-hidden className="size-5" />
+              </Button>
+            </>
+          ) : null}
 
           <p className="font-display ml-1 text-[15px] font-semibold text-brand-950">
             Krishi AI
           </p>
 
-          <span className="ml-auto flex items-center gap-1.5">
-            {activeMessages.length > 0 ? (
+          {canChat ? (
+            <span className="ml-auto flex items-center gap-1.5">
+              {activeMessages.length > 0 ? (
               <Button
                 type="button"
                 variant="ghost"
@@ -172,13 +269,14 @@ export function KrishiAiAssistantPage() {
               aria-label="New chat"
               className="h-9 gap-1.5 px-2.5 text-brand-900 hover:bg-brand-100 focus-visible:ring-brand-700 sm:px-3"
             >
-              <SquarePen aria-hidden className="size-[18px]" />
-              <span className="hidden sm:inline">New chat</span>
-            </Button>
-          </span>
+                <SquarePen aria-hidden className="size-[18px]" />
+                <span className="hidden sm:inline">New chat</span>
+              </Button>
+            </span>
+          ) : null}
         </div>
 
-        {isEmpty ? (
+        {sessionPending ? sessionLoading : !sessionUser ? loginGate : isAdminAccount ? adminNotice : isEmpty ? (
           /* Empty state: greeting → composer → suggestions, centered. */
           <div className="min-h-0 flex-1 overflow-y-auto">
             <div className="mx-auto flex w-full max-w-3xl flex-col px-4 pt-[14dvh] pb-10 sm:px-6">
