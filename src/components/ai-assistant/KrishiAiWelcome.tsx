@@ -1,6 +1,6 @@
 "use client";
 
-import { Sprout } from "lucide-react";
+import { Wheat } from "lucide-react";
 
 /**
  * ChatGPT-style centered greeting for the empty conversation.
@@ -14,7 +14,7 @@ export function KrishiAiWelcome() {
         aria-hidden
         className="mb-4 flex size-11 items-center justify-center rounded-full bg-brand-900 text-cream"
       >
-        <Sprout className="size-5" />
+        <Wheat className="size-5" />
       </span>
       <h1 className="font-display text-[26px] leading-tight font-semibold text-brand-950 sm:text-[32px]">
         How can I help your harvest today?

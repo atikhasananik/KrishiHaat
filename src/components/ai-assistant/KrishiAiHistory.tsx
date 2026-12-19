@@ -1,7 +1,7 @@
 "use client";
 
 import * as React from "react";
-import { MessageSquarePlus, Trash2, X } from "lucide-react";
+import { MessageSquarePlus, RefreshCw, Trash2, X } from "lucide-react";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -25,6 +25,9 @@ interface KrishiAiHistoryProps {
   onDelete: (id: string) => void;
   /** Rendered when used inside the mobile Sheet (which has no close button of its own). */
   onClose?: () => void;
+  historyLoadError: boolean;
+  isLoadingHistory: boolean;
+  onRetryLoad: () => void;
 }
 
 function formatDate(iso: string): string {
@@ -45,6 +48,9 @@ export function KrishiAiHistory({
   onNewChat,
   onDelete,
   onClose,
+  historyLoadError,
+  isLoadingHistory,
+  onRetryLoad,
 }: KrishiAiHistoryProps) {
   const [pendingDeleteId, setPendingDeleteId] = React.useState<string | null>(null);
   const pendingDelete = conversations.find((c) => c.id === pendingDeleteId) ?? null;
@@ -59,30 +65,54 @@ export function KrishiAiHistory({
     <div className="flex h-full min-h-0 flex-col bg-white">
       <div className="flex items-center justify-between px-4 pt-4 pb-3">
         <h3 className="font-display text-base font-semibold text-brand-950">Chats</h3>
-        {onClose ? (
+        <div className="flex items-center gap-1">
           <Button
             type="button"
             variant="ghost"
-            size="icon-sm"
-            onClick={onClose}
-            aria-label="Close conversation history"
-            className="size-9 shrink-0 text-ink hover:bg-brand-100 focus-visible:ring-brand-700"
+            size="sm"
+            onClick={onNewChat}
+            className="h-9 gap-1.5 px-3 text-brand-900 hover:bg-brand-100 focus-visible:ring-brand-700"
           >
-            <X aria-hidden className="size-4" />
+            <MessageSquarePlus aria-hidden className="size-4" />
+            New chat
           </Button>
-        ) : null}
-        <Button
-          type="button"
-          variant="ghost"
-          size="sm"
-          onClick={onNewChat}
-          className="h-9 gap-1.5 px-3 text-brand-900 hover:bg-brand-100 focus-visible:ring-brand-700"
-        >
-          <MessageSquarePlus aria-hidden className="size-4" />
-          New chat
-        </Button>
+          {onClose ? (
+            <Button
+              type="button"
+              variant="ghost"
+              size="icon-sm"
+              onClick={onClose}
+              aria-label="Close conversation history"
+              className="size-9 shrink-0 text-ink hover:bg-brand-100 focus-visible:ring-brand-700"
+            >
+              <X aria-hidden className="size-4" />
+            </Button>
+          ) : null}
+        </div>
       </div>
       <Separator className="bg-line" />
+
+      {historyLoadError ? (
+        <div
+          role="alert"
+          className="mx-3 mt-3 rounded-xl border border-line bg-[#fdecea] p-3"
+        >
+          <p className="text-sm leading-5 text-[#7a1f1a]">
+            Saved chats couldn’t load. You can still start a chat or try again.
+          </p>
+          <Button
+            type="button"
+            variant="ghost"
+            size="sm"
+            onClick={onRetryLoad}
+            disabled={isLoadingHistory}
+            className="mt-1 h-8 gap-1.5 px-2 text-brand-900 hover:bg-white focus-visible:ring-brand-700"
+          >
+            <RefreshCw aria-hidden className="size-3.5" />
+            {isLoadingHistory ? "Loading…" : "Try again"}
+          </Button>
+        </div>
+      ) : null}
 
       <div
         className="min-h-0 flex-1 overflow-y-auto px-2 py-2 [scrollbar-width:thin]"

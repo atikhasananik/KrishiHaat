@@ -3,7 +3,7 @@
 import * as React from "react";
 import Link from "next/link";
 import { motion, useReducedMotion } from "motion/react";
-import { Menu, PanelLeft, Sprout, SquarePen, Trash2 } from "lucide-react";
+import { MessagesSquare, SquarePen, Trash2, Wheat, X } from "lucide-react";
 import { useSession } from "@/lib/auth/auth-client";
 import { Button } from "@/components/ui/button";
 import {
@@ -46,9 +46,11 @@ export function KrishiAiAssistantPage() {
   } = useKrishiAiChat();
 
   const [draft, setDraft] = React.useState("");
-  const [sidebarOpen, setSidebarOpen] = React.useState(true);
   const [mobileHistoryOpen, setMobileHistoryOpen] = React.useState(false);
+  const [historyLoadError, setHistoryLoadError] = React.useState(false);
+  const [isLoadingHistory, setIsLoadingHistory] = React.useState(false);
   const textareaRef = React.useRef<HTMLTextAreaElement>(null);
+  const historyRequestId = React.useRef(0);
 
   // Login-only access (ADR-007): guests get a login card, admins a notice.
   const { data: session, isPending: sessionPending } = useSession();
@@ -60,18 +62,35 @@ export function KrishiAiAssistantPage() {
 
   // Server history (saved chats) is the source of truth when signed in;
   // an empty server list keeps any local legacy chats untouched.
+  const retryServerHistory = async () => {
+    const requestId = ++historyRequestId.current;
+    setIsLoadingHistory(true);
+    setHistoryLoadError(false);
+    try {
+      const list = await fetchServerConversations();
+      if (requestId !== historyRequestId.current) return;
+      if (list.length > 0) hydrateConversations(list);
+    } catch {
+      if (requestId === historyRequestId.current) setHistoryLoadError(true);
+    } finally {
+      if (requestId === historyRequestId.current) setIsLoadingHistory(false);
+    }
+  };
+
   React.useEffect(() => {
     if (!userEmail || isAdminAccount) return;
-    let cancelled = false;
+    const requestId = ++historyRequestId.current;
     fetchServerConversations()
       .then((list) => {
-        if (!cancelled && list.length > 0) hydrateConversations(list);
+        if (requestId !== historyRequestId.current) return;
+        if (list.length > 0) hydrateConversations(list);
+        setHistoryLoadError(false);
       })
       .catch(() => {
-        // Keep the local cache on server/network errors.
+        if (requestId === historyRequestId.current) setHistoryLoadError(true);
       });
     return () => {
-      cancelled = true;
+      historyRequestId.current += 1;
     };
   }, [userEmail, isAdminAccount, hydrateConversations]);
 
@@ -108,6 +127,10 @@ export function KrishiAiAssistantPage() {
     focusComposer();
   };
 
+  // The top-bar button opens the drawer on <lg and closes it again, so
+  // the same control never leaves the history stuck open off-screen.
+  const toggleMobileHistory = () => setMobileHistoryOpen((value) => !value);
+
   const isEmpty = activeMessages.length === 0 && !isResponding;
 
   const composer = (
@@ -128,6 +151,9 @@ export function KrishiAiAssistantPage() {
       onNewChat={handleNewChat}
       onDelete={deleteConversation}
       onClose={onClose}
+      historyLoadError={historyLoadError}
+      isLoadingHistory={isLoadingHistory}
+      onRetryLoad={retryServerHistory}
     />
   );
 
@@ -142,7 +168,7 @@ export function KrishiAiAssistantPage() {
           aria-hidden
           className="mx-auto flex size-12 items-center justify-center rounded-full bg-brand-900 text-cream"
         >
-          <Sprout className="size-6" />
+          <Wheat className="size-6" />
         </span>
         <h2 className="font-display mt-4 text-xl font-semibold text-brand-950">
           Log in to chat with Krishi AI
@@ -168,7 +194,7 @@ export function KrishiAiAssistantPage() {
           aria-hidden
           className="mx-auto flex size-12 items-center justify-center rounded-full bg-brand-900 text-cream"
         >
-          <Sprout className="size-6" />
+          <Wheat className="size-6" />
         </span>
         <h2 className="font-display mt-4 text-xl font-semibold text-brand-950">
           Krishi AI is for buyers and farmers
@@ -198,8 +224,9 @@ export function KrishiAiAssistantPage() {
 
   return (
     <div className="flex h-[calc(100dvh-4rem)] min-h-0 w-full bg-cream text-ink">
-      {/* Desktop sidebar (collapsible). */}
-      {canChat && sidebarOpen ? (
+      {/* Desktop history sidebar (always visible at lg+; the drawer
+          handles narrower screens). */}
+      {canChat ? (
         <motion.aside
           initial={reduceMotion ? { opacity: 0 } : { opacity: 0, x: -10 }}
           animate={{ opacity: 1, x: 0 }}
@@ -218,29 +245,22 @@ export function KrishiAiAssistantPage() {
         {/* Chat top bar (under the site navbar). */}
         <div className="flex h-12 shrink-0 items-center gap-1.5 px-3 sm:px-4">
           {canChat ? (
-            <>
-              <Button
-                type="button"
-                variant="ghost"
-                size="icon"
-                onClick={() => setMobileHistoryOpen(true)}
-                aria-label="Open conversation history"
-                className={cn(iconButtonClass, "lg:hidden")}
-              >
-                <Menu aria-hidden className="size-5" />
-              </Button>
-              <Button
-                type="button"
-                variant="ghost"
-                size="icon"
-                onClick={() => setSidebarOpen((value) => !value)}
-                aria-label={sidebarOpen ? "Hide sidebar" : "Show sidebar"}
-                aria-expanded={sidebarOpen}
-                className={cn(iconButtonClass, "hidden lg:inline-flex")}
-              >
-                <PanelLeft aria-hidden className="size-5" />
-              </Button>
-            </>
+            <Button
+              type="button"
+              variant="ghost"
+              size="icon"
+              onClick={toggleMobileHistory}
+              aria-label={mobileHistoryOpen ? "Close conversation history" : "Open conversation history"}
+              aria-expanded={mobileHistoryOpen}
+              aria-controls="krishi-ai-history-drawer"
+              className={cn(iconButtonClass, "lg:hidden")}
+            >
+              {mobileHistoryOpen ? (
+                <X aria-hidden className="size-5" />
+              ) : (
+                <MessagesSquare aria-hidden className="size-5" />
+              )}
+            </Button>
           ) : null}
 
           <p className="font-display ml-1 text-[15px] font-semibold text-brand-950">
@@ -327,6 +347,7 @@ export function KrishiAiAssistantPage() {
       {/* Mobile/tablet history drawer. */}
       <Sheet open={mobileHistoryOpen} onOpenChange={setMobileHistoryOpen}>
         <SheetContent
+          id="krishi-ai-history-drawer"
           side="left"
           showCloseButton={false}
           className="w-[85vw] max-w-xs bg-white p-0"
