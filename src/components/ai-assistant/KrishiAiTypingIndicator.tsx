@@ -4,7 +4,8 @@ import { motion, useReducedMotion } from "motion/react";
 
 /**
  * "Krishi AI is thinking" indicator: bare dots in the message flow.
- * Static (no pulse) under prefers-reduced-motion, per DESIGN-DIRECTION §21/§22.
+ * Opacity-only pulse (no transform) so the animation can't fight the
+ * scroll container. Static under prefers-reduced-motion (§21/§22).
  */
 export function KrishiAiTypingIndicator() {
   const reduceMotion = useReducedMotion() ?? false;
@@ -19,7 +20,7 @@ export function KrishiAiTypingIndicator() {
             key={index}
             aria-hidden
             className="size-1.5 rounded-full bg-muted-foreground"
-            animate={{ opacity: [0.3, 1, 0.3], y: [0, -2, 0] }}
+            animate={{ opacity: [0.3, 1, 0.3] }}
             transition={{
               duration: 1.1,
               repeat: Infinity,

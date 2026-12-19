@@ -16,7 +16,7 @@ import { KrishiAiComposer } from "./KrishiAiComposer";
 import { KrishiAiHistory } from "./KrishiAiHistory";
 import { KrishiAiMessageList } from "./KrishiAiMessageList";
 import { KrishiAiWelcome } from "./KrishiAiWelcome";
-import { CONTEXTUAL_SUGGESTIONS, WELCOME_SUGGESTIONS } from "./suggestions";
+import { WELCOME_SUGGESTIONS } from "./suggestions";
 
 /**
  * `/ai-assistant` (P-05) — ChatGPT-style full-height chat, on the site theme
@@ -46,7 +46,9 @@ export function KrishiAiAssistantPage() {
   const textareaRef = React.useRef<HTMLTextAreaElement>(null);
 
   const focusComposer = () => {
-    window.requestAnimationFrame(() => textareaRef.current?.focus());
+    // preventScroll: browser focus-reveal must not fight the list's own
+    // scroll positioning (it caused visible page jumping while sending).
+    window.requestAnimationFrame(() => textareaRef.current?.focus({ preventScroll: true }));
   };
 
   const handleSendDraft = () => {
@@ -117,7 +119,10 @@ export function KrishiAiAssistantPage() {
         </motion.aside>
       ) : null}
 
-      <section className="flex min-w-0 flex-1 flex-col" aria-label="Krishi AI chat">
+      <section
+        className="flex min-w-0 flex-1 flex-col overflow-hidden"
+        aria-label="Krishi AI chat"
+      >
         {/* Chat top bar (under the site navbar). */}
         <div className="flex h-12 shrink-0 items-center gap-1.5 px-3 sm:px-4">
           <Button
@@ -213,28 +218,6 @@ export function KrishiAiAssistantPage() {
               isResponding={isResponding}
               onRetry={retryMessage}
             />
-
-            {activeMessages.length > 0 && !isResponding ? (
-              <div className="shrink-0 px-3 sm:px-6">
-                <div
-                  className="mx-auto flex w-full max-w-3xl gap-2 overflow-x-auto pb-1 [scrollbar-width:none]"
-                  role="group"
-                  aria-label="Suggested questions"
-                >
-                  {CONTEXTUAL_SUGGESTIONS.map((suggestion) => (
-                    <button
-                      key={suggestion.label}
-                      type="button"
-                      onClick={() => handleSuggestionSelect(suggestion.prompt)}
-                      className="inline-flex min-h-9 shrink-0 items-center gap-1.5 rounded-full border border-line bg-white px-3 text-[13px] font-medium whitespace-nowrap text-ink transition-colors duration-150 hover:border-brand-700 focus-visible:ring-2 focus-visible:ring-brand-700 focus-visible:outline-none"
-                    >
-                      <suggestion.icon aria-hidden className="size-3.5 text-brand-700" />
-                      {suggestion.label}
-                    </button>
-                  ))}
-                </div>
-              </div>
-            ) : null}
 
             <div className="shrink-0 px-3 pt-1 pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:px-6">
               <div className="mx-auto w-full max-w-3xl">{composer}</div>
