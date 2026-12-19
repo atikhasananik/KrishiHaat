@@ -1,6 +1,7 @@
 "use client";
 
 import * as React from "react";
+import { usePathname } from "next/navigation";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { Sprout, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -30,6 +31,7 @@ const PANEL_ID = "krishi-ai-panel";
  * transition (instant under reduced motion, DESIGN-DIRECTION §22).
  */
 export function KrishiAiAssistant() {
+  const pathname = usePathname();
   const reduceMotion = useReducedMotion() ?? false;
   const isMobile = useIsMobile();
 
@@ -135,6 +137,10 @@ export function KrishiAiAssistant() {
       onClose={isMobile ? () => setHistoryOpen(false) : undefined}
     />
   );
+
+  // The dedicated /ai-assistant page hosts the chat itself; don't duplicate
+  // it with the floating widget there.
+  if (pathname === "/ai-assistant") return null;
 
   return (
     <TooltipProvider delay={250}>
