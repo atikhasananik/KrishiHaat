@@ -5,6 +5,7 @@ import { RotateCcw } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import type { ChatMessage } from "@/lib/ai-assistant/types";
+import { KrishiAiMarkdown } from "./KrishiAiMarkdown";
 
 interface KrishiAiMessageBubbleProps {
   message: ChatMessage;
@@ -51,9 +52,7 @@ export function KrishiAiMessageBubble({ message, onRetry }: KrishiAiMessageBubbl
           ) : null}
         </div>
       ) : (
-        <p className="text-[15px] leading-7 break-words whitespace-pre-wrap text-ink">
-          {message.content}
-        </p>
+        <KrishiAiMarkdown content={message.content} />
       )}
     </motion.div>
   );
