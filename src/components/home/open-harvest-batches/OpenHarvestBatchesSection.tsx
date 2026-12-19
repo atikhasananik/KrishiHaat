@@ -1,6 +1,7 @@
 import { Suspense } from "react";
 import Link from "next/link";
 import { ArrowRight, Sprout } from "lucide-react";
+import { GsapReveal } from "@/components/motion/GsapReveal";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import type { BatchPage } from "@/lib/api/batches";
@@ -82,13 +83,15 @@ async function OpenHarvestBatchesGrid() {
   }
 
   return (
-    <ul className="mt-10 grid auto-rows-fr gap-6 md:grid-cols-2 lg:mt-12 lg:grid-cols-3">
-      {result.batches.map((batch) => (
-        <li key={batch._id} className="min-w-0">
-          <OpenHarvestBatchCard batch={batch} />
-        </li>
-      ))}
-    </ul>
+    <GsapReveal className="mt-10 lg:mt-12">
+      <ul className="grid auto-rows-fr gap-6 md:grid-cols-2 lg:grid-cols-3">
+        {result.batches.map((batch) => (
+          <li key={batch._id} className="min-w-0">
+            <OpenHarvestBatchCard batch={batch} />
+          </li>
+        ))}
+      </ul>
+    </GsapReveal>
   );
 }
 

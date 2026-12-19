@@ -15,7 +15,7 @@
 
 | Layer | Choice (non-negotiable unless ADR superseded) |
 |---|---|
-| Frontend | **Next.js 16 App Router + TypeScript + Tailwind v4 + Motion** (`motion/react`, ex-framer-motion), feature-oriented folders |
+| Frontend | **Next.js 16 App Router + TypeScript + Tailwind v4 + Motion** (`motion/react`, ex-framer-motion) **+ Lenis/GSAP scroll layer** (ADR-008), feature-oriented folders |
 | Backend | **Separate Express 5 + TypeScript** app, feature modules (route/controller/service/model/validators) |
 | Database | **MongoDB, exactly 5 application collections** — ⚠️ access layer **unresolved**: Mongoose (assignment/ADR-002 *Proposed*) vs native driver (owner's earlier instruction). **Do not write data-layer code until the owner confirms (ADR-002).** Design is identical either way (DATABASE.md) |
 | Auth | **BetterAuth** (Mongo adapter, server-hosted) + **JWT plugin**; cookie sessions for UI, Bearer JWT (JWKS-verified, 15-min) for APIs — Challenge 2 |

@@ -278,7 +278,7 @@ export function KrishiAiAssistantPage() {
 
         {sessionPending ? sessionLoading : !sessionUser ? loginGate : isAdminAccount ? adminNotice : isEmpty ? (
           /* Empty state: greeting → composer → suggestions, centered. */
-          <div className="min-h-0 flex-1 overflow-y-auto">
+          <div className="min-h-0 flex-1 overflow-y-auto" data-lenis-prevent>
             <div className="mx-auto flex w-full max-w-3xl flex-col px-4 pt-[14dvh] pb-10 sm:px-6">
               <KrishiAiWelcome />
               <div className="mt-7">{composer}</div>

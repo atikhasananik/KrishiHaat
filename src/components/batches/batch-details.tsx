@@ -10,6 +10,7 @@ import {
   Truck,
   TriangleAlert,
 } from "lucide-react";
+import { GsapReveal } from "@/components/motion/GsapReveal";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { StatusBadge } from "@/components/dashboard/shared/status-badge";
@@ -95,22 +96,26 @@ export async function BatchDetails({ id }: { id: string }) {
 
       <div className="mt-6 grid gap-8 lg:grid-cols-[1.05fr_0.95fr] lg:items-start">
         <div>
-          <div className="aspect-[4/3] overflow-hidden rounded-2xl border border-line bg-sand">
-            <img
-              src={batch.image}
-              alt={`${batch.cropName} harvest from ${batch.farmName}`}
-              className="size-full object-cover"
-            />
-          </div>
+          <GsapReveal>
+            <div className="aspect-[4/3] overflow-hidden rounded-2xl border border-line bg-sand">
+              <img
+                src={batch.image}
+                alt={`${batch.cropName} harvest from ${batch.farmName}`}
+                className="size-full object-cover"
+              />
+            </div>
+          </GsapReveal>
 
-          <section className="mt-8">
-            <h2 className="font-display text-xl font-semibold text-brand-900">
-              About this harvest
-            </h2>
-            <p className="mt-2 max-w-[68ch] text-sm leading-relaxed text-muted-foreground md:text-base">
-              {batch.description}
-            </p>
-          </section>
+          <GsapReveal className="mt-8">
+            <section>
+              <h2 className="font-display text-xl font-semibold text-brand-900">
+                About this harvest
+              </h2>
+              <p className="mt-2 max-w-[68ch] text-sm leading-relaxed text-muted-foreground md:text-base">
+                {batch.description}
+              </p>
+            </section>
+          </GsapReveal>
         </div>
 
         <div className="lg:sticky lg:top-24">

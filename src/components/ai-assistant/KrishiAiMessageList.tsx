@@ -64,6 +64,7 @@ export function KrishiAiMessageList({
     <div
       ref={scrollRef}
       onScroll={handleScroll}
+      data-lenis-prevent
       role="log"
       aria-label="Conversation with Krishi AI"
       aria-live="polite"

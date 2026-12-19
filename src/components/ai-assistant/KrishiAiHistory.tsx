@@ -84,7 +84,10 @@ export function KrishiAiHistory({
       </div>
       <Separator className="bg-line" />
 
-      <div className="min-h-0 flex-1 overflow-y-auto px-2 py-2 [scrollbar-width:thin]">
+      <div
+        className="min-h-0 flex-1 overflow-y-auto px-2 py-2 [scrollbar-width:thin]"
+        data-lenis-prevent
+      >
         {conversations.length === 0 ? (
           <p className="px-2 py-6 text-center text-sm leading-6 text-muted-foreground">
             No saved conversations yet.
