@@ -10,7 +10,7 @@
 **KrishiHaat** is a farm-to-home **harvest pre-order platform** **[Assignment]**:
 
 - Verified farmer groups (**Operators**) post an upcoming **Harvest Batch** — e.g. *"Rajshahi Himsagar Mango, 2,000 kg, harvest on 10 June, BDT 120/kg"*.
-- City **Buyers** pre-order the number of kilograms they want from an open batch and **pay online in full, before harvest**, via **SSLCommerz (sandbox)**.
+- City **Buyers** pre-order the number of kilograms they want from an open batch and **pay online in full, before harvest**, via **Stripe Checkout** (ADR-010).
 - After a validated payment the order is confirmed and the batch's available kg decreases; at zero the batch is **Sold Out**.
 - The Operator fulfils the batch **Open → Dispatched → Delivered** and all of its orders follow the same status. If the harvest fails (flood, storm), the Operator cancels the batch and its paid orders become **Refund Pending**.
 - The **Admin** manages the crop master list, verifies operators, manages users, monitors all batches/transactions, and views platform analytics.
@@ -35,7 +35,7 @@ The platform has three roles — **User (Buyer)**, **Operator (Farmer group)**, 
 1. Admin defines the master **Crop** list (e.g. Himsagar Mango, Lychee, Chinigura Rice, Sundarbans Honey).
 2. Admin **verifies** an Operator (only verified operators may post batches).
 3. Verified Operator creates a **Harvest Batch** for one active crop: district, harvest date, total kg, price/kg, minimum order, flat delivery charge.
-4. Buyer browses open batches, places a **pre-order in kg**, and pays the full amount online (SSLCommerz).
+4. Buyer browses open batches, places a **pre-order in kg**, and pays the full amount online through Stripe Checkout.
 5. On validated payment: order `confirmed`/`paid`, batch `availableKg` decreases atomically; empty ⇒ Sold Out.
 6. After harvest, Operator marks the batch `dispatched`, then `delivered`; orders follow. Harvest failure ⇒ Operator cancels ⇒ paid orders `cancelled` + `refund_pending`.
 
@@ -59,7 +59,7 @@ No fuller vision statement (taglines beyond the brief's suggested hero copy, mar
 
 **[Assignment]** Crops span six categories: `Fruit | Vegetable | Rice & Grain | Fish | Honey & Dairy | Spice`. Districts are the 64 districts of Bangladesh (used for farm location and delivery).
 
-**[Assumption]** Buyers/operators have internet access and a device/browser, and buyers can pay via SSLCommerz-supported methods (cards/mobile banking in sandbox). The brief never specifies demographics, literacy levels, languages (UI language is unspecified — a Bangla/English toggle appears only as an *optional* extra), or order-size profiles; persona details in `PERSONAS.md` are therefore archetypes, not researched facts.
+**[Assumption]** Buyers/operators have internet access and a device/browser, and the Stripe merchant account supports BDT payment methods in the configured country. The brief never specifies demographics, literacy levels, languages (UI language is unspecified — a Bangla/English toggle appears only as an *optional* extra), or order-size profiles; persona details in `PERSONAS.md` are therefore archetypes, not researched facts.
 
 ## 6. Business Objectives
 
@@ -78,7 +78,7 @@ No fuller vision statement (taglines beyond the brief's suggested hero copy, mar
 ### 7.1 For Buyers **[Assignment]**
 - Pre-order a specific harvest (crop, farm, district, harvest date) instead of anonymous retail produce — traceability to source.
 - Freshness: the harvest is **picked after ordering** (pre-order before harvest), at *a fair price straight from the source*.
-- Transparent total: `quantityKg × pricePerKg + deliveryCharge`, calculated on the server, paid securely via SSLCommerz; order/payment history visible in their dashboard.
+- Transparent total: `quantityKg × pricePerKg + deliveryCharge`, calculated on the server, paid securely via Stripe Checkout; order/payment history visible in their dashboard.
 
 ### 7.2 For Operators (farmer groups) **[Assignment]**
 - Sell an upcoming harvest **before picking it**: demand is known in kg before committing the harvest.
@@ -99,7 +99,7 @@ No fuller vision statement (taglines beyond the brief's suggested hero copy, mar
 |---|---|
 | Public site | Navbar (role-aware), Footer, Home (Hero + Motion, 6 latest open batches, How-It-Works 4 steps, one extra themed section), `/batches` grid (3/2/1, Sold Out state), `/batches/[id]` details (+stock progress), `/about`, custom 404 |
 | Authentication | BetterAuth (Mongo adapter, `additionalFields`), register with role choice + 64-district dropdown + password rules, email/password + Google login, role-based redirects/guards, unverified-operator banner |
-| Pre-order & payment | Buyer-only ordering with reason-gated disabling, live price summary, client+server quantity validation, server-side total, SSLCommerz sandbox init/validate with `/payment/success|fail|cancel` pages |
+| Pre-order & payment | Buyer-only ordering with reason-gated disabling, live price summary, client+server quantity validation, server-side total, Stripe Checkout with signed webhooks and `/payment/success|fail|cancel` pages |
 | Buyer dashboard | Overview stats, My Orders (status filter + badges), Payment History |
 | Operator dashboard | Aggregation overview stats, verified-only Add Batch, My Batches (edit/delete/status/buyer-list rules), per-batch buyer list + summary |
 | Admin dashboard | Aggregation overview stats + 1 chart, Crops CRUD, Users management + operator verification, All Batches, Transactions |
@@ -118,7 +118,7 @@ No fuller vision statement (taglines beyond the brief's suggested hero copy, mar
 
 ## 9. Product Scope (Initial Release)
 
-**In scope [Assignment]:** everything in §8 — the three-role pre-order marketplace for upcoming harvest batches, online prepayment, batch/order status lifecycle through delivery or cancellation-with-refund-pending, role dashboards with aggregation stats, one grounded Gemini feature, seed data, and a correct production deployment (client + server, prod SSLCommerz callback URLs, reload-safe routes).
+**In scope [Assignment + owner-approved provider change ADR-010]:** everything in §8 — the three-role pre-order marketplace for upcoming harvest batches, online prepayment, batch/order status lifecycle through delivery or cancellation-with-refund-pending, role dashboards with aggregation stats, one grounded Gemini feature, seed data, and a correct production deployment (client + server, reachable Stripe webhook, reload-safe routes).
 
 **[Assignment]** Data is exactly five collections (`users`, `crops`, `batches`, `orders`, `payments`); BetterAuth's own session/account/verification collections exist underneath but are not application collections. *(Owner decision, recorded in ASSIGNMENT-ANALYSIS §3.2: MongoDB native driver instead of Mongoose — a deviation from the brief's wording.)*
 
@@ -130,7 +130,7 @@ The following are **not** in the assignment's mandatory scope. Listing them here
 
 **Not specified by the assignment (do not build in initial scope):**
 - Physical harvest, packing, transport or last-mile delivery operations themselves — the platform tracks *statuses*; performing the harvest/delivery is the Operator's real-world act.
-- Automated refund **payouts** — the assignment defines the `refund_pending` state only; how/when money is returned through SSLCommerz/manual process is unspecified **[Assumption A4, §12]**.
+- Automated refund **payouts** — the assignment defines the `refund_pending` state only; payout execution remains outside the API scope **[Assumption A4, §12]**.
 - Cash-on-delivery, pay-later/installments, partial prepayment, negotiation/bidding on price, buyer↔operator messaging/chat.
 - Inventory beyond pre-order batches (warehouse stock, recurring subscriptions, standing orders).
 - Quality certification/lab testing, government schemes/subsidies, export/international sales, multi-currency (BDT only).
@@ -159,10 +159,10 @@ These are proposals for a future measurement phase — **not** assignment requir
 
 | # | Assumption | Basis / risk |
 |---|---|---|
-| A1 | Buyers can browse/pay on a browser and use an SSLCommerz sandbox payment method (card/mobile banking test credentials). | Implied by web-only, SSLCommerz-only design; brief specifies no other channel. |
+| A1 | Buyers can browse/pay on a browser through Stripe Checkout; the configured merchant country/account supports BDT. | Owner-approved provider decision ADR-010; eligibility must be verified before live use. |
 | A2 | Operators are organised groups able to commit a harvest quantity/date and fulfil dispatch/delivery after harvest. | Implied by "farmer cooperative or agro-entrepreneur" + batch lifecycle; capacity/feasibility checking is out of platform scope. |
 | A3 | The stated `harvestDate` is an expected date; orders close on that date. Weather/failure risk remains with the Operator (cancellation path). | Brief: "Expected harvest date; orders close on this date"; cancel-on-failure flow. |
-| A4 | `refund_pending` is a terminal *platform state*; actual money movement back to buyers happens outside the defined flows (manual/SSLCommerz process unspecified). | Brief defines states and records, no payout endpoint. Confirm before claiming refunds are automated. |
+| A4 | `refund_pending` is a terminal *platform state*; actual money movement back to buyers happens outside the defined flows. | Brief defines states and records, no payout endpoint. Confirm before claiming refunds are automated. |
 | A5 | Flat per-order `deliveryCharge` (set by Operator) is the only delivery-related charge; no distance/weight-based pricing. | Brief's field definition and total formula. |
 | A6 | One Admin existence path: the first admin must be provisioned by seeding/direct DB role assignment, since self-registration of `admin` is blocked. | Follows from BR-13 (role sanitisation). Owner must supply admin credentials for README/submission. |
 | A7 | UI language, brand palette/fonts beyond "eye-pleasing contrast, consistent, original" are design-phase decisions, not brief facts. | Brief gives design principles + inspiration links, no brand spec. |

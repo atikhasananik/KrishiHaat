@@ -39,52 +39,87 @@ Before the final response, run one reporting pass. If candidates remain, run `np
 
 ---
 
-**Read `docs/PROJECT-CONTEXT.md` first, every session,** then the linked normative doc for what you're touching (PRD/SRS/BRD, ACCEPTANCE-CRITERIA, API-SPEC, DATABASE, workflows, ADR). If PROJECT-CONTEXT and a normative doc disagree, the normative doc wins — flag the drift, don't silently pick one. Installed-version docs (`node_modules/next/dist/docs/`) win over `docs/03-research/TECHNICAL-RESEARCH.md`; read them before using any Next.js 16 API (breaking changes vs training data: async params/searchParams, Proxy not middleware, typed routes).
+**Read `docs/PROJECT-CONTEXT.md` first, every session,** then the linked normative doc for what you're touching (PRD/SRS/BRD, ACCEPTANCE-CRITERIA, API-SPEC, DATABASE, workflows, ADR). If PROJECT-CONTEXT and a normative doc disagree, the normative doc wins — flag the drift, don't silently pick one. Installed-version docs (`node_modules/next/dist/docs/`) win over `docs/03-research/TECHNICAL-RESEARCH.md`; read them before using any Next.js 16 API (breaking changes vs training data: async `params`/`searchParams`, **Proxy not middleware**, typed routes, cache components).
 
-## Reality check — check before assuming (verified 2026-12-17)
+## State of the repo — verified 2026-12-19, not a scaffold any more
 
-- **This repo is the client only, and still a bare `create-next-app` scaffold:** `src/app/{layout,page,globals.css,favicon.ico}` only, stock home page and `"Create Next App"` metadata. No features, `components/`, `lib/`, hooks, providers, tests, or CI exist yet.
-- **The server is a sibling directory, not in this repo:** `../KrishiHaat-Server/` (own `package.json`; not a git repository at all — don't run git commands there). Entrypoint chain: `src/server.ts` (`dotenv/config`, listen on `PORT`=8000) → `src/app.ts` (credentialed `cors()` restricted to `CLIENT_URL`, Better Auth handler at `/api/v1/auth/*` before `express.json()`, mounts `/api/v1`) → `src/routes/index.ts` (`GET /`). Auth lives in `src/modules/auth/auth.ts` (see AUTHENTICATION.md §7). Extend these scaffolds; don't merge the apps or move `docs/`.
-- **`docs/` is not yet committed** (check `git status` — it may be untracked or only staged), and `FOLDER-STRUCTURE.md` draws it at the workspace root — the real path here is `krishihaat/docs/`. Files like `FOLDER-STRUCTURE.md`, `API-SPEC.md`, TEST-PLAN describe the *planned* build (target `lib/api.ts`, `lib/auth-client.ts`, server `modules/<feature>/…`) — verify on disk / in `package.json` before importing or referencing anything.
-- **Planned ≠ installed.** Better Auth is now installed and mounted in both apps (client SDK + Express server, AUTHENTICATION.md §7); the JWT plugin, SSLCommerz, Gemini, Vitest and Playwright remain mandated/planned and **not installed** — don't import them until the task that adds them. Server has express 5, cors, dotenv, `mongodb` ^7, better-auth.
+**This repo is the Next.js client only; the API is a sibling app.** Both are largely built:
+
+- **Client (`krishihaat/`, ~197 source files)** — App Router with four route groups: public site (`/` with 7 home sections, `/batches`, `/batches/[id]` + pre-order, `/about`, `/payment/{success,fail,cancel}`), auth (`/login`, `/register`, Google button), login-only AI chat (`/ai-assistant`), and the three role dashboards (`/dashboard/{user,operator,admin}` + shared `/dashboard/profile`) built on `DashboardShell`. Better Auth + JWT is wired (`src/lib/auth/auth-client.ts`), every API call goes through `src/lib/api`.
+- **Server (`../KrishiHaat-Server/`, own git repo, not in this tree)** — Express 5 + TS with feature modules `auth, users, crops, batches, orders, payments (SSLCommerz), stats, ai (Groq)`, **native MongoDB driver** (ADR-002 Accepted). Entry chain: `src/server.ts` → `src/app.ts` (credentialed `cors()` tied to `CLIENT_URL`, Better Auth at `/api/v1/auth` before `express.json()`, `/api/v1` mount) → `src/routes/index.ts`. Read its `README.md` for the AI/endpoint contract.
+- **Not present anywhere:** tests (no Vitest/Playwright despite TEST-PLAN mandating them), CI (`.github/` holds only `copilot-instructions.md`), formatter/pre-commit, codegen. Don't invent `npm test`; run lint + typecheck yourself.
+- **Known doc drift:** `docs/PROJECT-CONTEXT.md` still opens with "pre-implementation" and §10 item 1 still calls ADR-002 *Proposed*, while `docs/decisions/ADR-002-DATABASE.md` is **Accepted (native driver)**. Follow the ADR; flag the stale header if you touch the doc.
 
 ## Commands (exact; there are no others)
 
 | Where | Command | Notes |
 |---|---|---|
-| Client (this repo) | `npm run dev` / `npm run build` / `npm start` | Only scripts defined. `dev` also rewrites the auto-generated blocks at the top of this file — keep them, commit the result. |
-| Client | `npm run lint` | ESLint flat config (`eslint.config.mjs`: `eslint-config-next` core-web-vitals + typescript). |
-| Client | `npx tsc --noEmit` | **No `typecheck` script exists** — run this manually (passes today). |
-| Client | *(no test command)* | No test runner installed. Don't invent `npm test`. When adding tests, follow `docs/08-testing/TEST-PLAN.md` (Vitest + Playwright, mocked SSLCommerz/Gemini). |
-| Server (`../KrishiHaat-Server`) | `npm run dev` / `npm run build` / `npm start` / `npm run typecheck` | `dev` = `tsx watch src/server.ts`; `build` = `tsc`; `start` = `node dist/server.js`. Its `npm test` is a placeholder that exits 1 — not a real suite. |
+| Client | `npm run dev` | `next dev` (Turbopack). Rewrites the auto-generated blocks at the top of this file — keep them, commit the result. |
+| Client | `npm run build` / `npm start` | |
+| Client | `npm run lint` | Bare `eslint` (flat config `eslint.config.mjs`: `eslint-config-next` core-web-vitals + typescript). No `--fix` script. |
+| Client | `npx tsc --noEmit` | **No `typecheck` script.** Run manually; it is part of "done". |
+| Server | `npm run dev` / `build` / `start` / `typecheck` | `dev` = `tsx watch src/server.ts`, PORT 8000. Its `npm test` is a placeholder that exits 1. |
 
-Node is v24 (`node -v` to confirm). Nothing else (no formatter, pre-commit, CI, codegen, OpenCode config) is configured — don't assume hooks will catch mistakes; run lint + typecheck yourself.
+Node is v24. Run both apps to exercise anything real: `npm run dev` here (3000) **and** `npm run dev` in `../KrishiHaat-Server` (8000) plus a MongoDB instance.
 
 ## Toolchain quirks an agent will miss
 
-- **Next 16.5.2 + React 19, App Router, Turbopack.** `next.config.ts` sets `reactCompiler: true` (with `babel-plugin-react-compiler`) and `experimental.agentFeedback: true` — don't remove either casually. Root layout uses the typed-route global `LayoutProps<"/">` (`src/app/layout.tsx:20`).
-- **Tailwind v4 is CSS-first, no PostCSS config:** `@import "tailwindcss"` + `@theme inline` tokens in `src/app/globals.css`, loaded via the Turbopack CSS rule (`@tailwindcss/turbopack` loader for `*.css`) in `next.config.ts`. Don't add `tailwind.config.*`/PostCSS without checking the installed Next/Tailwind v4 docs.
-- **Two different TS conventions, by package:** client = bundler resolution, `@/*` → `src/*` (`tsconfig.json`). Server = ESM `nodenext` with `.ts` import extensions (`./app.ts`), `rewriteRelativeImportExtensions`, `erasableSyntaxOnly`, `verbatimModuleSyntax` (`../KrishiHaat-Server/tsconfig.json`). Never carry one package's import style into the other.
-- **Env:** client reads only `NEXT_PUBLIC_*` from `.env.local`; all secrets live in the server's `.env` (`../KrishiHaat-Server/.env`, loaded via `dotenv/config`). `.env*` is git-ignored — never commit, log, or print a secret, token, or password.
+- **Next 16.5.2 + React 19.3, App Router, Turbopack.** `next.config.ts` sets `reactCompiler: true` (with `babel-plugin-react-compiler`) and `experimental.agentFeedback: true` — don't remove either casually.
+- **Route protection lives in `src/proxy.ts`** (`export async function proxy`, `config.matcher`), not `middleware.ts` — Next 16 renamed the convention. It resolves the role by calling Better Auth `get-session` with the forwarded cookie, so the cookie alone is never trusted.
+- **Typed routes:** layouts/pages use the global `LayoutProps<"/">` / `PageProps<...>` helpers. `params`/`searchParams` are async — `await` them.
+- **Tailwind v4 is CSS-first, no PostCSS or `tailwind.config.*`:** `src/app/globals.css` starts with `@import "tailwindcss"; @import "tw-animate-css"; @import "shadcn/tailwind.css";` and defines tokens in `@theme inline`. Wired via the `turbopack.rules` `*.css` → `@tailwindcss/turbopack` loader in `next.config.ts`.
+- **Design tokens (use these, don't hardcode hex):** `brand-950/900/700/100`, `leaf`, `cream`, `sand`, `harvest`, `ink`, `line`, plus the shadcn `--background/--foreground/--primary/...` set. Fonts via `next/font`: DM Sans = `--font-sans` (body), Sora = `--font-display` (headings, also exposed as `font-display`/`font-heading`).
+- **shadcn/ui preset `base-nova` with Base UI primitives** (`@base-ui/react`), lucide icons, CSS variables; `components.json` aliases → `src/components`, `src/components/ui`, `src/lib`, `src/hooks`. `src/components/ui/*` are generated shadcn files (committed) — regenerate rather than restyling by hand, and use `cn` from `@/lib/utils`.
+- **Motion layers:** `motion/react` for component animation; **Lenis + GSAP ScrollTrigger only via `SmoothScrollProvider`** (root layout, ADR-008). No second scroll library, no per-page Lenis, and no scroll hijacking inside modals/dropdowns.
+- **Toasts:** `sonner` (`src/components/ui/sonner.tsx`). Never `alert()`/`confirm()`.
+- **Legacy URL redirects** in `next.config.ts` (`/dashboard/*/harvests` → `*batches`, `add-batch`) — when renaming a route, update nav, redirects, and docs together.
+- **`src/assates/`** is the misspelled originals folder for hero photos; optimized derivatives live in `public/images/**`. It is not served and must not be imported.
+- **Env:** client reads only `NEXT_PUBLIC_*` from `.env.local` (today just `NEXT_PUBLIC_BETTER_AUTH_URL`). All secrets live in `../KrishiHaat-Server/.env` (`PORT, CLIENT_URL, BETTER_AUTH_URL, BETTER_AUTH_SECRET, GOOGLE_OAUTH_*, SUPER_ADMIN_EMAIL, MONGODB_URER_NAME/PASSWORD, SSL_*, IMGBB_API_KEY, GROQ_API_KEY/MODEL`). `.env*` is git-ignored — never commit, log, or print a secret, token, or password.
+
+## Where things live
+
+| Path | What |
+|---|---|
+| `src/app/(public)/` | Navbar + Footer + BackToTop shell: home, `/batches`, `/batches/[id]`, `/about`, `/payment/{success,fail,cancel}` |
+| `src/app/(auth)/` | Bare `/login`, `/register` (split brand layout) |
+| `src/app/(ai)/` | Navbar-only `/ai-assistant` chat shell (deliberately no footer) |
+| `src/app/dashboard/` | `ProtectedRoute` + `DashboardShell`; `user/`, `operator/`, `admin/` subtrees each guarded by `allowedRoles`, plus shared `profile/` |
+| `src/lib/dashboard/navigation.ts` | **Single source of truth** for sidebar items, role homes, breadcrumb/title. A page not registered here is unreachable from the UI. |
+| `src/components/<feature>/` | `home/<section>/`, `about/`, `batches/`, `auth/`, `forms/`, `ai-assistant/`, `payment/`, `layout/{navbar,footer}/`, `dashboard/{shell,shared,admin,operator,user,profile}/`, `ui/` (shadcn), `motion/`, `providers/` |
+| `src/lib/api/` | `client.ts` (fetch/JWT core), domain modules (`crops, batches, orders, payments, users, stats`), `server.ts` (RSC reads); re-exported by `src/lib/api.ts` |
+| `src/lib/auth/` | `auth-client.ts` (Better Auth + jwtClient), `auth-utils.ts` (role normalisation, safe `returnTo`) |
+| `src/lib/ai-assistant/` | `types.ts`, `storage.ts` (localStorage cache), `chat-service.ts` (transport seam), `groq-chat-service.ts` (calls our server) |
+| `src/hooks/` | `useKrishiAiChat` (conversation state), `use-mobile` |
+| `src/lib/districts.ts` | Canonical 64-district list — mirror of the server constant, never invent district names |
+
+Component files are kebab-case; component exports PascalCase. Keep new UI inside the existing feature folder rather than creating a parallel one.
+
+## Client data & auth plumbing (do not bypass)
+
+- **Browser calls go through `@/lib/api` only** (`apiFetch`, `publicFetch`, `uploadImageTo`, `ApiError`, `queryString`). It attaches the Bearer JWT from `authClient.token()` (in-memory cache, one refetch-and-retry on 401, then redirect to `/login?returnTo=` for dashboard paths), sends `credentials: "include"`, and unwraps the `{success,message,data|errors}` envelope. **Never scatter `fetch(`${API}/…`)` in components.**
+- `publicFetch` is for unauthenticated endpoints (crops/batches catalogue). `uploadImageTo` sends multipart to our server, which proxies to ImgBB — there is no image upload route in Next.
+- **Server Components must not import `src/lib/api/client.ts`** (it pulls `better-auth/react`). Use `@/lib/api/server`: `fetchPublicCatalog`, `getActiveCropsServer`, `getBatchServer` (`cache: "no-store"`).
+- **Guards are UX only:** `src/proxy.ts` (cookie → server `get-session` → role routing, `?returnTo` allowlisted by `isSafeReturnTo` + same-role check) and `ProtectedRoute` (client, with one session refetch before bouncing). The Express API is the security boundary.
+- **Payment UI never confirms money:** `PreOrderForm` → server-created checkout URL → redirect to SSLCommerz; `/payment/{success,fail,cancel}` read `?tranId=` and render order state from `listMyOrders()`. Status comes from the server, never from the redirect.
 
 ## Hard invariants (do not weaken without owner approval + superseding ADR)
 
 1. **Boundary:** business rules, pricing, stock, payments and authZ live on the Express server only. Next.js guards/proxy are UX-only. Client computes display-only mirrors (e.g. live order total); the server recomputes authoritatively.
-2. **API:** REST under `/api/v1` (BetterAuth at `/api/v1/auth`), envelope `{success,message,data|errors}`. Server layering `routes → controllers → services → models` — no DB calls in routes/controllers, no HTTP concepts in services. Single client fetch entry point is the planned `lib/api.ts` — don't scatter `fetch(API…)` calls.
-3. **⛔ ADR-002 blocker:** Mongoose vs native Mongo driver is *Proposed/unresolved* (owner instruction conflicts with the brief). **Write no data-layer code** (models, collection accessors, `db.ts`) until the owner confirms — the `mongodb` package in the server scaffold is not a decision. Ask, don't guess.
-4. **Exactly 5 application collections:** `users, crops, batches, orders, payments`. BetterAuth's `session/account/verification/jwks` are infrastructure outside the count. Never add a 6th, and never reference people by new ID fields — `buyerEmail`/`operatorEmail` snapshots from the token are the scoping keys; scope every query by token email and re-check ownership in the service.
-5. **Auth:** verify JWT (JWKS, 15-min) → **401** if missing/invalid; then role + `isVerified` **re-loaded from DB** → **403** if wrong role/unverified/not-owner. Token role claims are advisory only. Registration accepts only `user`/`operator` (else forced `user`), `isVerified` starts `false` server-owned; Admin cannot self-register. Only verified operators can create batches, only from active crops.
+2. **API:** REST under `/api/v1` (Better Auth at `/api/v1/auth`), envelope `{success,message,data|errors}`. Server layering `routes → controllers → services → models` — no DB calls in routes/controllers, no HTTP concepts in services. Client entry point is `lib/api` only.
+3. **Persistence:** **native `mongodb` driver, no Mongoose/ODM** (ADR-002, Accepted 18 Dec 2026). Server modules use typed collection accessors + hand-written validators. All data-layer code lives in `../KrishiHaat-Server`, never in this client.
+4. **Collections:** exactly five application collections (`users, crops, batches, orders, payments`) **plus the sanctioned `ai_conversations`** (ADR-007). Better Auth's `session/account/verification/jwks` are infrastructure outside the count. Never add a 6th; never reference people by new ID fields — `buyerEmail`/`operatorEmail` snapshots from the token are the scoping keys, and every query is scoped by token email with ownership re-checked in the service.
+5. **Auth:** verify JWT (JWKS, 15-min) → **401** if missing/invalid; then role + `isVerified` **re-loaded from DB** → **403** if wrong role/unverified/not-owner. Token role claims are advisory only. Registration accepts only `user`/`operator` (else forced `user`), `isVerified` starts `false` server-owned; Admin cannot self-register (env-derived super admin, ADR-005). Only verified operators create batches, only from active crops.
 6. **Never trust the client:** prices, totals (`qty×pricePerKg + deliveryCharge`), payment status, roles, stock, and `returnTo` targets are server-recomputed/re-validated or allowlisted. Validate all input on the backend (per-module validators); client validation is a UX mirror only.
 7. **Money/stock:** SSLCommerz browser/IPN callbacks are hints only — confirm solely via Validation API VALID + amount/`tranId` match, idempotent by `tranId`. Decrement `availableKg` **only** via the single atomic conditional update (`open ∧ availableKg ≥ qty`, `$inc −qty`) after validated payment; never read-modify-write, never negative, pending orders hold no stock. Sold-kg/Sold-Out are derived, never stored counters.
-8. **Secrets:** Gemini/SSLCommerz/BetterAuth/Mongo keys are server-env only. The Gemini key never reaches the client bundle — browser calls only our server's `/api/v1/ai/chat`.
+8. **Secrets:** Gemini-replaced **Groq**, SSLCommerz, Better Auth, Mongo and ImgBB keys are server-env only. The Groq key never reaches the client bundle — the browser calls only our server's `/api/v1/ai/chat` (login required, ADR-007).
 
 ## Workflow discipline
 
 - Before coding: identify FR/BR + AC IDs and the traceability row, check `docs/09-planning/ROADMAP.md` ordering, and state the plan (files, data/API changes, tests) before writing code.
-- Smallest change that satisfies the requirement. **Never silently modify unrelated functionality** — report unrelated bugs instead of fixing them in the same change. Never silently change approved requirements/architecture; missing or contradictory docs → ask the owner (that includes open edges D-AUTHZ-1 404-vs-403 and OD-3 unverify effects — defaults pending confirmation, not licence to improvise).
-- Behaviour/contract changes land **with** their doc updates (`API-SPEC.md`/`DATABASE.md`); decisions needing approval get a *Proposed* ADR in `docs/decisions/`, never a silent edit. No new frameworks, collections, or abstractions without an ADR; reuse existing components instead of forking them.
-- Git: feature branches, conventional commit messages, **merge commits (no squash)**, ≥20 client + ≥12 server *meaningful* commits — never artificial commits to hit the count, never squash away counted history, never commit secrets.
-- After implementing: run lint + `tsc --noEmit` (+ build, and tests once a harness exists) and report results honestly, failures included; confirm done-ness against `docs/09-planning/DEFINITION-OF-DONE.md` before calling it complete.
+- Smallest change that satisfies the requirement. **Never silently modify unrelated functionality** — report unrelated bugs instead of fixing them in the same change. Never silently change approved requirements/architecture; missing or contradictory docs → ask the owner (including open edges D-AUTHZ-1 404-vs-403 and OD-3 unverify effects — defaults pending confirmation, not licence to improvise).
+- Behaviour/contract changes land **with** their doc updates (`API-SPEC.md`/`DATABASE.md`/`AUTHORIZATION.md`); shipping a page or component means updating the `DESIGN-DIRECTION.md` superseded-decisions register, `COMPONENT-PLAN.md` and `PAGE-INVENTORY.md` entries. Decisions needing approval get a *Proposed* ADR in `docs/decisions/`, never a silent edit. No new frameworks, collections, or abstractions without an ADR; reuse existing components instead of forking them.
+- Git: feature branches, conventional commits (`feat(scope):`, `fix:`, `docs:`, `chore:` — see `git log`), **merge commits (no squash)**, ≥20 client + ≥12 server *meaningful* commits — never artificial commits to hit the count, never commit secrets.
+- After implementing: `npm run lint` + `npx tsc --noEmit` (+ `npm run build` when the change is structural, and tests once a harness exists) and report results honestly, failures included; check `docs/09-planning/DEFINITION-OF-DONE.md` before calling it complete.
 
 ## Doc map (read in this order; full map in PROJECT-CONTEXT §9)
 
@@ -95,4 +130,5 @@ Node is v24 (`node -v` to confirm). Nothing else (no formatter, pre-commit, CI, 
 | How it's built | `docs/04-architecture/` (ARCHITECTURE, API-SPEC, AUTHENTICATION, AUTHORIZATION, DATABASE, INDEXES-AND-QUERIES, FOLDER-STRUCTURE) |
 | Money/stock flows | `docs/05-business-workflows/` (ORDER-LIFECYCLE, INVENTORY-MANAGEMENT, PAYMENT-FLOW — read together) |
 | UI / tests / planning / standards | `docs/07-design/` · `docs/08-testing/` · `docs/09-planning/` · `docs/11-engineering/` |
-| Decisions & open conflicts | `docs/decisions/ADR-001…004`, `docs/MILESTONE-0-REPORT.md` |
+| Why decisions were made | ADR-001 two deployables · ADR-002 native Mongo driver · ADR-003 BetterAuth+JWT · ADR-004 SSLCommerz validation · ADR-005 env super admin · ADR-006 Groq for Krishi AI · ADR-007 login-only persisted AI chat · ADR-008 Lenis+GSAP scroll layer |
+| Endpoint contracts / server behaviour | `docs/04-architecture/API-SPEC.md` + `../KrishiHaat-Server/README.md` |

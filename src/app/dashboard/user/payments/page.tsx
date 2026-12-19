@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { useSession } from "@/lib/auth/auth-client";
 import Link from "next/link";
 import { CreditCard, RefreshCw, TriangleAlert } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -25,7 +26,10 @@ export default function BuyerPaymentsPage() {
   const [error, setError] = useState<string | null>(null);
   const [reloadKey, setReloadKey] = useState(0);
 
+  const { data: session, isPending } = useSession();
+
   useEffect(() => {
+    if (isPending || !session) return;
     let cancelled = false;
     (async () => {
       try {
@@ -47,7 +51,7 @@ export default function BuyerPaymentsPage() {
     return () => {
       cancelled = true;
     };
-  }, [reloadKey]);
+  }, [reloadKey, session?.user.id, isPending, session]);
 
   const loading = payments === null && !error;
 
@@ -55,12 +59,22 @@ export default function BuyerPaymentsPage() {
     <div className="mx-auto w-full max-w-6xl">
       <DashboardPageHeader
         title="Payment history"
-        description="Every payment attempt linked to your pre-orders, exactly as the gateway reported it."
+        description="Stripe Checkout attempts linked to your pre-orders."
       />
 
       <div className="mt-6 overflow-hidden rounded-2xl border border-line bg-white">
         {loading ? (
-          <div aria-busy="true" aria-label="Loading payments" className="space-y-3 p-5">
+          <div aria-busy="true" aria-label="Loading payments" className="p-4 md:p-5">
+            <div className="grid gap-3 md:hidden" aria-hidden="true">
+              {[0, 1, 2].map((row) => (
+                <div key={row} className="space-y-2.5 rounded-xl border border-line p-3">
+                  <Skeleton className="h-3.5 w-2/3" />
+                  <Skeleton className="h-3 w-1/2" />
+                  <Skeleton className="h-3 w-1/3" />
+                </div>
+              ))}
+            </div>
+            <div className="hidden space-y-3 md:block">
             {[0, 1, 2].map((row) => (
               <div key={row} className="flex items-center gap-3">
                 <div className="flex-1 space-y-2">
@@ -70,6 +84,7 @@ export default function BuyerPaymentsPage() {
                 <Skeleton className="hidden h-5 w-20 rounded-full sm:block" />
               </div>
             ))}
+            </div>
           </div>
         ) : error ? (
           <div className="flex flex-col items-center px-6 py-12 text-center">
@@ -89,7 +104,7 @@ export default function BuyerPaymentsPage() {
           <EmptyState
             icon={CreditCard}
             title="No payments yet"
-            description="When you pay for a pre-order, the attempt will be recorded here — valid, failed or cancelled."
+            description="When you start checkout, its status will appear here — pending, successful, failed or expired."
             action={
               <Button render={<Link href="/dashboard/user/orders" />} className="h-9 text-[13px]">
                 View my orders
@@ -106,7 +121,7 @@ export default function BuyerPaymentsPage() {
                     <TableHead className="pl-5 text-xs text-muted-foreground">Crop</TableHead>
                     <TableHead className="text-xs text-muted-foreground">Amount</TableHead>
                     <TableHead className="text-xs text-muted-foreground">Transaction ID</TableHead>
-                    <TableHead className="text-xs text-muted-foreground">Method</TableHead>
+                    <TableHead className="text-xs text-muted-foreground">Provider</TableHead>
                     <TableHead className="text-xs text-muted-foreground">Status</TableHead>
                     <TableHead className="pr-5 text-xs text-muted-foreground">Date</TableHead>
                   </TableRow>
@@ -117,7 +132,7 @@ export default function BuyerPaymentsPage() {
                       <TableCell className="pl-5 text-sm font-medium text-ink">{payment.cropName}</TableCell>
                       <TableCell className="text-sm font-semibold whitespace-nowrap text-ink tabular-nums">{formatBdt(payment.amount)}</TableCell>
                       <TableCell className="font-mono text-xs text-muted-foreground">{payment.tranId}</TableCell>
-                      <TableCell className="text-sm text-muted-foreground">{payment.cardType ?? "—"}</TableCell>
+                      <TableCell className="text-sm text-muted-foreground">Stripe Checkout</TableCell>
                       <TableCell><StatusBadge status={payment.status} /></TableCell>
                       <TableCell className="pr-5 text-sm whitespace-nowrap text-muted-foreground tabular-nums">{formatDateTime(payment.createdAt)}</TableCell>
                     </TableRow>
@@ -135,10 +150,16 @@ export default function BuyerPaymentsPage() {
                   </div>
                   <p className="mt-1 text-xs text-muted-foreground">
                     {formatBdt(payment.amount)}
-                    {payment.cardType ? ` · ${payment.cardType}` : ""}
+                    · Stripe Checkout
                   </p>
-                  <p className="truncate font-mono text-[11px] text-muted-foreground">{payment.tranId}</p>
-                  <p className="text-[11px] text-muted-foreground tabular-nums">{formatDateTime(payment.createdAt)}</p>
+                  <p className="mt-1 flex min-w-0 gap-1.5 text-[11px] text-muted-foreground">
+                    <span className="shrink-0 text-muted-foreground/70">Tran ID</span>
+                    <span className="truncate font-mono">{payment.tranId}</span>
+                  </p>
+                  <p className="flex gap-1.5 text-[11px] text-muted-foreground tabular-nums">
+                    <span className="text-muted-foreground/70">Date</span>
+                    <span>{formatDateTime(payment.createdAt)}</span>
+                  </p>
                 </li>
               ))}
             </ul>

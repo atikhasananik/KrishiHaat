@@ -1,74 +1,50 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import Link from "next/link";
-import {
-  CheckCircle2,
-  ClipboardList,
-  Loader2,
-  MoreHorizontal,
-  Pencil,
-  Plus,
-  RefreshCw,
-  ShieldAlert,
-  Sprout,
-  Trash2,
-  TriangleAlert,
-  Truck,
-  XCircle,
-} from "lucide-react";
+import { Plus, RefreshCw, Search, ShieldAlert, Sprout, TriangleAlert } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
 import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-} from "@/components/ui/alert-dialog";
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuSeparator,
-  DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { Skeleton } from "@/components/ui/skeleton";
-import {
-  Table,
-  TableBody,
-  TableCaption,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/components/ui/table";
 import { DashboardPageHeader } from "@/components/dashboard/shared/dashboard-page-header";
 import { EmptyState } from "@/components/dashboard/shared/empty-state";
-import { RemoteImage } from "@/components/dashboard/shared/remote-image";
-import { StatusBadge } from "@/components/dashboard/shared/status-badge";
-import { StockProgress } from "@/components/dashboard/shared/stock-progress";
-import { BatchForm } from "@/components/dashboard/operator/batch-form";
+import { BatchesTable } from "@/components/dashboard/operator/my-batches/batches-table";
+import {
+  CancelBatchDialog,
+  DeleteBatchDialog,
+  EditBatchDialog,
+} from "@/components/dashboard/operator/my-batches/batch-dialogs";
 import { useSession } from "@/lib/auth/auth-client";
-import { formatBdt, formatDate } from "@/lib/dashboard/format";
 import {
   ApiError,
+  CROP_CATEGORIES,
   deleteBatch,
   listMyBatches,
   transitionBatchStatus,
   type Batch,
+  type BatchPage,
   type BatchStatus,
+  type CropCategory,
 } from "@/lib/api";
+
+const DEFAULT_LIMIT = 9;
+const SORT_OPTIONS = [
+  { value: "createdAt:desc", label: "Newest first" },
+  { value: "createdAt:asc", label: "Oldest first" },
+  { value: "harvestDate:asc", label: "Harvest soonest" },
+  { value: "pricePerKg:asc", label: "Price: low to high" },
+  { value: "pricePerKg:desc", label: "Price: high to low" },
+  { value: "title:asc", label: "Name: A to Z" },
+] as const;
 
 function messageFor(error: unknown, fallback: string) {
   return error instanceof ApiError ? error.message : fallback;
@@ -77,8 +53,33 @@ function messageFor(error: unknown, fallback: string) {
 export default function OperatorHarvestsPage() {
   const { data: session } = useSession();
   const verified = !!session?.user.isVerified;
+  const searchParams = useSearchParams();
+  const router = useRouter();
+  const pathname = usePathname();
 
-  const [batches, setBatches] = useState<Batch[] | null>(null);
+  const search = searchParams.get("search") ?? "";
+  const status = searchParams.get("status") ?? "";
+  const category = searchParams.get("category") ?? "";
+  const sortByParam = searchParams.get("sortBy") ?? "createdAt";
+  const sortOrderParam = searchParams.get("sortOrder") ?? "desc";
+  const page = Math.max(1, Number(searchParams.get("page")) || 1);
+  const limit = Math.min(
+    60,
+    Math.max(1, Number(searchParams.get("limit")) || DEFAULT_LIMIT),
+  );
+  const sortValue = `${sortByParam}:${sortOrderParam}`;
+  const validSortValue = SORT_OPTIONS.some((option) => option.value === sortValue)
+    ? sortValue
+    : "createdAt:desc";
+
+  const [searchInput, setSearchInput] = useState(search);
+  const [lastSearch, setLastSearch] = useState(search);
+  if (search !== lastSearch) {
+    setLastSearch(search);
+    setSearchInput(search);
+  }
+
+  const [data, setData] = useState<BatchPage | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [reloadKey, setReloadKey] = useState(0);
   const [editing, setEditing] = useState<Batch | null>(null);
@@ -87,27 +88,95 @@ export default function OperatorHarvestsPage() {
   const [cancelling, setCancelling] = useState<Batch | null>(null);
   const [cancelBusy, setCancelBusy] = useState(false);
 
+  const fetchKey = `${searchParams.toString()}#${reloadKey}`;
+  const [loadedKey, setLoadedKey] = useState<string | null>(null);
+  const loading = loadedKey !== fetchKey;
+
+  const updateParams = useCallback(
+    (
+      changes: Record<string, string | null>,
+      mode: "push" | "replace" = "push",
+    ) => {
+      const next = new URLSearchParams(searchParams.toString());
+      for (const [key, value] of Object.entries(changes)) {
+        if (value === null || value === "") next.delete(key);
+        else next.set(key, value);
+      }
+      if (next.get("page") === "1") next.delete("page");
+      if (next.get("limit") === String(DEFAULT_LIMIT)) next.delete("limit");
+      if (
+        next.get("sortBy") === "createdAt" &&
+        next.get("sortOrder") === "desc"
+      ) {
+        next.delete("sortBy");
+        next.delete("sortOrder");
+      }
+
+      const query = next.toString();
+      const url = query ? `${pathname}?${query}` : pathname;
+      const current = searchParams.toString();
+      if (url === (current ? `${pathname}?${current}` : pathname)) return;
+      if (mode === "replace") router.replace(url, { scroll: false });
+      else router.push(url, { scroll: false });
+    },
+    [pathname, router, searchParams],
+  );
+
   useEffect(() => {
+    const trimmed = searchInput.trim();
+    if (trimmed === search) return;
+    const timer = setTimeout(() => {
+      updateParams({ search: trimmed || null, page: null }, "replace");
+    }, 350);
+    return () => clearTimeout(timer);
+    // The URL callback includes the canonical filter values.
+  }, [searchInput, search, updateParams]);
+
+  useEffect(() => {
+    if (!session) return;
     let cancelled = false;
     (async () => {
       try {
-        const data = await listMyBatches();
+        const result = await listMyBatches({
+          search: search || undefined,
+          status: status ? (status as BatchStatus) : undefined,
+          category: (category || undefined) as CropCategory | undefined,
+          page,
+          limit,
+          sortBy: sortByParam as "createdAt" | "harvestDate" | "pricePerKg" | "title",
+          sortOrder: sortOrderParam === "asc" ? "asc" : "desc",
+        });
         if (!cancelled) {
-          setBatches(data);
+          setData(result);
           setError(null);
         }
       } catch (loadError) {
         if (!cancelled) {
           setError(messageFor(loadError, "Could not load your harvests."));
         }
+      } finally {
+        if (!cancelled) setLoadedKey(fetchKey);
       }
     })();
     return () => {
       cancelled = true;
     };
-  }, [reloadKey]);
+    // fetchKey includes every URL/filter state and manual reload.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [fetchKey]);
 
   const refresh = () => setReloadKey((key) => key + 1);
+
+  const clearAll = () => {
+    router.push(pathname, { scroll: false });
+  };
+
+  const retry = () => {
+    setError(null);
+    setReloadKey((key) => key + 1);
+  };
+
+  const hasFilters = !!(search || status || category);
 
   const confirmDelete = async () => {
     if (!deleting) return;
@@ -155,8 +224,6 @@ export default function OperatorHarvestsPage() {
     }
   };
 
-  const loading = batches === null && !error;
-
   return (
     <div className="mx-auto w-full max-w-6xl">
       <DashboardPageHeader
@@ -187,9 +254,121 @@ export default function OperatorHarvestsPage() {
         </div>
       ) : null}
 
+      <div className="mt-6 space-y-3 rounded-2xl border border-line bg-white p-3 md:p-4">
+        <div className="relative">
+          <Search
+            aria-hidden
+            className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground"
+          />
+          <Input
+            value={searchInput}
+            onChange={(event) => setSearchInput(event.target.value)}
+            placeholder="Search harvest or crop"
+            aria-label="Search your harvests"
+            className="h-10 rounded-lg border-line bg-white pl-9 text-sm"
+          />
+        </div>
+
+        <div className="flex flex-wrap items-center gap-2">
+          <Select
+            value={status || "all"}
+            onValueChange={(value) =>
+              updateParams({
+                status: !value || value === "all" ? null : value,
+                page: null,
+              })
+            }
+          >
+            <SelectTrigger className="h-9 w-36 bg-white" aria-label="Filter by status">
+              <SelectValue placeholder="All statuses" />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="all">All statuses</SelectItem>
+              {["open", "dispatched", "delivered", "cancelled"].map((option) => (
+                <SelectItem key={option} value={option}>
+                  {option[0].toUpperCase() + option.slice(1)}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+
+          <Select
+            value={category || "all"}
+            onValueChange={(value) =>
+              updateParams({
+                category: !value || value === "all" ? null : value,
+                page: null,
+              })
+            }
+          >
+            <SelectTrigger className="h-9 w-40 bg-white" aria-label="Filter by category">
+              <SelectValue placeholder="All categories" />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="all">All categories</SelectItem>
+              {CROP_CATEGORIES.map((option) => (
+                <SelectItem key={option} value={option}>
+                  {option}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+
+          <Select
+            value={validSortValue}
+            onValueChange={(value) => {
+              const [nextSortBy, nextSortOrder] = (value ?? "createdAt:desc").split(":");
+              updateParams({
+                sortBy: nextSortBy === "createdAt" ? null : nextSortBy,
+                sortOrder:
+                  nextSortBy === "createdAt" && nextSortOrder === "desc"
+                    ? null
+                    : nextSortOrder,
+                page: null,
+              });
+            }}
+          >
+            <SelectTrigger className="h-9 w-44 bg-white" aria-label="Sort harvests">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              {SORT_OPTIONS.map((option) => (
+                <SelectItem key={option.value} value={option.value}>
+                  {option.label}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+
+          {hasFilters ? (
+            <Button
+              variant="ghost"
+              onClick={clearAll}
+              className="h-9 px-2 text-[13px] text-muted-foreground"
+            >
+              Clear filters
+            </Button>
+          ) : null}
+
+          <span className="ml-auto text-xs text-muted-foreground tabular-nums">
+            {loading ? "Loading…" : data ? `${data.total} harvests` : ""}
+          </span>
+        </div>
+      </div>
+
       <div className="mt-6 overflow-hidden rounded-2xl border border-line bg-white">
         {loading ? (
-          <div aria-busy="true" aria-label="Loading harvests" className="space-y-3 p-5">
+          <div aria-busy="true" aria-label="Loading harvests" className="p-4 md:p-5">
+            <div className="grid gap-3 md:hidden" aria-hidden="true">
+              {[0, 1, 2].map((row) => (
+                <div key={row} className="space-y-2.5 rounded-xl border border-line p-3">
+                  <Skeleton className="h-3.5 w-2/3" />
+                  <Skeleton className="h-3 w-1/2" />
+                  <Skeleton className="h-3 w-1/3" />
+                </div>
+              ))}
+            </div>
+            <div className="hidden space-y-3 md:block">
             {[0, 1, 2].map((row) => (
               <div key={row} className="flex items-center gap-3">
                 <Skeleton className="size-10 rounded-lg" />
@@ -200,6 +379,7 @@ export default function OperatorHarvestsPage() {
                 <Skeleton className="hidden h-2 w-28 rounded-full sm:block" />
               </div>
             ))}
+            </div>
           </div>
         ) : error ? (
           <div className="flex flex-col items-center px-6 py-12 text-center">
@@ -210,22 +390,34 @@ export default function OperatorHarvestsPage() {
               Your harvests didn&rsquo;t load
             </h2>
             <p className="mt-1.5 max-w-sm text-sm text-muted-foreground">{error}</p>
-            <Button variant="outline" onClick={refresh} className="mt-5 h-9 gap-1.5 text-[13px]">
+            <Button variant="outline" onClick={retry} className="mt-5 h-9 gap-1.5 text-[13px]">
               <RefreshCw aria-hidden className="size-3.5" />
               Try again
             </Button>
           </div>
-        ) : batches && batches.length === 0 ? (
+        ) : data && data.batches.length === 0 ? (
           <EmptyState
             icon={Sprout}
-            title={verified ? "No harvests published yet" : "Publishing unlocks after verification"}
+            title={
+              hasFilters
+                ? "No harvests match"
+                : verified
+                  ? "No harvests published yet"
+                  : "Publishing unlocks after verification"
+            }
             description={
-              verified
-                ? "Publish an upcoming harvest with its crop, date, price and quantity so buyers can pre-order."
-                : "Once an admin verifies your farm account, your first harvest can go live."
+              hasFilters
+                ? "Try clearing the search or choosing a different status or category."
+                : verified
+                  ? "Publish an upcoming harvest with its crop, date, price and quantity so buyers can pre-order."
+                  : "Once an admin verifies your farm account, your first harvest can go live."
             }
             action={
-              verified ? (
+              hasFilters ? (
+                <Button variant="outline" onClick={clearAll} className="h-9 text-[13px]">
+                  Clear filters
+                </Button>
+              ) : verified ? (
                 <Button render={<Link href="/dashboard/operator/add-batch" />} className="h-9 gap-1.5 text-[13px]">
                   <Plus aria-hidden className="size-3.5" />
                   Add harvest
@@ -233,258 +425,71 @@ export default function OperatorHarvestsPage() {
               ) : undefined
             }
           />
-        ) : batches ? (
+        ) : data ? (
           <>
-            <div className="hidden md:block">
-              <Table>
-                <TableCaption className="sr-only">Your harvests</TableCaption>
-                <TableHeader>
-                  <TableRow className="hover:bg-transparent">
-                    <TableHead className="pl-5 text-xs text-muted-foreground">Harvest</TableHead>
-                    <TableHead className="text-xs text-muted-foreground">Picks on</TableHead>
-                    <TableHead className="text-xs text-muted-foreground">Stock</TableHead>
-                    <TableHead className="text-xs text-muted-foreground">Price</TableHead>
-                    <TableHead className="text-xs text-muted-foreground">Status</TableHead>
-                    <TableHead className="pr-5 text-right text-xs text-muted-foreground">Actions</TableHead>
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {batches.map((batch) => (
-                    <TableRow key={batch._id}>
-                      <TableCell className="pl-5">
-                        <div className="flex items-center gap-3">
-                          <RemoteImage src={batch.image} alt={batch.title} className="size-10 shrink-0 rounded-lg" />
-                          <div className="min-w-0">
-                            <p className="max-w-56 truncate font-medium text-ink">{batch.title}</p>
-                            <p className="truncate text-xs text-muted-foreground">
-                              {batch.cropName} · {batch.district}
-                            </p>
-                          </div>
-                        </div>
-                      </TableCell>
-                      <TableCell className="text-sm whitespace-nowrap text-muted-foreground tabular-nums">
-                        {formatDate(batch.harvestDate)}
-                      </TableCell>
-                      <TableCell>
-                        <StockProgress availableKg={batch.availableKg} totalKg={batch.totalKg} />
-                      </TableCell>
-                      <TableCell className="text-sm font-semibold whitespace-nowrap text-ink tabular-nums">
-                        {formatBdt(batch.pricePerKg)}/kg
-                      </TableCell>
-                      <TableCell>
-                        <StatusBadge status={batch.status} />
-                      </TableCell>
-                      <TableCell className="pr-5 text-right">
-                        <DropdownMenu>
-                          <DropdownMenuTrigger
-                            render={<Button variant="ghost" size="icon-sm" aria-label={`Actions for ${batch.title}`} />}
-                          >
-                            <MoreHorizontal aria-hidden />
-                          </DropdownMenuTrigger>
-                          <DropdownMenuContent align="end" className="w-44">
-                            <DropdownMenuItem
-                              disabled={batch.status !== "open"}
-                              onClick={() => setEditing(batch)}
-                            >
-                              <Pencil aria-hidden />
-                              Edit harvest
-                            </DropdownMenuItem>
-                            <DropdownMenuItem render={<Link href={`/dashboard/operator/my-batches/${batch._id}`} />}>
-                              <ClipboardList aria-hidden />
-                              View orders
-                            </DropdownMenuItem>
-                            {batch.status === "open" ? (
-                              <DropdownMenuItem onClick={() => void applyStatus(batch, "dispatched")}>
-                                <Truck aria-hidden />
-                                Mark dispatched
-                              </DropdownMenuItem>
-                            ) : null}
-                            {batch.status === "dispatched" ? (
-                              <DropdownMenuItem onClick={() => void applyStatus(batch, "delivered")}>
-                                <CheckCircle2 aria-hidden />
-                                Mark delivered
-                              </DropdownMenuItem>
-                            ) : null}
-                            {batch.status === "open" ? (
-                              <DropdownMenuItem variant="destructive" onClick={() => setCancelling(batch)}>
-                                <XCircle aria-hidden />
-                                Cancel harvest
-                              </DropdownMenuItem>
-                            ) : null}
-                            <DropdownMenuSeparator />
-                            <DropdownMenuItem variant="destructive" onClick={() => setDeleting(batch)}>
-                              <Trash2 aria-hidden />
-                              Delete harvest
-                            </DropdownMenuItem>
-                          </DropdownMenuContent>
-                        </DropdownMenu>
-                      </TableCell>
-                    </TableRow>
-                  ))}
-                </TableBody>
-              </Table>
-            </div>
-
-            <ul className="grid gap-3 p-4 md:hidden">
-              {batches.map((batch) => (
-                <li key={batch._id} className="rounded-xl border border-line p-3">
-                  <div className="flex items-start gap-3">
-                    <RemoteImage src={batch.image} alt={batch.title} className="size-11 shrink-0 rounded-lg" />
-                    <div className="min-w-0 flex-1">
-                      <p className="truncate text-sm font-semibold text-ink">{batch.title}</p>
-                      <p className="truncate text-xs text-muted-foreground">
-                        {batch.cropName} · {batch.district}
-                      </p>
-                    </div>
-                    <DropdownMenu>
-                      <DropdownMenuTrigger
-                        render={<Button variant="ghost" size="icon-sm" aria-label={`Actions for ${batch.title}`} />}
-                      >
-                        <MoreHorizontal aria-hidden />
-                      </DropdownMenuTrigger>
-                      <DropdownMenuContent align="end" className="w-44">
-                        <DropdownMenuItem disabled={batch.status !== "open"} onClick={() => setEditing(batch)}>
-                          <Pencil aria-hidden />
-                          Edit harvest
-                        </DropdownMenuItem>
-                        <DropdownMenuItem render={<Link href={`/dashboard/operator/my-batches/${batch._id}`} />}>
-                          <ClipboardList aria-hidden />
-                          View orders
-                        </DropdownMenuItem>
-                        {batch.status === "open" ? (
-                          <DropdownMenuItem onClick={() => void applyStatus(batch, "dispatched")}>
-                            <Truck aria-hidden />
-                            Mark dispatched
-                          </DropdownMenuItem>
-                        ) : null}
-                        {batch.status === "dispatched" ? (
-                          <DropdownMenuItem onClick={() => void applyStatus(batch, "delivered")}>
-                            <CheckCircle2 aria-hidden />
-                            Mark delivered
-                          </DropdownMenuItem>
-                        ) : null}
-                        {batch.status === "open" ? (
-                          <DropdownMenuItem variant="destructive" onClick={() => setCancelling(batch)}>
-                            <XCircle aria-hidden />
-                            Cancel harvest
-                          </DropdownMenuItem>
-                        ) : null}
-                        <DropdownMenuSeparator />
-                        <DropdownMenuItem variant="destructive" onClick={() => setDeleting(batch)}>
-                          <Trash2 aria-hidden />
-                          Delete harvest
-                        </DropdownMenuItem>
-                      </DropdownMenuContent>
-                    </DropdownMenu>
-                  </div>
-                  <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-2">
-                    <StockProgress availableKg={batch.availableKg} totalKg={batch.totalKg} />
-                    <StatusBadge status={batch.status} />
-                    <span className="text-xs font-semibold text-ink tabular-nums">
-                      {formatBdt(batch.pricePerKg)}/kg
-                    </span>
-                    <span className="text-xs text-muted-foreground tabular-nums">
-                      Picks {formatDate(batch.harvestDate)}
-                    </span>
-                  </div>
-                </li>
-              ))}
-            </ul>
+            <BatchesTable
+              batches={data.batches}
+              onEdit={setEditing}
+              onCancel={setCancelling}
+              onDelete={setDeleting}
+              onStatusChange={applyStatus}
+            />
+            {data.totalPages > 1 ? (
+              <nav
+                aria-label="Harvest pages"
+                className="flex items-center justify-center gap-3 border-t border-line px-4 py-3"
+              >
+                <Button
+                  variant="outline"
+                  disabled={!data.hasPrevPage}
+                  onClick={() =>
+                    updateParams({ page: String(Math.max(1, data.page - 1)) })
+                  }
+                  className="h-9 text-[13px]"
+                >
+                  Previous
+                </Button>
+                <span className="text-xs text-muted-foreground tabular-nums">
+                  Page {data.page} of {data.totalPages}
+                </span>
+                <Button
+                  variant="outline"
+                  disabled={!data.hasNextPage}
+                  onClick={() =>
+                    updateParams({ page: String(data.page + 1) })
+                  }
+                  className="h-9 text-[13px]"
+                >
+                  Next
+                </Button>
+              </nav>
+            ) : null}
           </>
         ) : null}
       </div>
 
-      {editing ? (
-        <Dialog open onOpenChange={(open) => !open && setEditing(null)}>
-          <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-2xl">
-            <DialogHeader>
-              <DialogTitle>Edit harvest</DialogTitle>
-              <DialogDescription>
-                Only open harvests can be edited. Stock already ordered is protected.
-              </DialogDescription>
-            </DialogHeader>
-            <BatchForm
-              key={editing._id}
-              initial={editing}
-              onCancel={() => setEditing(null)}
-              onSaved={() => {
-                setEditing(null);
-                refresh();
-              }}
-            />
-          </DialogContent>
-        </Dialog>
-      ) : null}
+      <EditBatchDialog
+        batch={editing}
+        onClose={() => setEditing(null)}
+        onSaved={() => {
+          setEditing(null);
+          refresh();
+        }}
+      />
 
-      {deleting ? (
-        <AlertDialog open onOpenChange={(open) => !open && !deleteBusy && setDeleting(null)}>
-          <AlertDialogContent>
-            <AlertDialogHeader>
-              <AlertDialogTitle>Delete “{deleting.title}”?</AlertDialogTitle>
-              <AlertDialogDescription>
-                This removes the harvest permanently. Harvests with confirmed orders are refused by the server.
-              </AlertDialogDescription>
-            </AlertDialogHeader>
-            <AlertDialogFooter>
-              <AlertDialogCancel disabled={deleteBusy}>Cancel</AlertDialogCancel>
-              <AlertDialogAction
-                variant="destructive"
-                disabled={deleteBusy}
-                onClick={(event) => {
-                  event.preventDefault();
-                  void confirmDelete();
-                }}
-                className="gap-1.5"
-              >
-                {deleteBusy ? (
-                  <>
-                    <Loader2 aria-hidden className="animate-spin motion-reduce:animate-none" />
-                    Deleting…
-                  </>
-                ) : (
-                  "Delete harvest"
-                )}
-              </AlertDialogAction>
-            </AlertDialogFooter>
-          </AlertDialogContent>
-        </AlertDialog>
-      ) : null}
+      <DeleteBatchDialog
+        batch={deleting}
+        busy={deleteBusy}
+        onClose={() => setDeleting(null)}
+        onConfirm={() => void confirmDelete()}
+      />
 
-      {cancelling ? (
-        <AlertDialog open onOpenChange={(open) => !open && !cancelBusy && setCancelling(null)}>
-          <AlertDialogContent>
-            <AlertDialogHeader>
-              <AlertDialogTitle>Cancel “{cancelling.title}”?</AlertDialogTitle>
-              <AlertDialogDescription>
-                Paid orders for this harvest become Refund Pending and its
-                stock closes. Orders that were never paid are left untouched.
-                This cannot be undone.
-              </AlertDialogDescription>
-            </AlertDialogHeader>
-            <AlertDialogFooter>
-              <AlertDialogCancel disabled={cancelBusy}>Keep harvest</AlertDialogCancel>
-              <AlertDialogAction
-                variant="destructive"
-                disabled={cancelBusy}
-                onClick={(event) => {
-                  event.preventDefault();
-                  void confirmCancel();
-                }}
-                className="gap-1.5"
-              >
-                {cancelBusy ? (
-                  <>
-                    <Loader2 aria-hidden className="animate-spin motion-reduce:animate-none" />
-                    Cancelling…
-                  </>
-                ) : (
-                  "Cancel harvest"
-                )}
-              </AlertDialogAction>
-            </AlertDialogFooter>
-          </AlertDialogContent>
-        </AlertDialog>
-      ) : null}
+      <CancelBatchDialog
+        batch={cancelling}
+        busy={cancelBusy}
+        onClose={() => setCancelling(null)}
+        onConfirm={() => void confirmCancel()}
+      />
     </div>
   );
 }

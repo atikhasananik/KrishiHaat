@@ -2,11 +2,11 @@
 
 ## Status
 
-**Accepted** (assignment-mandated provider; IPN adoption noted as recommendation-level within)
+**Superseded by ADR-010** — retained as the historical assignment-baseline decision.
 
 | Field | Value |
 |---|---|
-| Status | **Accepted** (assignment-mandated provider; IPN adoption noted as recommendation-level within) |
+| Status | **Superseded by ADR-010** |
 | Date | 17 Dec 2026 · Provider evidence: TECHNICAL-RESEARCH F-32…F-35 (official v4 docs; re-verify sandbox specifics at build) |
 
 ## Context

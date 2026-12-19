@@ -10,7 +10,7 @@
 | IDOR (other user's order/batch by id) | Token-email scoping + service ownership checks — AC-024/030/054 |
 | Price tampering (client-supplied amounts) | Server-computed totals — BRD BR-024, AC-043/052 |
 | Overselling / double-charge confirmation | Atomic stock guard + partial-unique VALID + conditional transitions — PAYMENT-FLOW §8, AC-045/048 |
-| Spoofed payment callbacks/IPN | Validation-API confirmation only — PAYMENT-FLOW §4, AC-049 |
+| Forged payment notification | Verify Stripe signature over raw bytes; match session/order/amount/currency — PAYMENT-FLOW §3, AC-075 |
 | Gemini key leakage / client-side AI calls | Server-only module + env key — AC-063, RESEARCH F-37 |
 | Session hijack persistence after logout/revocation | Cookie-cache disabled/short — AUTHENTICATION.md §5, AC-010 |
 | Secret leakage via repo/bundle/logs | Env-only secrets, gitignore, redacted logging — SRS NFR-012…017, AC-070 |

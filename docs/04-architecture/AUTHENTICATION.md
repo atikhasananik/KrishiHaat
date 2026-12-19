@@ -91,7 +91,7 @@ token ─▶ jose jwtVerify(token, JWKS) ─▶ signature ok? kid known?
 
 ## 6. Environment (names only — values secret, server host only)
 
-`MONGODB_URI` (shared with adapter) · `BETTER_AUTH_SECRET` · `BETTER_AUTH_URL` (= server baseURL; also JWT iss/aud) · `CLIENT_URL` (CORS + trustedOrigins + payment redirects) · `GOOGLE_CLIENT_ID/SECRET` *(exact env names per installed BetterAuth version — docs examples use provider config fields; pass via env in auth.ts)* · `JWT` keys: **none manual** (plugin-managed `jwks` collection) · `SSLCOMMERZ_STORE_ID/PASSWD`, `GEMINI_API_KEY` (AUTHENTICATION-adjacent, §API-SPEC) · Client side `.env.local`: `NEXT_PUBLIC_API_URL`, `NEXT_PUBLIC_BETTER_AUTH_URL`, `NEXT_PUBLIC_IMGBB_API_KEY` (public).
+`MONGODB_URI` (shared with adapter) · `BETTER_AUTH_SECRET` · `BETTER_AUTH_URL` (= server baseURL; also JWT iss/aud) · `CLIENT_URL` (CORS + trustedOrigins + Stripe result redirects) · `GOOGLE_CLIENT_ID/SECRET` *(exact env names per installed BetterAuth version — docs examples use provider config fields; pass via env in auth.ts)* · `JWT` keys: **none manual** (plugin-managed `jwks` collection) · `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET`, `GROQ_API_KEY` (server-only) · Client side `.env.local`: `NEXT_PUBLIC_API_URL`, `NEXT_PUBLIC_BETTER_AUTH_URL`, `NEXT_PUBLIC_IMGBB_API_KEY` (public).
 
 ## 7. Implementation Notes (current build)
 

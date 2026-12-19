@@ -2,7 +2,8 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { ArrowRight, RefreshCw, ShoppingBag } from "lucide-react";
+import { ArrowRight, Leaf, RefreshCw, ShoppingBag, Truck } from "lucide-react";
+import { motion, useReducedMotion } from "motion/react";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { EmptyState } from "@/components/dashboard/shared/empty-state";
@@ -14,17 +15,27 @@ import { RemoteImage } from "@/components/dashboard/shared/remote-image";
 import { StatusBadge } from "@/components/dashboard/shared/status-badge";
 import { useSession } from "@/lib/auth/auth-client";
 import { firstName, formatBdt, formatDate } from "@/lib/dashboard/format";
-import { getUserStats, listMyOrders, type Order, type UserStats } from "@/lib/api";
+import {
+  getUserStats,
+  listActiveCrops,
+  listMyOrders,
+  type Crop,
+  type Order,
+  type UserStats,
+} from "@/lib/api";
 
 export default function BuyerDashboardPage() {
   const { data: session } = useSession();
   const user = session?.user;
+  const reduceMotion = useReducedMotion() ?? false;
 
   const [stats, setStats] = useState<UserStats | null>(null);
-  const [recent, setRecent] = useState<Order[] | null>(null);
+  const [allOrders, setAllOrders] = useState<Order[] | null>(null);
+  const [crops, setCrops] = useState<Crop[] | null>(null);
   const [reloadKey, setReloadKey] = useState(0);
 
   useEffect(() => {
+    if (!user) return;
     let cancelled = false;
     (async () => {
       try {
@@ -34,28 +45,64 @@ export default function BuyerDashboardPage() {
         ]);
         if (!cancelled) {
           setStats(nextStats);
-          setRecent(orders.slice(0, 5));
+          setAllOrders(orders);
         }
       } catch {
-        if (!cancelled) setRecent([]);
+        if (!cancelled) setAllOrders([]);
+      }
+      try {
+        const activeCrops = await listActiveCrops();
+        if (!cancelled) setCrops(activeCrops);
+      } catch {
+        if (!cancelled) setCrops([]);
       }
     })();
     return () => {
       cancelled = true;
     };
-  }, [reloadKey]);
+  }, [reloadKey, user?.id, user]);
 
   if (!user) return null;
 
+  const recent = allOrders?.slice(0, 5) ?? null;
+  const today = new Date();
+  today.setHours(0, 0, 0, 0);
+  const upcoming = (allOrders ?? [])
+    .filter(
+      (order) =>
+        (order.status === "confirmed" || order.status === "dispatched") &&
+        new Date(order.harvestDate).getTime() >= today.getTime(),
+    )
+    .sort(
+      (a, b) =>
+        new Date(a.harvestDate).getTime() - new Date(b.harvestDate).getTime(),
+    )
+    .slice(0, 3);
+
   return (
-    <div className="mx-auto w-full max-w-6xl">
+    <motion.div
+      initial={reduceMotion ? false : { opacity: 0, y: 10 }}
+      animate={{ opacity: 1, y: 0 }}
+      transition={{ duration: 0.35, ease: "easeOut" }}
+      className="mx-auto w-full max-w-6xl"
+    >
       <DashboardPageHeader
         title={`Welcome back, ${firstName(user.name)}`}
-        description="Track your harvest pre-orders, payments and deliveries from one place."
+        description="Manage your orders and stay connected with fresh harvests from local farmers."
         actions={
-          <Button render={<Link href="/batches" />} variant="outline" className="h-9 text-[13px]">
-            Browse harvests
-          </Button>
+          <>
+            <Button
+              render={<Link href="/dashboard/user/orders" />}
+              variant="ghost"
+              className="h-9 text-[13px]"
+            >
+              My orders
+            </Button>
+            <Button render={<Link href="/batches" />} className="h-9 gap-1.5 text-[13px]">
+              Explore Harvests
+              <ArrowRight aria-hidden className="size-3.5" />
+            </Button>
+          </>
         }
       />
 
@@ -69,6 +116,7 @@ export default function BuyerDashboardPage() {
                 value: stats.totalOrders,
                 hint: "Pre-orders placed",
                 icon: ShoppingBag,
+                emphasis: true,
               },
               {
                 label: "Active orders",
@@ -76,14 +124,14 @@ export default function BuyerDashboardPage() {
                 hint: "Confirmed or dispatched",
               },
               {
-                label: "Total kg purchased",
-                value: stats.totalKgPurchased,
-                hint: "kg across all orders",
+                label: "Completed orders",
+                value: stats.completedOrders,
+                hint: "Delivered to you",
               },
               {
-                label: "Total spent",
-                value: formatBdt(stats.totalSpent),
-                hint: "Validated payments",
+                label: "Pending orders",
+                value: stats.pendingOrders,
+                hint: "Awaiting payment",
               },
             ]}
           />
@@ -91,6 +139,48 @@ export default function BuyerDashboardPage() {
           <Skeleton aria-busy="true" className="h-[122px] w-full rounded-2xl" />
         )}
       </div>
+
+      {upcoming.length > 0 ? (
+        <section aria-label="Upcoming deliveries" className="mt-5">
+          <div className="mb-3 flex items-center gap-2">
+            <Truck aria-hidden className="size-4 text-brand-700" />
+            <h2 className="font-display text-base font-semibold text-brand-900">
+              Coming to you next
+            </h2>
+          </div>
+          <ul className="grid gap-3 sm:grid-cols-3">
+            {upcoming.map((order) => (
+              <li
+                key={order._id}
+                className="rounded-2xl border border-line bg-white p-4"
+              >
+                <div className="flex items-start gap-3">
+                  <RemoteImage
+                    src={order.image}
+                    alt={order.batchTitle}
+                    className="size-11 shrink-0 rounded-lg"
+                  />
+                  <div className="min-w-0 flex-1">
+                    <p className="truncate text-sm font-semibold text-ink">
+                      {order.batchTitle}
+                    </p>
+                    <p className="truncate text-xs text-muted-foreground">
+                      {order.farmName} · {order.quantityKg} kg
+                    </p>
+                  </div>
+                  <StatusBadge status={order.status} />
+                </div>
+                <p className="mt-3 text-xs text-muted-foreground">
+                  Harvests{" "}
+                  <span className="font-semibold text-ink tabular-nums">
+                    {formatDate(order.harvestDate)}
+                  </span>
+                </p>
+              </li>
+            ))}
+          </ul>
+        </section>
+      ) : null}
 
       <div className="mt-5 rounded-2xl border border-line bg-white">
         <div className="flex items-center justify-between border-b border-line px-5 py-4 md:px-6">
@@ -134,22 +224,71 @@ export default function BuyerDashboardPage() {
           <ul className="divide-y divide-line">
             {recent.map((order) => (
               <li key={order._id} className="flex items-center gap-3 px-5 py-3 md:px-6">
-                <RemoteImage src={order.image} alt={order.batchTitle} className="size-10 shrink-0 rounded-lg" />
+                <RemoteImage src={order.image} alt={order.batchTitle} className="size-12 shrink-0 rounded-lg" />
                 <div className="min-w-0 flex-1">
                   <p className="truncate text-sm font-medium text-ink">{order.batchTitle}</p>
                   <p className="truncate text-xs text-muted-foreground">
-                    {order.quantityKg} kg · {formatDate(order.harvestDate)} · {formatBdt(order.totalAmount)}
+                    {order.cropName} · {order.farmName} · {order.quantityKg} kg · {formatBdt(order.totalAmount)}
+                  </p>
+                  <p className="truncate text-[11px] text-muted-foreground tabular-nums">
+                    Ordered {formatDate(order.createdAt)} · Harvests {formatDate(order.harvestDate)}
                   </p>
                 </div>
-                <StatusBadge status={order.status} />
-                <span className="hidden sm:inline-flex">
-                  <StatusBadge status={order.paymentStatus === "paid" ? "paid" : order.paymentStatus} />
-                </span>
+                <div className="flex shrink-0 flex-col items-end gap-1.5">
+                  <div className="flex gap-1.5">
+                    <StatusBadge status={order.status} />
+                    <span className="hidden sm:inline-flex">
+                      <StatusBadge status={order.paymentStatus === "paid" ? "paid" : order.paymentStatus} />
+                    </span>
+                  </div>
+                  <Link
+                    href={`/batches/${order.batchId}`}
+                    className="inline-flex items-center gap-1 text-[11px] font-medium text-brand-700 hover:underline hover:underline-offset-4"
+                  >
+                    View details
+                    <ArrowRight aria-hidden className="size-3" />
+                  </Link>
+                </div>
               </li>
             ))}
           </ul>
         )}
       </div>
+
+      {crops && crops.length > 0 ? (
+        <section aria-label="In season now" className="mt-6">
+          <div className="mb-3 flex items-center gap-2">
+            <Leaf aria-hidden className="size-4 text-brand-700" />
+            <h2 className="font-display text-base font-semibold text-brand-900">
+              In season now
+            </h2>
+          </div>
+          <ul className="grid grid-cols-2 gap-3 lg:grid-cols-3">
+            {crops.slice(0, 6).map((crop) => (
+              <li key={crop._id}>
+                <Link
+                  href={`/batches?category=${encodeURIComponent(crop.category)}`}
+                  className="group block overflow-hidden rounded-2xl border border-line bg-white transition-colors hover:border-brand-700/40 focus-visible:ring-2 focus-visible:ring-brand-700 focus-visible:outline-none"
+                >
+                  <RemoteImage
+                    src={crop.image}
+                    alt={crop.name}
+                    className="h-24 w-full object-cover transition-transform duration-300 group-hover:scale-[1.03] motion-reduce:transition-none"
+                  />
+                  <span className="block px-3.5 py-3">
+                    <span className="block truncate text-sm font-semibold text-ink">
+                      {crop.name}
+                    </span>
+                    <span className="mt-0.5 block truncate text-[11px] text-muted-foreground">
+                      {crop.category} · {crop.season}
+                    </span>
+                  </span>
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </section>
+      ) : null}
 
       <div className="mt-5 grid gap-5 md:grid-cols-2 lg:grid-cols-[1.6fr_1fr]">
         <AccountIdentityCard
@@ -180,6 +319,6 @@ export default function BuyerDashboardPage() {
           Retry loading your numbers
         </Button>
       ) : null}
-    </div>
+    </motion.div>
   );
 }

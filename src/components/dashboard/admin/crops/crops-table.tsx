@@ -84,7 +84,7 @@ export function CropsTable({
 }) {
   return (
     <>
-      <div className="hidden md:block">
+      <div className="hidden lg:block">
         <Table>
           <TableCaption className="sr-only">
             KrishiHaat crop catalogue
@@ -153,25 +153,25 @@ export function CropsTable({
         </Table>
       </div>
 
-      <ul className="grid gap-3 p-4 md:hidden">
+      <ul className="grid gap-3 p-4 xl:hidden">
         {crops.map((crop) => (
           <li
             key={crop._id}
-            className="flex items-start gap-3 rounded-xl border border-line p-3"
+            className="flex flex-wrap items-start gap-3 rounded-xl border border-line p-3"
           >
             <RemoteImage
               src={crop.image}
               alt={crop.name}
               className="size-11 shrink-0 rounded-lg"
             />
-            <div className="min-w-0 flex-1">
+            <div className="min-w-0 flex-1 basis-40">
               <p className="truncate text-sm font-semibold text-ink">
                 {crop.name}
               </p>
               <p className="truncate text-xs text-muted-foreground">
                 {crop.category} · {crop.season}
               </p>
-              <div className="mt-2 flex items-center gap-2">
+              <div className="mt-2 flex flex-wrap items-center gap-2">
                 <StatusBadge
                   status={crop.isActive ? "active" : "inactive"}
                 />

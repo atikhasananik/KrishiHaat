@@ -14,10 +14,10 @@
 
 KrishiHaat is a **two-application system** (no microservices):
 
-- **Client** — Next.js 16 App Router + TypeScript + Tailwind v4 + Motion, organised feature-first. Renders public pages and three role dashboards; talks to the server over HTTPS/REST; never holds server secrets (Gemini/SSLCommerz/JWT signing keys).
+- **Client** — Next.js 16 App Router + TypeScript + Tailwind v4 + Motion, organised feature-first. Renders public pages and three role dashboards; talks to the server over HTTPS/REST; never holds server secrets (Gemini/Stripe/JWT signing keys).
 - **Server** — separate Express 5 + TypeScript application, feature-modular (crop, batch, order, payment, user, ai, auth). Owns *all* business rules, authorisation, payment orchestration and AI calls. BetterAuth (MongoDB adapter + JWT plugin) is hosted **inside this server**.
 - **Data** — one MongoDB database (Atlas), 5 application collections (`users, crops, batches, orders, payments`) + BetterAuth-owned auth collections (`session, account, verification, jwks` — not counted in the 5).
-- **External** — SSLCommerz sandbox (hosted checkout + Validation API + IPN), Google Gemini (server-side only), Google OAuth (via BetterAuth), ImgBB-class image host.
+- **External** — Stripe Checkout (sole payment provider; signature-verified webhooks, ADR-010), Google Gemini (server-side only), Google OAuth (via BetterAuth), ImgBB-class image host.
 
 ```mermaid
 flowchart LR
@@ -31,10 +31,10 @@ flowchart LR
         BA[BetterAuth<br/>sessions + JWT plugin]
         MW[verifyToken → verifyUser/Operator/Admin]
         MOD[Modules<br/>crop · batch · order · payment · user · ai]
-        CB[Payment callbacks<br/>success/fail/cancel/ipn]
+        WH[Stripe webhook<br/>signature verified]
     end
     DB[(MongoDB Atlas<br/>5 app collections)]
-    SC[SSLCommerz sandbox]
+    STRIPE[Stripe Checkout]
     GM[Google Gemini]
     GO[Google OAuth]
     IMG[ImgBB]
@@ -45,9 +45,9 @@ flowchart LR
     MW --> MOD
     BA --> DB
     MOD --> DB
-    CB --> MOD
-    MOD -->|init + validate| SC
-    SC -->|browser redirect +<br/>server callbacks| CB
+    WH --> MOD
+    MOD -->|create hosted session| STRIPE
+    STRIPE -->|browser redirect +<br/>signed webhook| WH
     MOD -->|server-only calls| GM
     BA --> GO
     DASH -.->|image URLs only| IMG
@@ -70,11 +70,11 @@ flowchart LR
 | Module | Responsibility (owns) |
 |---|---|
 | `auth` | BetterAuth instance (Mongo adapter, Google, JWT plugin), `additionalFields`, role-sanitising hooks; mounts `/api/v1/auth/*` handler. See `AUTHENTICATION.md`. |
-| `middlewares` | `verifyToken` (JWKS), `verifyUser/Operator/Admin` (+`isVerified`), error handler, CORS, JSON/urlencoded parsers. Security enforcement point (F-40). |
+| `middlewares` | `verifyToken` (JWKS), `verifyUser/Operator/Admin` (+`isVerified`), error handler, CORS, JSON and raw-webhook parsers. Security enforcement point (F-40). |
 | `crop` | Crop CRUD + activate/deactivate + delete-guard (BR-029). |
 | `batch` | Batch CRUD, status state machine + order cascades, buyer list, public search/filter/sort/paginate, operator stats aggregation. |
 | `order` | Pre-order creation: quantity/total validation, snapshots, `tranId`, pending order; initiates payment via payment module. |
-| `payment` | SSLCommerz init/session, Validation-API confirmation, browser callbacks + IPN, payment records, atomic stock decrement orchestration. |
+| `payment` | Stripe Checkout Session creation, signature-verified webhooks, payment records, atomic stock decrement orchestration. |
 | `user` | Profile updates, admin user management + verify/unverify, admin stats/chart aggregations. (No separate `dashboard` module — stats live with the owning domain; the scaffold's empty `modules/dashboard/` is **not used**, see FOLDER-STRUCTURE.) |
 | `ai` | Gemini client (server-only), system instruction, DB grounding queries, provider-error mapping. |
 | `models` (per module) | Mongoose schemas/models for its collection (see conflict box). `users` has **no owning Mongoose model** — BetterAuth owns it; user module accesses it via a read/update schema bound to the same collection or the shared Mongoose connection's collection handle (single-writer rules in AUTHORIZATION §4). |
@@ -85,7 +85,7 @@ flowchart LR
 
 - **Protocol:** HTTPS REST/JSON. Base prefix **`/api/v1`** (owner decision 2026-12-17, API-SPEC §1 — matches the existing scaffold mount in `app.ts`; one prefix everywhere, BetterAuth included at `/api/v1/auth`).
 - **Auth transports (two, by design):** (1) BetterAuth **cookie session** — UI state/guards only; (2) **Bearer JWT** (15-min, JWKS) — every protected API call (Challenge 2). See `AUTHENTICATION.md`.
-- **Payments:** server init → return `GatewayPageURL` JSON → browser redirect to SSLCommerz → server-to-server/browser POST callbacks → **302 redirect** back to client result pages. The client never calls SSLCommerz.
+- **Payments:** server creates Stripe Checkout Session → returns hosted URL → browser redirects to Stripe; signed raw-body webhook verifies and settles payment. Browser result redirects are informational only.
 - **Images:** browser uploads directly to the image host with a public upload key (`NEXT_PUBLIC_…` in `.env.local`); only the resulting URL is sent to the API. No binary traffic through Express.
 - **Errors:** single envelope `{ success, message, data? }` / `{ success:false, message, errors? }` with HTTP status (API-SPEC §2). Client maps 401→login (with return-to), 403→Forbidden/own-dashboard toast.
 
@@ -139,33 +139,34 @@ sequenceDiagram
 
 Role/ownership rules, operator-verification lifecycle, admin privileges: `AUTHORIZATION.md`. Principle (F-40): deny by default, validated on **every** request server-side; client guards are UX only.
 
-## 6. Payment Flow (SSLCommerz sandbox)
+## 6. Payment Flow (Stripe Checkout)
 
 ```mermaid
 sequenceDiagram
     participant B as Buyer browser
     participant API as Express (order+payment)
-    participant SC as SSLCommerz
+    participant ST as Stripe Checkout
     participant DB as MongoDB
     B->>API: POST /api/v1/orders {batchId, qtyKg, phone, district, address} + JWT
     API->>API: validate (open, dates, qty) → compute total → save order pending/unpaid + tranId
-    API->>SC: init session (amount BDT, callbacks on deployed server, ipn_url)
-    SC-->>API: { GatewayPageURL, sessionkey }
+    API->>ST: create hosted session (server amount in integer paisa, BDT)
+    ST-->>API: { Checkout URL, session id }
     API-->>B: { gatewayUrl }
-    B->>SC: redirect to GatewayPageURL, pays (sandbox)
-    SC-->>B: redirect browser → POST /api/v1/payment/success (val_id, tran_id…)
-    SC->>API: POST /api/v1/payment/ipn (server-to-server, may arrive first)
-    API->>SC: Validation API (val_id) → VALID/VALIDATED?
-    alt VALID and amount/tran match
-        API->>DB: insert VALID payment (unique tranId) → atomic stock decrement → order confirmed/paid
+    B->>ST: redirect to hosted Checkout, pays
+    ST-->>B: redirect to client result page
+    ST->>API: signed Checkout webhook (raw body)
+    API->>API: verify signature, paid status, order, amount and currency
+    alt signed session is paid and matches the order
+        API->>DB: store VALID payment → atomic stock decrement → order confirmed/paid
         Note over API,DB: decrement null ⇒ order cancelled/refund_pending (oversell loser)
-    else invalid/fail/cancel
+    else signed async failure or expiry
         API->>DB: FAILED/CANCELLED payment row; order failed; stock untouched
+    else mismatched event
+        API->>DB: flag for review; do not confirm or decrement stock
     end
-    API-->>B: 302 → client /payment/success|fail|cancel?tranId=…
 ```
 
-Idempotency: browser callback and IPN may both arrive — shared handler, effects keyed by unique `tranId`, stock via atomic guard, VALIDATED treated as valid evidence (F-33/34). Details: API-SPEC §9.
+Idempotency: webhook event IDs are persisted, payment/order/stock changes run in a MongoDB transaction, and the stock decrement is conditional. Browser redirects never confirm payment. Details: API-SPEC §8 and PAYMENT-FLOW.md.
 
 ## 7. AI Flow (Gemini, server-only)
 
@@ -204,14 +205,14 @@ flowchart TD
     ATLAS[(MongoDB Atlas<br/>replica set assumed — verify)]
     NEXT -->|NEXT_PUBLIC_API_URL<br/>cookie + Bearer| EXPRESS
     EXPRESS --> ATLAS
-    EXPRESS -->|init/validate| SC[SSLCommerz sandbox]
-    SC -->|callbacks + IPN| EXPRESS
+    EXPRESS -->|create Checkout Session| STRIPE[Stripe Checkout]
+    STRIPE -->|signed webhook| EXPRESS
     EXPRESS -->|GEMINI_API_KEY server env| GM[Gemini]
     GOOGLE[Google OAuth] -->|callback| EXPRESS
     NEXT -->|BETTER_AUTH_URL / trustedOrigins<br/>= API & client origins| EXPRESS
 ```
 
-- **Environments:** each host dashboard carries env *names* mirrored from local `.env` files (NFR-021); production `BETTER_AUTH_SECRET`, `MONGODB_URI`, SSLCommerz store creds, `GEMINI_API_KEY` exist **only** on the server host.
+- **Environments:** each host dashboard carries env *names* mirrored from local `.env` files (NFR-021); production `BETTER_AUTH_SECRET`, `MONGODB_URI`, Stripe credentials, `GEMINI_API_KEY` exist **only** on the server host.
 - **Cross-origin auth:** client and API are different origins — CORS allowlist = client origin (credentials-aware), BetterAuth `trustedOrigins` includes it, cookie `Secure` in prod (F-19/F-24). Exact cookie attributes finalised in AUTHENTICATION §5.
 - **Build risk carried from scaffold:** server `start` must run emitted JS or `tsx` — `noEmit` conflict resolved via separate build config (F-10, AC-072).
 - **No microservices, no queue:** single Express process, Mongo transactions optional (F-29). Scaling beyond demo scope is out of scope.
@@ -224,7 +225,7 @@ flowchart TD
 | AuthN | BetterAuth hashing/sessions; JWT plugin JWKS verification; generic login errors (F-39) |
 | AuthZ | verifyToken→role/isVerified middlewares; ownership scoping; deny-by-default (F-40) |
 | Input | Server validators per endpoint (API-SPEC); quantity/enum/date rules (SRS §12) |
-| Money | Server-computed totals; Validation-API confirmation; atomic stock (F-26/33) |
+| Money | Server-computed totals; signed Stripe webhook confirmation; atomic stock (ADR-010) |
 | Secrets | Env-only; Gemini key server-only (F-37); `.env*` git-ignored |
 
 *Next documents: `FOLDER-STRUCTURE.md` (trees + directory duties) → `API-SPEC.md` (endpoint contracts) → `AUTHENTICATION.md` / `AUTHORIZATION.md` (identity design).*

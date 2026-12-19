@@ -46,11 +46,11 @@
 | RT-29 Admin all-batches read-only + status filter **[M]** | SRS FR-040 | client AdminBatches | AC-058 | TC-058 |
 | RT-30 Admin transactions + status filter + VALID total headline **[M]** | SRS FR-040; BRD BR-050 | client AdminTransactions | AC-058 | TC-058 |
 | RT-31 Profile update (all roles; farmName for operators), email/role read-only, navbar sync **[M]** | SRS FR-042, NFR-017 | client Profile | AC-015, AC-016 | TC-015, TC-016 |
-| RT-32 SSLCommerz init: protected endpoint, server amount BDT, prod callback URLs, gateway redirect **[M]** | SRS FR-074, FR-075, FR-072 | server modules/order+payment | AC-047 | TC-047 |
-| RT-33 Success: Validation-API check (val_id/amount/tranId), VALID record, confirm, stock decrement, redirect **[M]** | SRS FR-076, FR-077 | server modules/payment | AC-048, AC-049 | TC-048, TC-049 |
-| RT-34 Fail/cancel: order failed, FAILED/CANCELLED record, redirects; stock unchanged until VALID (FR-032) **[M]** | SRS FR-078, FR-032 | server modules/payment | AC-044, AC-050, AC-051 | TC-044, TC-050, TC-051 |
-| RT-35 Result pages: success details/My Orders; fail+cancel "nothing charged" **[M]** | SRS FR-079, FR-098 | client Payment pages | AC-048, AC-050, AC-051 | TC-048, TC-050, TC-051 |
-| RT-36 Never trust client amount (init + callbacks) **[M]** | SRS FR-080, FR-024→FR-031 | server order/payment | AC-052, AC-043 | TC-052, TC-043 |
+| RT-32 Stripe Checkout: protected session creation, server-computed amount, hosted redirect, signed webhook settlement **[M]** | SRS FR-074, FR-075, FR-072 | server modules/order+payment | AC-047 | TC-047 |
+| RT-33 Success: signed webhook session/order/amount/currency match, VALID record, confirm, stock decrement, informational redirect **[M]** | SRS FR-076, FR-077 | server modules/payment | AC-048, AC-049 | TC-048, TC-049 |
+| RT-34 Async failure/session expiry: FAILED/CANCELLED record, order failed; stock unchanged until verified success (FR-032) **[M]** | SRS FR-078, FR-032 | server modules/payment | AC-044, AC-050, AC-051 | TC-044, TC-050, TC-051 |
+| RT-35 Result pages: server status/details/My Orders; Checkout cancellation stays pending until confirmation or expiry **[M]** | SRS FR-079, FR-098 | client Payment pages | AC-048, AC-050, AC-051 | TC-048, TC-050, TC-051 |
+| RT-36 Never trust client amount (session creation + signed webhooks) **[M]** | SRS FR-080, FR-024→FR-031 | server order/payment | AC-052, AC-043 | TC-052, TC-043 |
 | RT-37 AI server-only (`modules/ai`, own API, key in server env) **[M]** | SRS FR-081, NFR-012, NFR-013 | server modules/ai | AC-063 | TC-063 |
 | RT-38 AI system instruction, stays on KrishiHaat topic **[M]** | SRS FR-082 | server modules/ai | AC-061 | TC-061 |
 | RT-39 AI grounded in real DB data (open batches/crops) **[M]** | SRS FR-083 | server modules/ai + batch/crop services | AC-060, AC-061 | TC-060, TC-061 |
@@ -63,7 +63,7 @@
 | RT-46 Modular server pattern (route/controller/service/(collection-layer) per feature) **[M]** | SRS NFR-001; FR-065 (adaptation) | server modules/* | AC-064, AC-072 | TC-064, TC-072 |
 | RT-47 Env hygiene: `.env.local` client, `.env` server; Gemini key server-only **[M]** | SRS NFR-012, NFR-013 | config both tiers | AC-063, AC-070 | TC-063, TC-070 |
 | RT-48 ≥20 client + ≥12 server meaningful commits; READMEs (name/purpose/URL/credentials/features/packages) **[M]** | SRS NFR-023 | repos | AC-073 | TC-073 |
-| RT-49 Deployment: prod domains in CORS + trustedOrigins + SSLCommerz URLs; no CORS/404/504; clean build **[M]** | SRS NFR-014, NFR-018…NFR-022 | hosting/config | AC-070, AC-071, AC-072 | TC-070…TC-072 |
+| RT-49 Deployment: prod domains in CORS + trustedOrigins + Stripe webhook URL; no CORS/404/504; clean build **[M]** | SRS NFR-014, NFR-018…NFR-022 | hosting/config | AC-070, AC-071, AC-072 | TC-070…TC-072 |
 | RT-50 Reload safety: no route errors on reload; logged-in never bounced to Login **[M]** | SRS FR-057, NFR-019 | client guards | AC-010, AC-071 | TC-010, TC-071 |
 | RT-51 Exactly 5 collections with §8.1 fields/defaults/enums **[M]** | SRS FR-060 | server modules/* (data) | AC-074 | TC-074 |
 | RT-52 Collection relationships/integrity **[M]** | SRS FR-061 | server services | AC-074 | TC-074 |
@@ -74,6 +74,7 @@
 | RT-57 **Challenge 2:** JWT bearer + verifyToken/Role middlewares (401/403, isVerified, token scoping) **[C]** | SRS FR-051, FR-053…FR-056, FR-068, NFR-015 | client api layer, server middlewares | AC-011, AC-012, AC-064 | TC-011, TC-012, TC-064 |
 | RT-58 **Challenge 3:** server pagination 9/page + totals + reset-to-1 **[C]** | SRS FR-012, FR-013, FR-069, NFR-007 | batch service, client Batches | AC-038, AC-039 | TC-038, TC-039 |
 | RT-59 **Challenge 4:** atomic decrement, oversell loser refund-pending, never negative **[C]** | SRS FR-034, FR-035 | server payment/batch services | AC-045 | TC-045 |
+| RT-60 Optional Stripe Checkout backend provider **[ADR-009]** | Owner-approved change; ADR-009 | server payments/orders modules, `.env.example`, server README | AC-075 | TC-083 |
 
 ## 2. Optional Requirements (no marks — excluded from mandatory coverage)
 
@@ -87,7 +88,7 @@
 
 ## 3. Coverage Audit
 
-- **Mandatory matrix rows:** RT-01…RT-59 = **59 rows**, all **[M]** except RT-53 (M/D indexes), RT-55 (**[D]** deviation), RT-42 (**[D]** feature choice within a mandatory requirement) and RT-56…59 **[C]** (Challenge 1–4, required for the 10 marks).
+- **Assignment matrix:** RT-01…RT-59 = **59 rows**, all **[M]** except RT-53 (M/D indexes), RT-55 (**[D]** deviation), RT-42 (**[D]** feature choice within a mandatory requirement) and RT-56…59 **[C]** (Challenge 1–4, required for the 10 marks). RT-60 is a separately approved owner enhancement, not an assignment requirement.
 - **Assignment checklist accounting (ASSIGNMENT-ANALYSIS §24):** its 42 grouped bullets = 41 mandatory bullets + 1 optional bullet. All 41 mandatory bullets map into RT-01…59 (matrix follows §24 order: layout/pages/auth → pre-order/payment/dashboards → AI/UX/data/submission → challenges). **Missing mandatory requirements: none identified.**
 - **SRS completeness check:** every SRS FR-001…101 and NFR-001…023 appears in at least one row's Requirement ID (spot-verified areas: validation FR-087…094 → RT-11/12/16/17/24/31/36; error handling FR-095…101 → RT-09/35/40/43; API FR-067…073 → RT-32/49/57/58 + AC-064/065; performance NFR-007…011 → RT-05/23/24/58 and NFR-010 is **[R]**-only, see C-05).
 - **Weakest links (honest):** RT-01/02/03 (navbar/footer/layouts) have no dedicated SRS FR — they trace via PRD FR-X-01…03 → NFR-002/003 + AC-068/069 visual/functional inspection. RT-46 modularity is verified by inspection (AC-064/072), not behaviour. Both are flagged for the test plan to carry explicit checklist cases.

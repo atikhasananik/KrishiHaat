@@ -1,51 +1,72 @@
-"use client";
-
-import { useEffect, useState } from "react";
+import { Suspense } from "react";
 import Link from "next/link";
 import { ArrowRight } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
-import { API_BASE_URL, type Crop } from "@/lib/api";
+import { getActiveCropsServer } from "@/lib/api/server";
 import { CropCard } from "./CropCard";
 import type { SeasonalCrop } from "./crop-types";
 
 /**
  * "Crops in Season" (DESIGN-DIRECTION §8), fed by the public crops API —
- * the same collection the admin crops section manages. The endpoint is
- * public, so this uses a plain fetch (no JWT) for logged-out visitors.
+ * the same collection the admin crops section manages. Server Component:
+ * data is fetched on the server (no JWT needed for the public endpoint);
+ * CropCard stays a client island for its motion.
  */
+
+function CropsSkeleton() {
+  return (
+    <div
+      aria-busy="true"
+      aria-label="Loading seasonal crops"
+      className="mt-10 grid gap-6 sm:grid-cols-2 lg:mt-12 lg:grid-cols-3"
+    >
+      {[0, 1, 2].map((item) => (
+        <div key={item} className="overflow-hidden rounded-2xl bg-white ring-1 ring-line">
+          <Skeleton className="aspect-[4/3] w-full rounded-none" />
+          <div className="space-y-2 p-5">
+            <Skeleton className="h-3 w-20" />
+            <Skeleton className="h-5 w-32" />
+            <Skeleton className="h-4 w-28" />
+          </div>
+        </div>
+      ))}
+    </div>
+  );
+}
+
+async function CropsGrid() {
+  const crops: SeasonalCrop[] = (await getActiveCropsServer().catch(() => [])).map(
+    (crop) => ({
+      id: crop._id,
+      name: crop.name,
+      category: crop.category,
+      image: crop.image,
+      alt: `${crop.name} — ${crop.season}`,
+      harvestPeriod: crop.season,
+      href: `/batches?category=${encodeURIComponent(crop.category)}`,
+    }),
+  );
+
+  if (crops.length === 0) {
+    return (
+      <p className="mt-10 text-sm text-muted-foreground lg:mt-12">
+        Seasonal crops will appear here as soon as they are added to the
+        catalogue.
+      </p>
+    );
+  }
+
+  return (
+    <ul className="mt-10 grid gap-6 sm:grid-cols-2 lg:mt-12 lg:grid-cols-3">
+      {crops.map((crop, i) => (
+        <CropCard key={crop.id} crop={crop} index={i} />
+      ))}
+    </ul>
+  );
+}
+
 export function CropsInSeasonSection() {
-  const [crops, setCrops] = useState<SeasonalCrop[] | null>(null);
-
-  useEffect(() => {
-    let cancelled = false;
-    (async () => {
-      try {
-        const response = await fetch(`${API_BASE_URL}/crops`);
-        const payload = (await response.json().catch(() => null)) as {
-          data?: Crop[];
-        } | null;
-        if (cancelled) return;
-        setCrops(
-          (payload?.data ?? []).map((crop) => ({
-            id: crop._id,
-            name: crop.name,
-            category: crop.category,
-            image: crop.image,
-            alt: `${crop.name} — ${crop.season}`,
-            harvestPeriod: crop.season,
-            href: `/batches?category=${encodeURIComponent(crop.category)}`,
-          })),
-        );
-      } catch {
-        if (!cancelled) setCrops([]);
-      }
-    })();
-    return () => {
-      cancelled = true;
-    };
-  }, []);
-
   return (
     <section aria-labelledby="crops-in-season-heading" className="bg-cream">
       <div className="mx-auto w-full max-w-7xl px-4 py-16 md:px-6 lg:py-24 xl:px-8">
@@ -62,7 +83,7 @@ export function CropsInSeasonSection() {
             </div>
             <h2
               id="crops-in-season-heading"
-              className="font-display mt-4 text-[24px] leading-[32px] font-semibold tracking-[-0.01em] text-brand-900 lg:text-[32px] lg:leading-[40px]"
+              className="font-display mt-4 scroll-mt-48 text-[24px] leading-[32px] font-semibold tracking-[-0.01em] text-brand-900 lg:text-[32px] lg:leading-[40px]"
             >
               Crops in Season
             </h2>
@@ -83,35 +104,9 @@ export function CropsInSeasonSection() {
           </Button>
         </div>
 
-        {crops === null ? (
-          <div
-            aria-busy="true"
-            aria-label="Loading seasonal crops"
-            className="mt-10 grid gap-6 sm:grid-cols-2 lg:mt-12 lg:grid-cols-3"
-          >
-            {[0, 1, 2].map((item) => (
-              <div key={item} className="overflow-hidden rounded-2xl bg-white ring-1 ring-line">
-                <Skeleton className="aspect-[4/3] w-full rounded-none" />
-                <div className="space-y-2 p-5">
-                  <Skeleton className="h-3 w-20" />
-                  <Skeleton className="h-5 w-32" />
-                  <Skeleton className="h-4 w-28" />
-                </div>
-              </div>
-            ))}
-          </div>
-        ) : crops.length === 0 ? (
-          <p className="mt-10 text-sm text-muted-foreground lg:mt-12">
-            Seasonal crops will appear here as soon as they are added to the
-            catalogue.
-          </p>
-        ) : (
-          <ul className="mt-10 grid gap-6 sm:grid-cols-2 lg:mt-12 lg:grid-cols-3">
-            {crops.map((crop, i) => (
-              <CropCard key={crop.id} crop={crop} index={i} />
-            ))}
-          </ul>
-        )}
+        <Suspense fallback={<CropsSkeleton />}>
+          <CropsGrid />
+        </Suspense>
       </div>
     </section>
   );

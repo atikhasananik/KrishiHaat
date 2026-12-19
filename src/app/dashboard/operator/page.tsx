@@ -30,6 +30,7 @@ export default function OperatorDashboardPage() {
   const [reloadKey, setReloadKey] = useState(0);
 
   useEffect(() => {
+    if (!user) return;
     let cancelled = false;
     (async () => {
       try {
@@ -47,7 +48,7 @@ export default function OperatorDashboardPage() {
     return () => {
       cancelled = true;
     };
-  }, [reloadKey]);
+  }, [reloadKey, user?.id, user]);
 
   if (!user) return null;
 

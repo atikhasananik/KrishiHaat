@@ -7,24 +7,17 @@ import { Button } from "@/components/ui/button";
 import { DistrictSelect } from "@/components/forms/DistrictSelect";
 import { RegisterInput } from "@/components/forms/RegisterInput";
 import { authClient, useSession } from "@/lib/auth/auth-client";
+import { ImageUploadField } from "@/components/dashboard/shared/image-upload-field";
+import { uploadProfileImage } from "@/lib/api";
 import { normalizeDashboardRole } from "@/lib/dashboard/navigation";
 import { DISTRICTS } from "@/lib/districts";
+import { validateProfile, type ProfileErrors, type ProfileValues } from "./profile-form.validation";
 
-interface ProfileValues {
-  name: string;
-  phone: string;
-  district: string;
-  address: string;
-  farmName: string;
-}
-
-type ProfileErrors = Partial<Record<keyof ProfileValues, string>>;
-
-const BD_PHONE = /^(?:\+?880|0)1[3-9]\d{8}$/;
 
 /**
  * Editable account fields. Email and role stay read-only (owned by the
- * auth server); profile images wait for an upload-storage decision.
+ * auth server). The profile picture is an image URL (same convention as
+ * crop/batch images) until upload storage exists.
  */
 export function ProfileForm() {
   const { data: session, refetch } = useSession();
@@ -33,6 +26,7 @@ export function ProfileForm() {
 
   const [values, setValues] = React.useState<ProfileValues>(() => ({
     name: user?.name ?? "",
+    image: user?.image ?? "",
     phone: user?.phone ?? "",
     district: user?.district ?? "",
     address: user?.address ?? "",
@@ -40,42 +34,26 @@ export function ProfileForm() {
   }));
   const [errors, setErrors] = React.useState<ProfileErrors>({});
   const [saving, setSaving] = React.useState(false);
+  const [imageUploading, setImageUploading] = React.useState(false);
 
   const set = (field: keyof ProfileValues, value: string) => {
     setValues((current) => ({ ...current, [field]: value }));
     setErrors((current) => ({ ...current, [field]: undefined }));
   };
 
-  const validate = (): ProfileErrors => {
-    const next: ProfileErrors = {};
-    if (!values.name.trim()) next.name = "Name is required.";
-    else if (values.name.trim().length < 2)
-      next.name = "Enter at least 2 characters.";
-
-    const phone = values.phone.trim();
-    if (phone && !BD_PHONE.test(phone.replace(/[\s-]/g, "")))
-      next.phone = "Use a Bangladeshi mobile number, e.g. 01712345678.";
-
-    if (values.district && !(DISTRICTS as readonly string[]).includes(values.district))
-      next.district = "Choose a district from the list.";
-
-    if (role === "operator" && !values.farmName.trim())
-      next.farmName = "Farm/Group name is required.";
-
-    return next;
-  };
 
   const handleSubmit = async (event: React.FormEvent) => {
     event.preventDefault();
-    if (saving) return;
+    if (saving || imageUploading) return;
 
-    const nextErrors = validate();
+    const nextErrors = validateProfile(values, role);
     setErrors(nextErrors);
     if (Object.values(nextErrors).some(Boolean)) return;
 
     setSaving(true);
     const { error } = await authClient.updateUser({
       name: values.name.trim(),
+      image: values.image.trim() || null,
       phone: values.phone.trim(),
       district: values.district,
       address: values.address.trim(),
@@ -96,6 +74,7 @@ export function ProfileForm() {
     if (!user) return;
     setValues({
       name: user.name ?? "",
+      image: user.image ?? "",
       phone: user.phone ?? "",
       district: user.district ?? "",
       address: user.address ?? "",
@@ -116,6 +95,16 @@ export function ProfileForm() {
             value={values.name}
             error={errors.name}
             onChange={(event) => set("name", event.target.value)}
+          />
+        </div>
+        <div className="sm:col-span-2">
+          <ImageUploadField
+            label="Profile picture"
+            upload={uploadProfileImage}
+            uploadedUrl={values.image}
+            onUploadedUrlChange={(url) => set("image", url)}
+            onUploadingChange={setImageUploading}
+            error={errors.image}
           />
         </div>
         <RegisterInput
@@ -173,7 +162,7 @@ export function ProfileForm() {
         >
           Reset
         </Button>
-        <Button type="submit" disabled={saving} className="h-9 gap-1.5 px-4 text-[13px]">
+        <Button type="submit" disabled={saving || imageUploading} className="h-9 gap-1.5 px-4 text-[13px]">
           {saving ? (
             <>
               <Loader2 aria-hidden className="animate-spin motion-reduce:animate-none" />

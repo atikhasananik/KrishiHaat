@@ -17,7 +17,7 @@
 - [ ] Ownership predicate present in every scoped query (`buyerEmail`/`operatorEmail` from token, never body/params).
 - [ ] Role/`isVerified`/identity fields cannot be set by client payloads (profile, signup, batch create).
 - [ ] No secrets in code, client bundle, logs, or test fixtures; env names only in `.env.example`.
-- [ ] Payment: confirmation only via Validation-API + amount/tranId match; browser/IPN bodies treated as untrusted hints.
+- [ ] Payment: confirmation only via signed Stripe webhook with session/order/amount/currency match; browser redirects treated as untrusted hints.
 - [ ] Redirect targets allowlisted (return-to, payment results); no open-redirect via query params.
 - [ ] XSS: user content escaped/rendered safely; no `dangerouslySetInnerHTML` with user data without justification.
 

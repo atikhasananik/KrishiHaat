@@ -1,7 +1,7 @@
 "use client";
 
-import { useEffect, useState } from "react";
-import { useSearchParams } from "next/navigation";
+import { useCallback, useEffect, useState } from "react";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { PackageSearch, RefreshCw, Search, TriangleAlert } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -32,41 +32,98 @@ const SORTS: { label: string; value: NonNullable<BrowseParams["sort"]> | "latest
   { label: "Harvest soonest", value: "harvest-asc" },
 ];
 
+const DEFAULT_LIMIT = 9;
+
+/**
+ * The URL is the single source of truth for every filter: the fetch is
+ * keyed on the query string, and controls write back to it (search with
+ * a debounce + replace so typing doesn't flood history; discrete filters
+ * with push so back/forward restores each state). Defaults are omitted
+ * from the URL to keep it readable and shareable.
+ */
 export function BatchesBrowser() {
   const searchParams = useSearchParams();
+  const router = useRouter();
+  const pathname = usePathname();
 
-  const [search, setSearch] = useState(searchParams.get("search") ?? "");
-  const [debouncedSearch, setDebouncedSearch] = useState(search);
-  const [category, setCategory] = useState<string | undefined>(
-    searchParams.get("category") ?? undefined,
+  const search = searchParams.get("search") ?? "";
+  const category = searchParams.get("category") ?? undefined;
+  const district = searchParams.get("district") ?? "";
+  const sort = searchParams.get("sort") ?? "latest";
+  const page = Math.max(1, Number(searchParams.get("page")) || 1);
+  const limit = Math.min(
+    60,
+    Math.max(1, Number(searchParams.get("limit")) || DEFAULT_LIMIT),
   );
-  const [district, setDistrict] = useState("");
-  const [sort, setSort] = useState<string>("latest");
-  const [page, setPage] = useState(1);
+
+  // Local echo for the search input; the URL value wins on navigation.
+  // Synced during render (React's "adjust state on prop change" pattern)
+  // so back/forward updates the input without an effect.
+  const [searchInput, setSearchInput] = useState(search);
+  const [lastSearch, setLastSearch] = useState(search);
+  if (search !== lastSearch) {
+    setLastSearch(search);
+    setSearchInput(search);
+  }
 
   const [data, setData] = useState<BatchPage | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [reloadKey, setReloadKey] = useState(0);
 
-  useEffect(() => {
-    const timer = setTimeout(() => setDebouncedSearch(search.trim()), 350);
-    return () => clearTimeout(timer);
-  }, [search]);
+  // Loading is derived: a query state is "loading" until a fetch for
+  // exactly that state has finished (no setState inside the effect).
+  const fetchKey = `${searchParams.toString()}#${reloadKey}`;
+  const [loadedKey, setLoadedKey] = useState<string | null>(null);
+  const loading = loadedKey !== fetchKey;
 
+  const updateParams = useCallback(
+    (
+      changes: Record<string, string | null>,
+      mode: "push" | "replace" = "push",
+    ) => {
+      const next = new URLSearchParams(searchParams.toString());
+      for (const [key, value] of Object.entries(changes)) {
+        if (value === null || value === "") next.delete(key);
+        else next.set(key, value);
+      }
+      // Keep the URL minimal: defaults never appear.
+      if (next.get("page") === "1") next.delete("page");
+      if (next.get("sort") === "latest") next.delete("sort");
+      if (next.get("limit") === String(DEFAULT_LIMIT)) next.delete("limit");
+
+      const query = next.toString();
+      const url = query ? `${pathname}?${query}` : pathname;
+      const current = searchParams.toString();
+      if (url === (current ? `${pathname}?${current}` : pathname)) return;
+
+      if (mode === "replace") router.replace(url, { scroll: false });
+      else router.push(url, { scroll: false });
+    },
+    [pathname, router, searchParams],
+  );
+
+  // Debounced search → URL (replace: typing must not spam history).
+  useEffect(() => {
+    const trimmed = searchInput.trim();
+    if (trimmed === search) return;
+    const timer = setTimeout(() => {
+      updateParams({ search: trimmed || null, page: null }, "replace");
+    }, 350);
+    return () => clearTimeout(timer);
+  }, [searchInput, search, updateParams]);
+
+  // Fetch keyed on the URL: one request per distinct query state.
   useEffect(() => {
     let cancelled = false;
     (async () => {
       try {
         const result = await browseBatches({
-          search: debouncedSearch || undefined,
-          category,
+          search: search || undefined,
+          category: category || undefined,
           district: district || undefined,
-          sort:
-            sort === "latest"
-              ? undefined
-              : (sort as BrowseParams["sort"]),
+          sort: sort === "latest" ? undefined : (sort as BrowseParams["sort"]),
           page,
-          limit: 9,
+          limit,
         });
         if (!cancelled) {
           setData(result);
@@ -80,18 +137,29 @@ export function BatchesBrowser() {
               : "Could not load harvests.",
           );
         }
+      } finally {
+        if (!cancelled) setLoadedKey(fetchKey);
       }
     })();
     return () => {
       cancelled = true;
     };
-  }, [debouncedSearch, category, district, sort, page, reloadKey]);
+    // fetchKey covers every URL-driven input; the parsed values below are
+    // read from the same query string.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [fetchKey]);
+
+  const clearAll = () => {
+    router.push(pathname, { scroll: false });
+  };
 
   const retry = () => {
     setError(null);
-    setData(null);
     setReloadKey((key) => key + 1);
   };
+
+  const hasFilters = !!(search || category || district);
+  const sortValue = SORTS.some((option) => option.value === sort) ? sort : "latest";
 
   return (
     <div>
@@ -102,11 +170,8 @@ export function BatchesBrowser() {
             className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground"
           />
           <Input
-            value={search}
-            onChange={(event) => {
-              setSearch(event.target.value);
-              setPage(1);
-            }}
+            value={searchInput}
+            onChange={(event) => setSearchInput(event.target.value)}
             placeholder="Search by harvest, crop or farm"
             aria-label="Search harvests"
             className="h-11 rounded-lg border-line bg-white pl-9 text-sm"
@@ -117,10 +182,7 @@ export function BatchesBrowser() {
           <button
             type="button"
             aria-pressed={!category}
-            onClick={() => {
-              setCategory(undefined);
-              setPage(1);
-            }}
+            onClick={() => updateParams({ category: null, page: null })}
             className={cn(
               "h-8 rounded-full border px-3 text-xs font-medium transition-colors focus-visible:ring-2 focus-visible:ring-brand-700 focus-visible:outline-none",
               !category
@@ -135,10 +197,12 @@ export function BatchesBrowser() {
               key={option}
               type="button"
               aria-pressed={category === option}
-              onClick={() => {
-                setCategory(category === option ? undefined : option);
-                setPage(1);
-              }}
+              onClick={() =>
+                updateParams({
+                  category: category === option ? null : option,
+                  page: null,
+                })
+              }
               className={cn(
                 "h-8 rounded-full border px-3 text-xs font-medium transition-colors focus-visible:ring-2 focus-visible:ring-brand-700 focus-visible:outline-none",
                 category === option
@@ -154,10 +218,12 @@ export function BatchesBrowser() {
         <div className="flex flex-wrap items-center gap-2">
           <Select
             value={district || "all"}
-            onValueChange={(value) => {
-              setDistrict(!value || value === "all" ? "" : value);
-              setPage(1);
-            }}
+            onValueChange={(value) =>
+              updateParams({
+                district: !value || value === "all" ? null : value,
+                page: null,
+              })
+            }
           >
             <SelectTrigger className="h-9 w-44 bg-white" aria-label="Filter by district">
               <SelectValue placeholder="All districts" />
@@ -173,11 +239,10 @@ export function BatchesBrowser() {
           </Select>
 
           <Select
-            value={sort}
-            onValueChange={(value) => {
-              setSort(value ?? "latest");
-              setPage(1);
-            }}
+            value={sortValue}
+            onValueChange={(value) =>
+              updateParams({ sort: value === "latest" ? null : value, page: null })
+            }
           >
             <SelectTrigger className="h-9 w-44 bg-white" aria-label="Sort harvests">
               <SelectValue />
@@ -191,8 +256,18 @@ export function BatchesBrowser() {
             </SelectContent>
           </Select>
 
+          {hasFilters ? (
+            <Button
+              variant="ghost"
+              onClick={clearAll}
+              className="h-9 px-2 text-[13px] text-muted-foreground"
+            >
+              Clear filters
+            </Button>
+          ) : null}
+
           <span className="ml-auto text-xs text-muted-foreground tabular-nums">
-            {data ? `${data.total} harvests` : "Loading…"}
+            {loading ? "Loading…" : data ? `${data.total} harvests` : ""}
           </span>
         </div>
       </div>
@@ -211,7 +286,7 @@ export function BatchesBrowser() {
             Try again
           </Button>
         </div>
-      ) : !data ? (
+      ) : loading || !data ? (
         <div
           aria-busy="true"
           aria-label="Loading harvests"
@@ -237,16 +312,7 @@ export function BatchesBrowser() {
             title="No open harvests match"
             description="Try clearing the search or choosing a different crop or district."
             action={
-              <Button
-                variant="outline"
-                onClick={() => {
-                  setSearch("");
-                  setCategory(undefined);
-                  setDistrict("");
-                  setPage(1);
-                }}
-                className="h-9 text-[13px]"
-              >
+              <Button variant="outline" onClick={clearAll} className="h-9 text-[13px]">
                 Clear filters
               </Button>
             }
@@ -267,8 +333,10 @@ export function BatchesBrowser() {
             >
               <Button
                 variant="outline"
-                disabled={data.page <= 1}
-                onClick={() => setPage((current) => Math.max(1, current - 1))}
+                disabled={!data.hasPrevPage}
+                onClick={() =>
+                  updateParams({ page: String(Math.max(1, data.page - 1)) })
+                }
                 className="h-9 text-[13px]"
               >
                 Previous
@@ -278,8 +346,8 @@ export function BatchesBrowser() {
               </span>
               <Button
                 variant="outline"
-                disabled={data.page >= data.totalPages}
-                onClick={() => setPage((current) => current + 1)}
+                disabled={!data.hasNextPage}
+                onClick={() => updateParams({ page: String(data.page + 1) })}
                 className="h-9 text-[13px]"
               >
                 Next

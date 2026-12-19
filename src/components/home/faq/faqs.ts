@@ -39,7 +39,7 @@ export const FAQS: Faq[] = [
     id: "how-to-pay",
     question: "How can I pay for my order?",
     answer:
-      "Payment is completed in full at checkout through KrishiHaat's secure online payment gateway (SSLCommerz); the available payment options are shown on the gateway page. KrishiHaat does not offer cash on delivery.",
+      "Payment is completed in full through Stripe Checkout. Available payment methods are shown on the secure checkout page. KrishiHaat does not offer cash on delivery.",
   },
   {
     id: "harvest-delayed",

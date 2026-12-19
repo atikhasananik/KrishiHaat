@@ -6,7 +6,7 @@
 ## 1. Project Identity
 
 - **Name:** KrishiHaat (Assignment-10, CAT-0008; 60 marks = Main 50 + Challenge 10).
-- **Purpose:** Farm-to-home **harvest pre-order** platform for Bangladesh. Verified farmer groups (Operators) post an upcoming harvest batch (crop, district, harvest date, total kg, price/kg); city Buyers pre-order kg and **pay in full before harvest** via SSLCommerz; produce is delivered after harvest. Admin runs the catalogue, verifies operators, monitors everything.
+- **Purpose:** Farm-to-home **harvest pre-order** platform for Bangladesh. Verified farmer groups (Operators) post an upcoming harvest batch (crop, district, harvest date, total kg, price/kg); city Buyers pre-order kg and **pay in full before harvest** through Stripe Checkout; produce is delivered after harvest. Admin runs the catalogue, verifies operators, monitors everything.
 - **Problem it solves:** 3–4 middlemen inflate buyer prices and depress farmer income; pre-orders invert both (farmer knows demand + paid early; buyer gets traceable, fresh produce fairly priced).
 - **Target audience:** city buyers (kg-scale fresh produce), farmer cooperatives/agro-entrepreneurs, one platform Admin.
 - **Business model:** *None defined in the assignment* — no commission/subscription. BDT only; flat per-order delivery charge set by the operator. Do not invent monetisation, subscriptions, carts, or COD.
@@ -19,8 +19,8 @@
 | Backend | **Separate Express 5 + TypeScript** app, feature modules (route/controller/service/model/validators) |
 | Database | **MongoDB, exactly 5 application collections** — ⚠️ access layer **unresolved**: Mongoose (assignment/ADR-002 *Proposed*) vs native driver (owner's earlier instruction). **Do not write data-layer code until the owner confirms (ADR-002).** Design is identical either way (DATABASE.md) |
 | Auth | **BetterAuth** (Mongo adapter, server-hosted) + **JWT plugin**; cookie sessions for UI, Bearer JWT (JWKS-verified, 15-min) for APIs — Challenge 2 |
-| Payment | **SSLCommerz sandbox**, hosted checkout; Validation-API-confirmed only |
-| AI | **Google Gemini via the Express server only** (`modules/ai`); key server-side, never client |
+| Payment | **Stripe Checkout only** (ADR-010); webhook-confirmed only |
+| AI | **Groq via the Express server only** (`modules/ai`, ADR-006 supersedes the planned Gemini); key server-side, never client; endpoint public for guests, rate-limited |
 
 Versions in scaffolds today: Next 16.5.2, React 19, Express 5.3, `mongodb` ^7.10.1. **Installed-version docs win over course notes** (Next 16 Proxy/async-params, Motion rename, BetterAuth adapter paths — see TECHNICAL-RESEARCH).
 
@@ -44,7 +44,7 @@ Registration accepts only `user`/`operator` roles (anything else ⇒ `user`, hoo
 
 ## 5. Database Rules
 
-- **Exactly 5:** `users` (BetterAuth's, renamed via `modelName`), `crops`, `batches`, `orders`, `payments`. BetterAuth's `session/account/verification/jwks` are auth infrastructure, outside the count. **Never add a 6th application collection** without superseding ADR-002.
+- **Exactly 5 + 1 sanctioned exception:** `users` (BetterAuth's, renamed via `modelName`), `crops`, `batches`, `orders`, `payments` — plus `ai_conversations` for login-only Krishi AI history (ADR-007, owner-approved 19 Dec 2026). BetterAuth's `session/account/verification/jwks` are auth infrastructure, outside the count. **Never add another application collection** without a superseding ADR.
 - **References:** `batches.cropId→crops`, `orders.batchId→batches`, `payments.orderId→orders` (ObjectIds, existence-checked on write); people referenced by **email snapshots** (`buyerEmail`/`operatorEmail`) — token identity, scoping key. History fields are snapshots (title/prices/names frozen at creation).
 - **Ownership scoping:** buyer→own orders/payments; operator→own batches + their orders; admin→all. Always from token email (BR-030).
 - **Inventory consistency:** `availableKg` starts `=totalKg`, decreases **only** via the atomic conditional decrement at validated payment, never negative; sold-kg and Sold-Out (`open ∧ availableKg=0`) are derived, never stored counters. Pending orders hold **no** stock reservation.
@@ -55,7 +55,7 @@ Registration accepts only `user`/`operator` roles (anything else ⇒ `user`, hoo
 2. **Batch creation:** future harvest date, positive numbers, server-filled snapshots, `status='open'`, `availableKg=totalKg`.
 3. **Order validation:** batch open + unexpired; qty whole kg, `≥minOrderKg`, `≤availableKg` — checked client **and** server (server wins). Districts (farm + delivery) come from the canonical 64-district list.
 4. **Pricing:** `totalAmount = qty×pricePerKg + deliveryCharge` computed **server-side only**; stored order starts `pending`/`unpaid` with unique `tranId`.
-5. **Payment validation:** confirm **only** on Validation-API VALID/VALIDATED **and** amount+tranId match. Browser/IPN payloads are hints, never proof. Failures ⇒ FAILED/CANCELLED records + `failed` order, stock untouched.
+5. **Payment validation:** confirm **only** from a signature-verified Stripe webhook with matching order, session, amount, and currency. Browser redirects are hints, never proof. Failures ⇒ FAILED/CANCELLED records + `failed` order, stock untouched.
 6. **Inventory deduction:** single atomic conditional update (`open ∧ availableKg ≥ qty`, `$inc −qty`) *after* validation. No match ⇒ order `cancelled`/`refund_pending`, VALID row retained, buyer told (Challenge 4 — never read-modify-write).
 7. **Fulfilment:** `open→dispatched→delivered` cascades to orders; `open→cancelled` ⇒ paid orders `cancelled`+`refund_pending`. Terminal states are final; illegal edges rejected (409). Cancelled-payment/failed orders never touch stock.
 8. **Guards:** batch edit only while open + `totalKg ≥ sold`; batch delete only with zero confirmed orders; crop delete only if unused (else deactivate).
@@ -64,7 +64,7 @@ Registration accepts only `user`/`operator` roles (anything else ⇒ `user`, hoo
 
 - **JWT:** `verifyToken` (JWKS signature/iss/aud/exp, 15-min tokens, refetch-on-401-once) → **401** invalid/missing. Role middlewares re-load role+`isVerified` from DB → **403** wrong role/unverified/not-owner. Role claims in the token are advisory only.
 - **Ownership:** every scoped query filters by token email; `:id` routes re-check ownership in the service (404-vs-403 convention: AUTHORIZATION D-AUTHZ-1).
-- **Secrets:** server `.env` only (Mongo, BetterAuth, SSLCommerz, Gemini key); client `.env.local` public values only (`NEXT_PUBLIC_*`). Gemini key **never** in client code/bundle — browser calls only our `/api/v1/ai/chat`. `.env*` git-ignored; never log secrets/passwords/tokens.
+- **Secrets:** server `.env` only (Mongo, BetterAuth, Stripe, Groq key); client `.env.local` public values only (`NEXT_PUBLIC_*`). Groq and Stripe secret keys **never** in client code/bundle — browser calls only our `/api/v1/ai/chat`; Stripe webhooks are signature-verified server-side. `.env*` git-ignored; never log secrets/passwords/tokens.
 - **Registration:** role/`isVerified` server-owned via hooks (AUTHENTICATION §3.1); generic login errors; passwords only as BetterAuth hashes.
 - **Transport/CORS:** HTTPS; CORS allowlist + BetterAuth `trustedOrigins` = production client origin (+localhost dev); Helmet + `x-powered-by` off recommended (F-24).
 
@@ -74,7 +74,7 @@ Registration accepts only `user`/`operator` roles (anything else ⇒ `user`, hoo
 - **Naming:** kebab-case files (server) / PascalCase components (client); camelCase vars; UPPER_SNAKE constants & env vars; DB fields exactly as DATABASE.md.
 - **Errors:** services throw typed errors (status+safe message); central 4-arg Express handler last; envelope per API-SPEC; client toasts + inline field errors (never `alert()`).
 - **Validation:** server validators authoritative; client mirrors for UX. Money server-computed (2dp BDT), kg integers.
-- **Structure:** `modules/<feature>/{route,controller,service,model,validators}` server-side; `app/` routes = assignment table client-side; single `lib/api.ts` + `lib/auth-client.ts` entry points. **Testing:** Vitest unit/integration (mocked SSLCommerz/Gemini), Playwright E2E — per TEST-PLAN §6 register (P0 set includes TC-003/010/011/012/013/025/027/029/040/042…045/047…052/054/063/070…073/079).
+- **Structure:** `modules/<feature>/{route,controller,service,model,validators}` server-side; `app/` routes = assignment table client-side; single `lib/api.ts` + `lib/auth-client.ts` entry points. **Testing:** Vitest unit/integration (mocked Stripe/Groq), Playwright E2E — per TEST-PLAN §6 register (P0 set includes TC-003/010/011/012/013/025/027/029/040/042…045/047…052/054/063/070…073/079).
 - **Git:** feature branches, conventional messages, **merge commits (no squash)**, ≥20 client + ≥12 server *meaningful* commits (working increments only — never artificial), checklist per PR (CODE-REVIEW-CHECKLIST).
 
 ## 9. Documentation References (read in this order for most tasks)
@@ -95,7 +95,7 @@ Registration accepts only `user`/`operator` roles (anything else ⇒ `user`, hoo
 | `08-testing/TEST-PLAN.md` + `CRITICAL-TEST-CASES.md` | Test design/execution; critical cases first |
 | `09-planning/` (ROADMAP, SPRINT-PLAN, DEFINITION-OF-DONE, RISKS) | Sequencing, done-ness, known risks |
 | `11-engineering/` (ENGINEERING-STANDARDS, GIT-WORKFLOW, CODE-REVIEW-CHECKLIST) | Daily coding/git/review practice |
-| `decisions/ADR-001…004` | *Why* — read the relevant ADR before challenging a decision |
+| `decisions/ADR-001…010` | *Why* — read the relevant ADR before challenging a decision; ADR-010 makes Stripe Checkout the sole payment provider |
 | `06-security/SECURITY.md`, `THREAT-MODEL.md` | Index pages pointing to where security substance lives (SRS §15, AUTHENTICATION/AUTHORIZATION, PAYMENT-FLOW §11, RESEARCH F-39/40) |
 
 Also: `01-discovery/` (vision/personas/journeys/competitor research) for product intent; `docs/reference/assignment-10.md` is a pointer — the brief's normative extraction lives in ASSIGNMENT-ANALYSIS.
@@ -105,10 +105,10 @@ Also: `01-discovery/` (vision/personas/journeys/competitor research) for product
 Do **not** change any of these without explicit project-owner approval (and an ADR superseding the cited doc):
 
 1. **Persistence layer** (ADR-002 Proposed: Mongoose vs native driver) — *currently awaiting sign-off; write no data-layer code until resolved.*
-2. **Five-collection limit** and the email-snapshot referencing style (DATABASE §1–2).
-3. **API prefix `/api/v1`**, envelope/status conventions (API-SPEC §1) — changing them breaks clients, callbacks and ACCEPTANCE mapping.
+2. **Five-collection limit** (sole exception: `ai_conversations` per ADR-007) and the email-snapshot referencing style (DATABASE §1–2).
+3. **API prefix `/api/v1`**, envelope/status conventions (API-SPEC §1) — changing them breaks clients, webhooks and ACCEPTANCE mapping.
 4. **Auth model:** BetterAuth+JWT split, server-owned role/isVerified, `minPasswordLength:6` override, cookieCache stance (ADR-003).
-5. **Money/stock invariants:** server-computed totals, validation-before-confirmation, atomic decrement, idempotency stack (ADR-004) — never weaken for convenience.
+5. **Money/stock invariants:** server-computed totals, signed-webhook validation before confirmation, atomic decrement, and idempotency (ADR-010 supersedes ADR-004's provider decision while retaining these safeguards) — never weaken for convenience.
 6. **Role permissions & verification gate** (AUTHORIZATION matrix; BR-021…034 business rules) — including the open edges D-AUTHZ-1 (404-vs-403) and OD-3 (unverify effect on existing batches), which are *defaults pending confirmation*, not licences to improvise.
 7. **Mandatory stack** (§2) and separate-app topology (ADR-001); **optional features** (ratings, PDF invoice, BN toggle, dark mode, 2nd AI) stay out until the release gate passes (SPRINT-PLAN rule 1).
 8. **Commit/edit discipline:** no artificial commits, no squash-merging away counted history, no secrets in repo — ever (GIT-WORKFLOW).

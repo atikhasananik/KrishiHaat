@@ -2,7 +2,12 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { CheckCircle2, RefreshCw, TriangleAlert, XCircle } from "lucide-react";
+import {
+  CheckCircle2,
+  RefreshCw,
+  TriangleAlert,
+  XCircle,
+} from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { StatusBadge } from "@/components/dashboard/shared/status-badge";
@@ -18,15 +23,30 @@ const COPY: Record<Outcome, { title: string; body: string }> = {
   },
   fail: {
     title: "Payment didn’t complete",
-    body: "Nothing was confirmed for this order. You can retry payment from My Orders while the harvest is still open.",
+    body: "This order was not confirmed. If the harvest is still open, place a new order from its batch page.",
   },
   cancel: {
-    title: "Payment cancelled",
-    body: "You cancelled at checkout, so nothing was charged and no stock was reserved. You can try again from My Orders.",
+    title: "Checkout not completed",
+    body: "Your order is still waiting for payment confirmation. Reopen Checkout from My Orders to continue, or wait for the session to expire.",
   },
 };
 
-/** Lands here after SSLCommerz redirects the browser back with ?tranId=. */
+const SUCCESS_PENDING_COPY = {
+  title: "Payment is processing",
+  body: "We’re waiting for Stripe to confirm your payment. This page will show the order status once the server receives confirmation.",
+};
+
+const SUCCESS_REFUND_COPY = {
+  title: "Payment received; refund pending",
+  body: "The harvest sold out before your order could be confirmed. Your order is marked for a refund.",
+};
+
+const SUCCESS_FAILED_COPY = {
+  title: "Payment not confirmed",
+  body: "The server has not confirmed this payment. Check My Orders for the latest order status.",
+};
+
+/** Lands here after Stripe Checkout redirects the browser back with ?tranId=. */
 export function PaymentResult({ outcome }: { outcome: Outcome }) {
   const [order, setOrder] = useState<Order | null>(null);
   const [loaded, setLoaded] = useState(false);
@@ -52,20 +72,39 @@ export function PaymentResult({ outcome }: { outcome: Outcome }) {
     };
   }, [reloadKey]);
 
-  const copy = COPY[outcome];
-  const Icon =
-    outcome === "success" ? CheckCircle2 : outcome === "cancel" ? XCircle : TriangleAlert;
+  const copy =
+    outcome !== "success" || !loaded
+      ? outcome === "success"
+        ? SUCCESS_PENDING_COPY
+        : COPY[outcome]
+      : order?.paymentStatus === "paid"
+        ? order.status === "cancelled"
+          ? SUCCESS_REFUND_COPY
+          : COPY.success
+        : order?.status === "failed"
+          ? SUCCESS_FAILED_COPY
+          : SUCCESS_PENDING_COPY;
+  const isConfirmed =
+    outcome === "success" &&
+    loaded &&
+    order?.paymentStatus === "paid" &&
+    order.status !== "cancelled";
+  const Icon = isConfirmed
+    ? CheckCircle2
+    : outcome === "cancel"
+      ? XCircle
+      : TriangleAlert;
 
   return (
     <div className="mx-auto flex w-full max-w-lg flex-col items-center px-4 py-16 text-center md:py-24">
       <span
         className={`flex size-14 items-center justify-center rounded-full ${
-          outcome === "success" ? "bg-brand-100" : "bg-sand"
+          isConfirmed ? "bg-brand-100" : "bg-sand"
         }`}
       >
         <Icon
           aria-hidden
-          className={`size-6 ${outcome === "success" ? "text-brand-900" : "text-muted-foreground"}`}
+          className={`size-6 ${isConfirmed ? "text-brand-900" : "text-muted-foreground"}`}
           strokeWidth={1.7}
         />
       </span>

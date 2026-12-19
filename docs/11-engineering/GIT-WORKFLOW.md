@@ -9,7 +9,7 @@
 ## 1. Branches
 
 - `main` — always shippable; direct pushes only for docs-only fixes by owner.
-- `feat/<milestone>-<slug>` — one per milestone slice (e.g. `feat/m2-auth-jwt`, `feat/m8-sslcommerz-callbacks`); `fix/<slug>`, `chore/<slug>`, `docs/<slug>` as needed.
+- `feat/<milestone>-<slug>` — one per milestone slice (e.g. `feat/m2-auth-jwt`, `feat/m8-stripe-checkout`); `fix/<slug>`, `chore/<slug>`, `docs/<slug>` as needed.
 - Keep branches short-lived (merge within the sprint); long-lived divergence is how the commit-count and integration risks (R-12) grow.
 
 ## 2. Commits — Meaningful, Never Artificial
@@ -29,7 +29,7 @@ Types: `feat` `fix` `test` `refactor` `docs` `chore` `style`. Scopes: `auth, cro
 Examples (illustrative, not yet created):
 - `feat(auth): add BetterAuth server with role-sanitising hook (AC-003)`
 - `feat(batches): public list with server search/filter/sort + pagination`
-- `fix(payments): make IPN+callback confirmation idempotent by tranId`
+- `fix(payments): make Stripe webhook settlement idempotent`
 - `test(orders): boundary quantities at min/max/wrong-type`
 - `docs(api): resolve prefix to /api/v1 (OD-1)`
 

@@ -1,45 +1,30 @@
 "use client";
 
-import { useEffect, useState } from "react";
-import {
-  Loader2,
-  RefreshCw,
-  ShieldCheck,
-  ShieldX,
-  TriangleAlert,
-  Users,
-} from "lucide-react";
+import { Suspense, useCallback, useEffect, useState } from "react";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
+import { useSession } from "@/lib/auth/auth-client";
+import { RefreshCw, Search, TriangleAlert, Users } from "lucide-react";
 import { toast } from "sonner";
-import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
 import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-} from "@/components/ui/alert-dialog";
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { Skeleton } from "@/components/ui/skeleton";
-import {
-  Table,
-  TableBody,
-  TableCaption,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/components/ui/table";
 import { DashboardPageHeader } from "@/components/dashboard/shared/dashboard-page-header";
 import { EmptyState } from "@/components/dashboard/shared/empty-state";
-import { StatusBadge } from "@/components/dashboard/shared/status-badge";
-import { RoleBadge } from "@/components/layout/navbar/UserMenu";
-import { getInitials, formatDate } from "@/lib/dashboard/format";
 import { cn } from "@/lib/utils";
+import { RoleChangeDialog } from "@/components/dashboard/admin/users/role-change-dialog";
+import { ROLE_LABELS } from "@/components/dashboard/admin/users/role-labels";
+import { UsersTable } from "@/components/dashboard/admin/users/users-table";
+import { VerifyOperatorDialog } from "@/components/dashboard/admin/users/verify-operator-dialog";
 import {
   ApiError,
+  changeUserRole,
   listUsers,
   setOperatorVerified,
   type PlatformRole,
@@ -53,56 +38,158 @@ const FILTERS: { label: string; value: PlatformRole | undefined }[] = [
   { label: "Admins", value: "admin" },
 ];
 
+const SORT_OPTIONS = [
+  { value: "createdAt:desc", label: "Newest joined" },
+  { value: "createdAt:asc", label: "Oldest joined" },
+  { value: "name:asc", label: "Name A–Z" },
+] as const;
+
 function messageFor(error: unknown, fallback: string) {
   return error instanceof ApiError ? error.message : fallback;
 }
 
-function UserAvatar({ user }: { user: PlatformUser }) {
+export default function AdminUsersPage() {
   return (
-    <Avatar className="size-9">
-      {user.image ? <AvatarImage src={user.image} alt="" /> : null}
-      <AvatarFallback className="bg-brand-100 text-xs font-semibold text-brand-900">
-        {getInitials(user.name)}
-      </AvatarFallback>
-    </Avatar>
+    <Suspense
+      fallback={
+        <div className="mx-auto w-full max-w-6xl pt-5" aria-busy="true">
+          <Skeleton className="h-10 w-full rounded-lg" />
+        </div>
+      }
+    >
+      <AdminUsersContent />
+    </Suspense>
   );
 }
 
-export default function AdminUsersPage() {
-  const [role, setRole] = useState<PlatformRole | undefined>(undefined);
+function AdminUsersContent() {
+  const searchParams = useSearchParams();
+  const router = useRouter();
+  const pathname = usePathname();
+  const query = searchParams.toString();
+  const search = searchParams.get("search") ?? "";
+  const role = searchParams.get("role") ?? undefined;
+  const sortBy = searchParams.get("sortBy") ?? "createdAt";
+  const sortOrder =
+    searchParams.get("sortOrder") ?? (sortBy === "name" ? "asc" : "desc");
+  const sortValue = `${sortBy}:${sortOrder}`;
+  const selectedSort = SORT_OPTIONS.some((option) => option.value === sortValue)
+    ? sortValue
+    : "createdAt:desc";
+
+  const [searchInput, setSearchInput] = useState(search);
+  const [lastSearch, setLastSearch] = useState(search);
+  if (search !== lastSearch) {
+    setLastSearch(search);
+    setSearchInput(search);
+  }
+
   const [users, setUsers] = useState<PlatformUser[] | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [reloadKey, setReloadKey] = useState(0);
   const [target, setTarget] = useState<PlatformUser | null>(null);
   const [verifying, setVerifying] = useState(false);
+  const [currentUserIsSuperAdmin, setCurrentUserIsSuperAdmin] = useState(false);
+  const [roleTarget, setRoleTarget] = useState<PlatformUser | null>(null);
+  const [pendingRole, setPendingRole] = useState<PlatformRole | null>(null);
+  const [changingRole, setChangingRole] = useState(false);
+
+  const { data: session, isPending } = useSession();
+  const sessionId = session?.user.id;
+  const fetchKey = `${query}#${reloadKey}`;
+  const [loadedKey, setLoadedKey] = useState<string | null>(null);
+  const loading = loadedKey !== fetchKey;
+
+  const updateParams = useCallback(
+    (
+      changes: Record<string, string | null>,
+      mode: "push" | "replace" = "push",
+    ) => {
+      const next = new URLSearchParams(searchParams.toString());
+      for (const [key, value] of Object.entries(changes)) {
+        if (value === null || value === "") next.delete(key);
+        else next.set(key, value);
+      }
+
+      if (next.get("search")?.trim() === "") next.delete("search");
+      if (next.get("role") === "") next.delete("role");
+      if (
+        next.get("sortBy") === "createdAt" &&
+        next.get("sortOrder") === "desc"
+      ) {
+        next.delete("sortBy");
+        next.delete("sortOrder");
+      }
+      if (next.get("sortBy") === "name" && next.get("sortOrder") === "asc") {
+        next.delete("sortOrder");
+      }
+
+      const nextQuery = next.toString();
+      const url = nextQuery ? `${pathname}?${nextQuery}` : pathname;
+      const current = searchParams.toString();
+      if (url === (current ? `${pathname}?${current}` : pathname)) return;
+      if (mode === "replace") router.replace(url, { scroll: false });
+      else router.push(url, { scroll: false });
+    },
+    [pathname, router, searchParams],
+  );
 
   useEffect(() => {
+    const trimmed = searchInput.trim();
+    if (trimmed === search) return;
+    const timer = setTimeout(() => {
+      updateParams({ search: trimmed || null }, "replace");
+    }, 350);
+    return () => clearTimeout(timer);
+  }, [searchInput, search, updateParams]);
+
+  useEffect(() => {
+    if (isPending || !sessionId) return;
     let cancelled = false;
     (async () => {
       try {
-        const data = await listUsers(role);
+        const params = new URLSearchParams(query);
+        const data = await listUsers({
+          search: params.get("search") || undefined,
+          role: params.get("role") || undefined,
+          sortBy: params.get("sortBy") || undefined,
+          sortOrder: params.get("sortOrder") || undefined,
+        });
         if (!cancelled) {
-          setUsers(data);
+          setUsers(data.users);
+          setCurrentUserIsSuperAdmin(data.currentUserIsSuperAdmin);
           setError(null);
         }
       } catch (loadError) {
         if (!cancelled) {
           setError(messageFor(loadError, "Could not load users."));
         }
+      } finally {
+        if (!cancelled) setLoadedKey(fetchKey);
       }
     })();
     return () => {
       cancelled = true;
     };
-  }, [reloadKey, role]);
+  }, [fetchKey, isPending, query, sessionId]);
 
   const refresh = () => setReloadKey((key) => key + 1);
   const chooseFilter = (value: PlatformRole | undefined) => {
-    if (value === role) return;
-    setUsers(null);
-    setError(null);
-    setRole(value);
+    if ((value ?? null) === (role ?? null)) return;
+    updateParams({ role: value ?? null });
   };
+
+  const clearFilters = () => {
+    updateParams(
+      { search: null, role: null, sortBy: null, sortOrder: null },
+    );
+  };
+
+  const hasFilters =
+    !!search ||
+    !!role ||
+    sortBy !== "createdAt" ||
+    sortOrder !== "desc";
 
   const confirmVerification = async () => {
     if (!target) return;
@@ -120,7 +207,46 @@ export default function AdminUsersPage() {
     }
   };
 
-  const loading = users === null && !error;
+  const currentUserId = session?.user.id;
+
+  const requestRoleChange = (user: PlatformUser, nextRole: PlatformRole) => {
+    if (nextRole === user.role) return;
+    if (!currentUserIsSuperAdmin) {
+      const superAdmin = users?.find((u) => u.isSuperAdmin);
+      toast.error(
+        superAdmin
+          ? `Only the super admin (${superAdmin.email}) can change account roles.`
+          : "Only the super admin can change account roles.",
+      );
+      return;
+    }
+    setRoleTarget(user);
+    setPendingRole(nextRole);
+  };
+
+  const closeRoleDialog = () => {
+    if (changingRole) return;
+    setRoleTarget(null);
+    setPendingRole(null);
+  };
+
+  const confirmRoleChange = async () => {
+    if (!roleTarget || !pendingRole) return;
+    setChangingRole(true);
+    try {
+      await changeUserRole(roleTarget.id, pendingRole);
+      toast.success(
+        `Role changed — ${roleTarget.name} is now ${ROLE_LABELS[pendingRole]}`,
+      );
+      setRoleTarget(null);
+      setPendingRole(null);
+      refresh();
+    } catch (changeError) {
+      toast.error(messageFor(changeError, "Could not change the role."));
+    } finally {
+      setChangingRole(false);
+    }
+  };
 
   return (
     <div className="mx-auto w-full max-w-6xl">
@@ -129,9 +255,57 @@ export default function AdminUsersPage() {
         description="Every account on KrishiHaat. Only verified operators can publish harvests."
       />
 
+      <div className="mt-5 flex flex-col gap-3 sm:flex-row sm:items-center">
+        <div className="relative min-w-0 flex-1">
+          <Search
+            aria-hidden
+            className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground"
+          />
+          <Input
+            value={searchInput}
+            onChange={(event) => setSearchInput(event.target.value)}
+            placeholder="Search by name or email"
+            aria-label="Search users by name or email"
+            className="h-10 border-line bg-white pl-9"
+          />
+        </div>
+        <Select
+          value={selectedSort}
+          onValueChange={(value) => {
+            if (!value) return;
+            const [nextSortBy, nextSortOrder] = value.split(":");
+            updateParams({
+              sortBy:
+                nextSortBy === "createdAt" && nextSortOrder === "desc"
+                  ? null
+                  : nextSortBy,
+              sortOrder:
+                (nextSortBy === "createdAt" && nextSortOrder === "desc") ||
+                (nextSortBy === "name" && nextSortOrder === "asc")
+                  ? null
+                  : nextSortOrder,
+            });
+          }}
+        >
+          <SelectTrigger className="h-10 w-full bg-white sm:w-48" aria-label="Sort users">
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent>
+            {SORT_OPTIONS.map((option) => (
+              <SelectItem key={option.value} value={option.value}>
+                {option.label}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+      </div>
+
       <div className="mt-5 flex flex-wrap gap-1.5" role="group" aria-label="Filter by role">
         {FILTERS.map((filter) => {
-          const active = filter.value === role;
+          const active =
+            filter.value === undefined
+              ? searchParams.get("role") === null
+              : filter.value === role;
           return (
             <button
               key={filter.label}
@@ -149,11 +323,37 @@ export default function AdminUsersPage() {
             </button>
           );
         })}
+        {hasFilters ? (
+          <Button
+            variant="ghost"
+            onClick={clearFilters}
+            className="h-8 px-2 text-xs text-muted-foreground"
+          >
+            Clear filters
+          </Button>
+        ) : null}
       </div>
+
+      {users !== null && !currentUserIsSuperAdmin ? (
+        <p className="mt-3 text-xs text-muted-foreground">
+          Only the super admin can change account roles. You can still
+          verify operators.
+        </p>
+      ) : null}
 
       <div className="mt-4 overflow-hidden rounded-2xl border border-line bg-white">
         {loading ? (
-          <div aria-busy="true" aria-label="Loading users" className="space-y-3 p-5">
+          <div aria-busy="true" aria-label="Loading users" className="p-4 lg:p-5">
+            <div className="grid gap-3 lg:hidden" aria-hidden="true">
+              {[0, 1, 2].map((row) => (
+                <div key={row} className="space-y-2.5 rounded-xl border border-line p-3">
+                  <Skeleton className="h-3.5 w-2/3" />
+                  <Skeleton className="h-3 w-1/2" />
+                  <Skeleton className="h-3 w-1/3" />
+                </div>
+              ))}
+            </div>
+            <div className="hidden space-y-3 lg:block">
             {[0, 1, 2, 3].map((row) => (
               <div key={row} className="flex items-center gap-3">
                 <Skeleton className="size-9 rounded-full" />
@@ -164,6 +364,7 @@ export default function AdminUsersPage() {
                 <Skeleton className="hidden h-5 w-16 rounded-full sm:block" />
               </div>
             ))}
+            </div>
           </div>
         ) : error ? (
           <div className="flex flex-col items-center px-6 py-12 text-center">
@@ -191,138 +392,29 @@ export default function AdminUsersPage() {
             }
           />
         ) : users ? (
-          <>
-            <div className="hidden md:block">
-              <Table>
-                <TableCaption className="sr-only">KrishiHaat user accounts</TableCaption>
-                <TableHeader>
-                  <TableRow className="hover:bg-transparent">
-                    <TableHead className="pl-5 text-xs text-muted-foreground">Account</TableHead>
-                    <TableHead className="text-xs text-muted-foreground">Role</TableHead>
-                    <TableHead className="text-xs text-muted-foreground">District</TableHead>
-                    <TableHead className="text-xs text-muted-foreground">Joined</TableHead>
-                    <TableHead className="pr-5 text-right text-xs text-muted-foreground">Verification</TableHead>
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {users.map((user) => (
-                    <TableRow key={user.id}>
-                      <TableCell className="pl-5">
-                        <div className="flex items-center gap-3">
-                          <UserAvatar user={user} />
-                          <div className="min-w-0">
-                            <p className="truncate font-medium text-ink">{user.name}</p>
-                            <p className="truncate text-xs text-muted-foreground">{user.email}</p>
-                          </div>
-                        </div>
-                      </TableCell>
-                      <TableCell><RoleBadge role={user.role} /></TableCell>
-                      <TableCell className="text-sm text-muted-foreground">
-                        {user.district ?? "—"}
-                      </TableCell>
-                      <TableCell className="text-sm whitespace-nowrap text-muted-foreground tabular-nums">
-                        {formatDate(user.createdAt)}
-                      </TableCell>
-                      <TableCell className="pr-5 text-right">
-                        <VerificationCell user={user} onToggle={() => setTarget(user)} />
-                      </TableCell>
-                    </TableRow>
-                  ))}
-                </TableBody>
-              </Table>
-            </div>
-
-            <ul className="grid gap-3 p-4 md:hidden">
-              {users.map((user) => (
-                <li key={user.id} className="rounded-xl border border-line p-3">
-                  <div className="flex items-start gap-3">
-                    <UserAvatar user={user} />
-                    <div className="min-w-0 flex-1">
-                      <p className="truncate text-sm font-semibold text-ink">{user.name}</p>
-                      <p className="truncate text-xs text-muted-foreground">{user.email}</p>
-                    </div>
-                    <RoleBadge role={user.role} />
-                  </div>
-                  <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
-                    <span className="text-xs text-muted-foreground">
-                      {user.district ?? "No district"} · Joined {formatDate(user.createdAt)}
-                    </span>
-                    <VerificationCell user={user} onToggle={() => setTarget(user)} />
-                  </div>
-                </li>
-              ))}
-            </ul>
-          </>
+          <UsersTable
+            users={users}
+            currentUserId={currentUserId}
+            onRequestChangeRole={requestRoleChange}
+            onToggleVerify={setTarget}
+          />
         ) : null}
       </div>
 
-      {target ? (
-        <AlertDialog open onOpenChange={(open) => !open && !verifying && setTarget(null)}>
-          <AlertDialogContent>
-            <AlertDialogHeader>
-              <AlertDialogTitle>
-                {target.isVerified ? "Unverify" : "Verify"} {target.name}?
-              </AlertDialogTitle>
-              <AlertDialogDescription>
-                {target.isVerified
-                  ? "They keep their existing harvests, but cannot publish or change anything until verified again."
-                  : "Verified operators can publish harvests and manage their pre-orders. Confirm you reviewed their farm details first."}
-              </AlertDialogDescription>
-            </AlertDialogHeader>
-            <AlertDialogFooter>
-              <AlertDialogCancel disabled={verifying}>Cancel</AlertDialogCancel>
-              <AlertDialogAction
-                disabled={verifying}
-                onClick={(event) => {
-                  event.preventDefault();
-                  void confirmVerification();
-                }}
-                className={cn("gap-1.5", target.isVerified && "bg-destructive text-white hover:bg-destructive/90")}
-              >
-                {verifying ? (
-                  <>
-                    <Loader2 aria-hidden className="animate-spin motion-reduce:animate-none" />
-                    Saving…
-                  </>
-                ) : target.isVerified ? (
-                  "Unverify operator"
-                ) : (
-                  "Verify operator"
-                )}
-              </AlertDialogAction>
-            </AlertDialogFooter>
-          </AlertDialogContent>
-        </AlertDialog>
-      ) : null}
-    </div>
-  );
-}
+      <VerifyOperatorDialog
+        target={target}
+        verifying={verifying}
+        onClose={() => setTarget(null)}
+        onConfirm={() => void confirmVerification()}
+      />
 
-function VerificationCell({
-  user,
-  onToggle,
-}: {
-  user: PlatformUser;
-  onToggle: () => void;
-}) {
-  if (user.role !== "operator") {
-    return <span className="text-xs text-muted-foreground">Not applicable</span>;
-  }
-  return user.isVerified ? (
-    <span className="inline-flex items-center gap-2">
-      <StatusBadge status="verified" />
-      <Button variant="ghost" size="sm" onClick={onToggle} className="h-7 gap-1 text-[11px] text-muted-foreground hover:text-destructive">
-        <ShieldX aria-hidden className="size-3" />
-        Unverify
-      </Button>
-    </span>
-  ) : (
-    <span className="inline-flex items-center gap-2">
-      <StatusBadge status="pending" />
-      <Button variant="outline" size="sm" onClick={onToggle} className="h-7 gap-1 text-[11px]">
-        <ShieldCheck aria-hidden className="size-3" />
-        Verify
-      </Button>
-    </span>
+      <RoleChangeDialog
+        target={roleTarget}
+        pendingRole={pendingRole}
+        changing={changingRole}
+        onClose={closeRoleDialog}
+        onConfirm={() => void confirmRoleChange()}
+      />
+    </div>
   );
 }

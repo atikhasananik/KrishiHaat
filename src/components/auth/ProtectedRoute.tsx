@@ -1,5 +1,6 @@
 "use client";
 
+import * as React from "react";
 import { useEffect } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import { useSession } from "@/lib/auth/auth-client";
@@ -17,14 +18,22 @@ export function ProtectedRoute({
   children: React.ReactNode;
   allowedRoles?: AppRole[];
 }) {
-  const { data: session, isPending } = useSession();
+  const { data: session, isPending, refetch } = useSession();
   const router = useRouter();
   const pathname = usePathname();
+  const refetchedRef = React.useRef(false);
 
   useEffect(() => {
     if (isPending || session) return;
+    // A just-set cookie can still read as a cached logged-out session;
+    // refetch once before bouncing to login (guarded against loops).
+    if (!refetchedRef.current) {
+      refetchedRef.current = true;
+      void refetch();
+      return;
+    }
     router.replace(`/login?returnTo=${encodeURIComponent(pathname)}`);
-  }, [isPending, session, router, pathname]);
+  }, [isPending, session, router, pathname, refetch]);
 
   if (isPending) {
     return (

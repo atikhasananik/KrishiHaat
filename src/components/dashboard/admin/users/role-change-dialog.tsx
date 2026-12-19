@@ -1,0 +1,100 @@
+import { ArrowRight, Loader2 } from "lucide-react";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
+import { RoleBadge } from "@/components/layout/navbar/UserMenu";
+import { cn } from "@/lib/utils";
+import type { PlatformRole, PlatformUser } from "@/lib/api";
+import { roleChangeConsequence, ROLE_LABELS } from "./role-labels";
+import { UserAvatar } from "./user-avatar";
+
+export function RoleChangeDialog({
+  target,
+  pendingRole,
+  changing,
+  onClose,
+  onConfirm,
+}: {
+  target: PlatformUser | null;
+  pendingRole: PlatformRole | null;
+  changing: boolean;
+  onClose: () => void;
+  onConfirm: () => void;
+}) {
+  if (!target || !pendingRole) return null;
+  return (
+        <AlertDialog
+          open
+          onOpenChange={(open) => !open && onClose()}
+        >
+          <AlertDialogContent size="lg">
+            <AlertDialogHeader>
+              <AlertDialogTitle>
+                Change {target.name}&rsquo;s role?
+              </AlertDialogTitle>
+              <AlertDialogDescription>
+                {roleChangeConsequence(target, pendingRole)}
+              </AlertDialogDescription>
+            </AlertDialogHeader>
+            <div className="flex flex-col gap-3 rounded-xl border border-line bg-sand/50 px-4 py-3 sm:flex-row sm:items-center">
+              <div className="flex min-w-0 flex-1 items-center gap-3">
+                <UserAvatar user={target} />
+                <div className="min-w-0 flex-1">
+                  <p className="truncate text-sm font-medium text-ink">
+                    {target.name}
+                  </p>
+                  <p className="truncate text-xs text-muted-foreground">
+                    {target.email}
+                  </p>
+                </div>
+              </div>
+              <div className="flex items-center gap-2 self-center sm:self-auto">
+                <RoleBadge
+                  role={target.role}
+                  superAdmin={target.isSuperAdmin}
+                />
+                <ArrowRight
+                  aria-hidden
+                  className="size-4 shrink-0 text-muted-foreground"
+                />
+                <RoleBadge role={pendingRole} />
+              </div>
+            </div>
+            <AlertDialogFooter>
+              <AlertDialogCancel disabled={changing}>
+                Cancel
+              </AlertDialogCancel>
+              <AlertDialogAction
+                disabled={changing}
+                onClick={(event) => {
+                  event.preventDefault();
+                  void onConfirm();
+                }}
+                className={cn(
+                  "gap-1.5",
+                  target.role === "admin" &&
+                    pendingRole !== "admin" &&
+                    "bg-destructive text-white hover:bg-destructive/90",
+                )}
+              >
+                {changing ? (
+                  <>
+                    <Loader2 aria-hidden className="animate-spin motion-reduce:animate-none" />
+                    Changing role…
+                  </>
+                ) : (
+                  `Change role to ${ROLE_LABELS[pendingRole]}`
+                )}
+              </AlertDialogAction>
+            </AlertDialogFooter>
+          </AlertDialogContent>
+        </AlertDialog>
+  );
+}

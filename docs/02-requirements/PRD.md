@@ -26,7 +26,7 @@ All monetary values are **BDT**. Dates/districts: farm district and delivery dis
 KrishiHaat is a full-stack, role-based platform where **verified farmer groups (Operators)** sell an upcoming harvest directly to **city Buyers** *before it is picked* **[Required–Main]**.
 
 - An Operator posts a **Harvest Batch** (e.g. *"Rajshahi Himsagar Mango, 2,000 kg, harvest on 10 June, BDT 120/kg"*).
-- A Buyer pre-orders N kg and pays in full online via **SSLCommerz (sandbox)**.
+- A Buyer pre-orders N kg and pays in full online via **Stripe Checkout**.
 - Available kg decreases only after a **validated** payment; at zero the batch is **Sold Out**.
 - The Operator fulfils **Open → Dispatched → Delivered** (all batch orders follow); on harvest failure the Operator cancels and paid orders become **Refund Pending**.
 - The **Admin** manages the crop master list, verifies operators, manages users, monitors batches/transactions, and sees platform analytics.
@@ -70,7 +70,7 @@ No revenue model, growth targets, or numeric business KPIs are defined by the as
 | Buyers (Users) | Pre-order, pay, track; provide delivery details |
 | Operators (farmer groups) | Supply batches; accurate harvest commitments; fulfilment/cancellation |
 | Admin (platform owner) | Crop catalogue, operator verification, user management, monitoring/analytics |
-| SSLCommerz (external system) | Payment initiation, gateway redirect, validation API, success/fail/cancel callbacks |
+| Stripe (external system) | Hosted Checkout Session and signed payment webhooks |
 | Google Gemini (external system) | AI inference for the in-app assistant (via server only) |
 | BetterAuth / MongoDB Atlas / image host (ImgBB or similar) | Identity, persistence, profile/batch/crop images |
 | Examiner / recruiter audience | Evaluates the 60-mark submission: live demo, seed data, test accounts, commits, README, deployment correctness |
@@ -98,7 +98,7 @@ Roles are stored on `users.role`: `'user' | 'operator' | 'admin'` (default `'use
 
 ### 7.1 In scope — initial release **[Required–Main + Required–Challenge]**
 
-All functional areas FR-AUTH…FR-AI in §8, including: public site (Home, `/batches`, batch details, About), BetterAuth authentication with Google login, operator verification flow, profile management, crop CRUD, batch CRUD + fulfilment state machine, server-side search/filter/sort/pagination (Challenge 1+3), pre-order flow, inventory decrement with oversell protection (Challenge 4), SSLCommerz sandbox payments, order tracking, three role dashboards with MongoDB-aggregation analytics, **one** Gemini AI feature, loading/404/toast/empty-state/confirmation UX, seed data, and a correct production deployment.
+All functional areas FR-AUTH…FR-AI in §8, including: public site (Home, `/batches`, batch details, About), BetterAuth authentication with Google login, operator verification flow, profile management, crop CRUD, batch CRUD + fulfilment state machine, server-side search/filter/sort/pagination (Challenge 1+3), pre-order flow, inventory decrement with oversell protection (Challenge 4), Stripe Checkout payments, order tracking, three role dashboards with MongoDB-aggregation analytics, **one** Gemini AI feature, loading/404/toast/empty-state/confirmation UX, seed data, and a correct production deployment.
 
 ### 7.2 Out of scope
 
@@ -106,7 +106,7 @@ See §13.
 
 ### 7.3 Release readiness (definition of "done" for the demo) **[Required–Main]**
 
-Live site looks complete: ≥8 crops, ≥2 verified operators, ≥10 batches (incl. sold-out, dispatched, delivered), a few paid orders in consistent states; working Admin/Operator/User test accounts; no CORS/404/504 or reload errors; SSLCommerz callbacks on production domains.
+Live site looks complete: ≥8 crops, ≥2 verified operators, ≥10 batches (incl. sold-out, dispatched, delivered), a few paid orders in consistent states; working Admin/Operator/User test accounts; no CORS/404/504 or reload errors; Stripe webhooks reach the production server.
 
 ## 8. Functional Feature Descriptions
 
@@ -206,17 +206,17 @@ Live site looks complete: ≥8 crops, ≥2 verified operators, ≥10 batches (in
 | FR-INV-03 | Stock decrement at payment validation is **one atomic conditional update** (`status='open' ∧ availableKg ≥ qty`, `$inc` by −qty). Read-modify-write in application code is prohibited. | Challenge 4 | BR-12 |
 | FR-INV-04 | Sold kg for a batch = `totalKg − availableKg` (equivalently, Σ confirmed+ order quantities); used in operator/admin tables and summaries. | Main | — |
 
-### 8.10 SSLCommerz Payments
+### 8.10 Stripe Checkout Payments
 
 | ID | Requirement | Priority | Rules |
 |---|---|---|---|
-| FR-PAY-01 | Protected init endpoint (e.g. `POST /api/v1/orders`, `verifyToken+verifyUser`): server validates FR-ORD-04, computes amount (BDT), persists order + `tranId`, calls SSLCommerz init with `success_url`/`fail_url`/`cancel_url` pointing to the **deployed server** (never localhost). | Main | BR-04, BR-11 |
-| FR-PAY-02 | Server returns SSLCommerz `GatewayPageURL`; client redirects the buyer to it. | Main | — |
-| FR-PAY-03 | Success callback (server POST): validate via SSLCommerz Validation API (`val_id`) **and** confirm amount + `tran_id` match the order. Only a VALID result confirms anything. | Main | — |
-| FR-PAY-04 | On VALID: save `VALID` payment record; atomically decrement stock (FR-INV-03); order → `confirmed`/`paid`; redirect to client `/payment/success`. If stock is no longer available: keep the VALID payment, order → `cancelled`/`refund_pending`, redirect to success page with a "sold out, refund pending" message. | Main + Challenge 4 | BR-05, BR-12 |
-| FR-PAY-05 | On fail/cancel (or invalid validation): order → `failed`; save `FAILED`/`CANCELLED` payment record; redirect to `/payment/fail` or `/payment/cancel`. | Main | BR-11 |
-| FR-PAY-06 | Client pages: `/payment/success` shows batch, kg, amount, tranId + button to My Orders; `/payment/fail` & `/payment/cancel` state clearly that nothing was charged + button back to the batch. | Main | — |
-| FR-PAY-07 | Test with SSLCommerz sandbox cards/mobile-banking test numbers; never trust amounts from the client anywhere in the flow. | Main | BR-04 |
+| FR-PAY-01 | Protected order endpoint (`POST /api/v1/orders`, `verifyToken+verifyUser`): server validates FR-ORD-04, computes BDT amount, persists order + `tranId`, creates a Stripe Checkout Session with server-derived integer paisa and order metadata. | Main | BR-04, BR-11 |
+| FR-PAY-02 | Server returns the Stripe hosted Checkout URL; client redirects the buyer to it. | Main | — |
+| FR-PAY-03 | Stripe webhook verifies the signature over the raw body and confirms only when the paid session, metadata, amount, and currency match the saved order. Redirects alone never confirm payment. | Main | — |
+| FR-PAY-04 | On verified paid session: save `VALID` payment record; atomically decrement stock (FR-INV-03); order → `confirmed`/`paid`. If stock is no longer available: keep the VALID payment, order → `cancelled`/`refund_pending`, redirect to success page with a "sold out, refund pending" message. | Main + Challenge 4 | BR-05, BR-12 |
+| FR-PAY-05 | On verified asynchronous failure or expired Checkout Session: order → `failed`; save `FAILED`/`CANCELLED` payment record; leave stock untouched. | Main | BR-11 |
+| FR-PAY-06 | Client result pages show order details and server status; browser redirects alone do not claim payment confirmation. `/payment/cancel` explains that checkout is incomplete and the order remains pending until Stripe confirms payment or the session expires. | Main | — |
+| FR-PAY-07 | Test with Stripe test-mode credentials; never trust amounts from the client anywhere in the flow. | Main | BR-04 |
 
 ### 8.11 Order Tracking
 
@@ -293,8 +293,8 @@ Live site looks complete: ≥8 crops, ≥2 verified operators, ≥10 batches (in
 
 | ID | Requirement | Priority |
 |---|---|---|
-| FR-NFR-01 | Secrets only via env vars: client `.env.local`; server `.env` (MongoDB, BetterAuth, JWT, SSLCommerz, Gemini). Gemini key never in client code/bundle. | Main |
-| FR-NFR-02 | Production deployment: no CORS/404/504 errors; no error on reload from any route; logged-in user never bounced to Login on private-route reload; production domain in BetterAuth `trustedOrigins` + server CORS; SSLCommerz callback URLs on deployed server. | Main |
+| FR-NFR-01 | Secrets only via env vars: client `.env.local`; server `.env` (MongoDB, BetterAuth, JWT, Stripe, Gemini). Stripe and Gemini keys never in client code/bundle. | Main |
+| FR-NFR-02 | Production deployment: no CORS/404/504 errors; no error on reload from any route; logged-in user never bounced to Login on private-route reload; production domain in BetterAuth `trustedOrigins` + server CORS; Stripe webhook endpoint reachable over HTTPS. | Main |
 | FR-NFR-03 | ≥20 meaningful client commits + ≥12 meaningful server commits; READMEs with name/purpose/live URL/credentials/features/npm packages. | Main |
 
 ## 9. User Stories & Acceptance Criteria
@@ -396,17 +396,17 @@ Live site looks complete: ≥8 crops, ≥2 verified operators, ≥10 batches (in
 
 ### Payment & inventory
 
-**US-014** — As a buyer, I want to pay securely via SSLCommerz so my pre-order is confirmed.
+**US-014** — As a buyer, I want to pay securely via Stripe Checkout so my pre-order is confirmed.
 *FR-PAY-01…04/07, FR-INV-01/02*
-- AC-014.1 Given a submitted order, when payment initiates, then the browser is redirected to SSLCommerz's `GatewayPageURL` with amount = server `totalAmount`, currency BDT, and callback URLs on the deployed server (verified in network/config, not localhost).
-- AC-014.2 Given a sandbox success + server-side VALID validation (amount/`tranId` match), then order = `confirmed`/`paid`, a `VALID` payment row exists (`valId`, cardType stored), batch `availableKg` decreased by exactly `quantityKg`, and the browser lands on `/payment/success` showing batch, kg, amount, tranId.
-- AC-014.3 Given a success POST whose validated amount/`tranId` does **not** match the order, then the order is **not** confirmed.
+- AC-014.1 Given a submitted order, when payment initiates, then the browser is redirected to Stripe Checkout with amount = server `totalAmount` converted to integer paisa and currency BDT.
+- AC-014.2 Given a signed paid Checkout event with matching amount/order metadata, then order = `confirmed`/`paid`, a `VALID` payment row exists, batch `availableKg` decreased by exactly `quantityKg`, and the browser lands on `/payment/success` showing batch, kg, amount, tranId.
+- AC-014.3 Given an invalid signature or a signed event whose amount/currency/order metadata does **not** match, then the order is **not** confirmed.
 - AC-014.4 Given a batch reaching `availableKg=0` via this payment, then it displays Sold Out and further orders are disabled.
 
-**US-015** — As a buyer, I want clear outcomes when payment fails or is cancelled so I know I wasn't charged.
+**US-015** — As a buyer, I want clear outcomes when payment fails or I leave Checkout so I know the order status.
 *FR-PAY-05/06*
-- AC-015.1 Given sandbox fail, then order = `failed`, a `FAILED` payment row exists, `availableKg` is unchanged, and `/payment/fail` states nothing was charged with a path back to the batch.
-- AC-015.2 Given sandbox cancel, then the same holds with a `CANCELLED` row and `/payment/cancel`.
+- AC-015.1 Given a signed asynchronous failure event, then order = `failed`, a `FAILED` payment row exists, `availableKg` is unchanged, and `/payment/fail` reflects the unconfirmed order with a path to My Orders.
+- AC-015.2 Given the buyer leaves Stripe Checkout, then the browser return does not change order/payment/stock state; `/payment/cancel` explains that the order remains pending until payment confirmation or session expiry.
 
 **US-016** — As a buyer who pays for the last kilograms, I want protection against overselling so I'm never confirmed for stock that doesn't exist.
 *FR-INV-03, FR-PAY-04 · Challenge 4*
@@ -454,7 +454,7 @@ Live site looks complete: ≥8 crops, ≥2 verified operators, ≥10 batches (in
 Per-story ACs (§9) are normative. The release additionally passes **all** of:
 
 1. **Deployment:** production client + server reachable; every route (public, dashboard, payment-result) reloads without error; logged-in private-route reload never redirects to `/login`; no CORS/404/504 on exercised flows. (FR-NFR-02)
-2. **Payments on production:** end-to-end sandbox success/fail/cancel against deployed callback URLs (FR-PAY-01…07); oversell race test passes (US-016).
+2. **Payments on production:** Stripe test-mode success/failure and signed webhook delivery against the deployed endpoint (FR-PAY-01…07); oversell race test passes (US-016). A Checkout cancel redirect alone must not change payment/order state.
 3. **Challenges:** server-side search/filter/sort + pagination verified via API (US-011); JWT/middleware behaviour 401/403 verified endpoint-by-endpoint per ASSIGNMENT-ANALYSIS §9 (FR-X-06); atomic decrement verified (US-016).
 4. **Seed & accounts:** FR-DATA-03 volumes present live; Admin, verified-Operator, Buyer (and ideally pending-Operator) test accounts log in successfully live.
 5. **Submission hygiene:** ≥20 client + ≥12 server meaningful commits; `.env.local`/`.env` pattern honoured, Gemini key server-only; READMEs complete (name, purpose, live URL, credentials, features incl. AI, packages). (FR-NFR-01/03)
@@ -483,10 +483,10 @@ Per-story ACs (§9) are normative. The release additionally passes **all** of:
 
 ### 11.2 Technical/business constraints
 
-- **Stack (assignment-locked):** Next.js App Router + TypeScript client; separate Express server (modular pattern: per-feature route/controller/service/model-equivalent); Tailwind + Motion; BetterAuth (Mongo adapter, `additionalFields`) + JWT role auth; SSLCommerz sandbox; Gemini server-only; MongoDB aggregation for stats. **[Required]**
+- **Stack:** Next.js App Router + TypeScript client; separate Express server (modular pattern: per-feature route/controller/service/model-equivalent); Tailwind + Motion; BetterAuth (Mongo adapter, `additionalFields`) + JWT role auth; Stripe Checkout (owner-approved replacement, ADR-010); Gemini server-only; MongoDB aggregation for stats.
 - **Deviation:** native MongoDB driver instead of Mongoose (owner decision). Equivalent per-module collection layer + TS types + service validation + explicit indexes replace Mongoose models. Risk: examiner expects Mongoose per brief wording — confirm with instructor; document in ADR-002 + README. **[PRD decision — flagged]**
 - **Data:** exactly 5 application collections (§8.18/FR-DATA-01); currency BDT; phone/district/address are buyer-supplied strings validated for presence/format (district from the 64-list).
-- **Evaluation constraints (violations ⇒ 0 per brief):** broken deployment, reload errors, logged-in→Login bounce, localhost payment callbacks, copied/similar-to-course design, missing commit counts, secrets in client/repo.
+- **Evaluation constraints (violations ⇒ 0 per brief):** broken deployment, reload errors, logged-in→Login bounce, unreachable production Stripe webhook, copied/similar-to-course design, missing commit counts, secrets in client/repo.
 - **Installed-version realities:** Next 16.5.2 (async props; read bundled docs), Express 5.3, React 19, Tailwind v4 — module patterns from the course may need adaptation (ASSIGNMENT-ANALYSIS §21).
 
 ## 12. Dependencies
@@ -497,10 +497,10 @@ Per-story ACs (§9) are normative. The release additionally passes **all** of:
 |---|---|---|
 | MongoDB Atlas (or MongoDB server) + native driver | All persistence, aggregation, BetterAuth adapter | Connection string/DB name + network access — **open question** (ASSIGNMENT-ANALYSIS §23 Q4) |
 | BetterAuth + Google OAuth client | FR-AUTH-05/06/10 | Google client ID/secret + authorised redirect on server origin — **open** (Q7) |
-| SSLCommerz sandbox store | FR-PAY-01…07 | Store ID/password + test payment methods — **open** (Q5) |
+| Stripe account | FR-PAY-01…07 | Test-mode secret/webhook keys; supported merchant country and BDT charging eligibility required |
 | Google Gemini API | FR-AI-01…06 | API key (server env) + model choice — **open** (Q6) |
 | ImgBB (or chosen image host) | Crop/batch/profile images | API key — **open** (Q8) |
-| Hosting (client + server) | FR-NFR-02 | Server host undecided; callbacks require public HTTPS — **open** (Q3) |
+| Hosting (client + server) | FR-NFR-02 | Server host undecided; Stripe webhook requires public HTTPS — **open** (Q3) |
 | Canonical 64-district list | FR-AUTH-01, FR-ORD-02, FR-BATCH-01 | Single shared client/server list — to be sourced at build (Q12) |
 
 ### 12.2 Internal/feature dependencies
@@ -530,7 +530,7 @@ ASSIGNMENT-ANALYSIS (requirements source), PRODUCT-VISION (scope), PERSONAS (rol
 
 ### 14.1 Assignment success criteria (normative for this submission)
 
-Pass/fail per §10 release gate: all [Required–Main] + [Required–Challenge] FRs accepted (§9 ACs), deployment error-free with prod callbacks, seed volumes + working test accounts live, ≥20/≥12 commits, env/README hygiene. Marks: 60 = Main 50 + Challenge 10.
+Pass/fail per §10 release gate: all [Required–Main] + [Required–Challenge] FRs accepted (§9 ACs), deployment error-free with the Stripe webhook reachable, seed volumes + working test accounts live, ≥20/≥12 commits, env/README hygiene. Marks: 60 = Main 50 + Challenge 10.
 
 ### 14.2 Proposed product metrics **[Recommendation only — not acceptance criteria]**
 
@@ -552,7 +552,7 @@ Definitions (targets TBD by owner; PRODUCT-VISION §11): pre-harvest sell-throug
 | Operator approve→batch CRUD/status/buyer list | FR-BATCH, FR-ODASH | J7, J8 |
 | Admin crops/users/batches/transactions/analytics | FR-CROP, FR-ADASH, FR-AN | J9 |
 | Pre-order rules + inventory | FR-ORD, FR-INV | J2, J3 |
-| SSLCommerz + result pages | FR-PAY | J3 |
+| Stripe Checkout + result pages | FR-PAY | J3 |
 | Buyer tracking/dashboards/profile | FR-TRACK, FR-BDASH, FR-PROF | J4 |
 | Challenge 1+3 search/pagination | FR-DISC | J2 |
 | Challenge 2 JWT/middlewares | FR-AUTH-09, FR-X-06 | all protected steps |
@@ -562,6 +562,6 @@ Definitions (targets TBD by owner; PRODUCT-VISION §11): pre-harvest sell-throug
 
 ## Appendix C — Definitions
 
-**Harvest Batch** — one upcoming harvest of one crop offered by one operator, in kg, with a harvest date. **Pre-order** — a buyer's kg commitment paid in full before harvest. **Sold Out** — derived display state (`open` ∧ `availableKg=0`), not a stored status. **Refund Pending** — `paymentStatus` for paid orders whose batch was cancelled or whose stock was lost in the oversell race; payout mechanics out of scope (§13). **Operator** — farmer cooperative/agro-entrepreneur account (role `operator`), sellable only when `isVerified=true`. **tranId/valId** — SSLCommerz transaction / validation identifiers stored on orders/payments.
+**Harvest Batch** — one upcoming harvest of one crop offered by one operator, in kg, with a harvest date. **Pre-order** — a buyer's kg commitment paid in full before harvest. **Sold Out** — derived display state (`open` ∧ `availableKg=0`), not a stored status. **Refund Pending** — `paymentStatus` for paid orders whose batch was cancelled or whose stock was lost in the oversell race; payout mechanics out of scope (§13). **Operator** — farmer cooperative/agro-entrepreneur account (role `operator`), sellable only when `isVerified=true`. **tranId** — internal order transaction reference; Stripe Checkout Session and Payment Intent IDs are recorded with the payment.
 
 *Consistency verified against ASSIGNMENT-ANALYSIS §24 checklist and USER-JOURNEYS J1–J9: every assignment-mandated screen, rule (BR-01…14), Challenge 1–4 and submission constraint appears above as a [Required] FR/US/AC; everything else is explicitly [Optional] or [Recommendation].*

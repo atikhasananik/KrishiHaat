@@ -2,12 +2,12 @@
 
 | Field | Value |
 |---|---|
-| Database | MongoDB (Atlas assumed; topology to confirm — see §9) · 5 application collections exactly |
+| Database | MongoDB (Atlas assumed; topology to confirm — see §9) · 5 application collections + `ai_conversations` (ADR-007 exception) |
 | Version | 1.0 — 17 Dec 2026 · **Design only — no models or implementation code in this document** |
 | Inputs | Assignment §Logical Data Design; SRS §8 (FR-060…066); TECHNICAL-RESEARCH F-25…F-30 |
 | Persistence layer | **Unresolved conflict carried from ARCHITECTURE.md:** Mongoose models (task-critical stack) vs owner-instructed native driver. This design is **layer-agnostic**: fields, indexes and operations below are identical either way; only the accessor code differs. Confirm before build (ADR-002). |
 
-## 1. Collection Inventory (exactly 5 application collections)
+## 1. Collection Inventory (5 application collections + ADR-007 exception)
 
 | # | Collection | Owner (writer) | Purpose (one line) |
 |---|---|---|---|
@@ -16,6 +16,7 @@
 | 3 | `batches` | Verified operators (own) | One upcoming harvest offer with live stock |
 | 4 | `orders` | Buyers (via API) | One buyer's kg pre-order against one batch |
 | 5 | `payments` | Payment service only | One row per payment *attempt* (VALID/FAILED/CANCELLED) |
+| 6* | `ai_conversations` | AI service (on successful exchange) | One logged-in user's saved Krishi AI conversation (ADR-007) |
 
 **Outside the count (BetterAuth-managed, per assignment):** `session`, `account`, `verification`, and the JWT plugin's `jwks` collection (F-22). These are infrastructure for auth, never queried by application features except through BetterAuth. `users` **is** BetterAuth's user collection, renamed via `user.modelName: "users"` (AUTHENTICATION.md) and extended with additionalFields — it counts as the 1 application `users` collection, not an extra.
 
@@ -65,7 +66,7 @@ erDiagram
         ObjectId batchId FK
         string tranId ""
         string status "VALID|FAILED|CANCELLED"
-        string valId ""
+
     }
 ```
 
@@ -86,7 +87,7 @@ erDiagram
 | `district` | string | ✔* | — | Must ∈ canonical 64-district list (service/hook validation FR-089) |
 | `address` | string | — | — | Farm address (operator) / delivery address (user) per assignment semantics |
 | `farmName` | string | operator-only | — | Required iff `role='operator'` (hook/service conditional rule) |
-| `isVerified` | boolean | operator-only | `false` | Server-owned (`input:false`); only Admin verify endpoint sets true (BR-001). Non-operators: field may be absent/false — never consulted |
+| `isVerified` | boolean | operator-only | `false` | Server-owned (`input:false`); only Admin verify endpoint sets true (BR-001). Non-operators: field may be absent/false — never consulted. Super-admin role change resets it to `false` (ADR-005) |
 | `createdAt` | date | auto | now | BetterAuth core field |
 
 **BetterAuth-managed fields coexisting on the doc** (emailVerified, updatedAt, provider-linkage internals) are owned by the auth library — application code reads only the fields above. Password material never lives here (credential accounts are BetterAuth's `account` collection, F-18).
@@ -156,7 +157,7 @@ erDiagram
 | `totalAmount` | number | ✔ | **server-computed** | `quantityKg × pricePerKg + deliveryCharge`, 2dp (§9.3); client value never accepted |
 | `status` | string enum | ✔ | `"pending"` | ∈ pending/confirmed/dispatched/delivered/failed/cancelled |
 | `paymentStatus` | string enum | ✔ | `"unpaid"` | ∈ unpaid/paid/refund_pending |
-| `tranId` | string | ✔ | generated | **Unique**; ≤30 chars (provider limit F-32) **[Decision D-DB-4: format `KH<base36 time><rand>` sized ≤30]** |
+| `tranId` | string | ✔ | generated | **Unique**; bounded internal order reference **[Decision D-DB-4: format `KH<base36 time><rand>`]** |
 | `createdAt` | date | auto | now | |
 
 **Status coupling (invariant):** `confirmed ⇒ paymentStatus=paid`; `cancelled` (post-payment paths) ⇒ `refund_pending`; `failed` only from payment failure of a `pending` order. Fulfilment statuses mirror the batch (BR-026). No other combinations should be creatable — service enforces; INDEXES §7 patterns use conditional updates so races can't produce them.
@@ -164,24 +165,42 @@ erDiagram
 
 ## 7. Collection: `payments`
 
-**Purpose:** immutable attempt ledger. One document per payment attempt outcome; the reconciliation source for revenue.
+**Purpose:** Stripe Checkout attempt ledger and revenue reconciliation source.
 
 | Field | Type | Req | Default | Validation |
 |---|---|---|---|---|
 | `_id` | ObjectId | auto | — | |
 | `orderId` | ObjectId → orders | ✔ | — | Must exist |
 | `batchId` | ObjectId → batches | ✔ | — | Copied from order |
-| `tranId` | string | ✔ | = order's | Matches exactly one order (lookup key for callbacks) |
-| `valId` | string | VALID only | — | Provider validation ID; absent on FAILED/CANCELLED |
+| `tranId` | string | ✔ | = order's | Matches exactly one order (buyer/admin correlation reference) |
+| `provider` | string | ✔ | `"stripe"` | Stripe is the sole supported provider |
 | `amount` | number | ✔ | — | Provider-validated amount = order total (checked FR-076) |
-| `currency` | string | ✔ | `"BDT"` | Provider returns BDT; mismatch ⇒ do not confirm |
-| `status` | string enum | ✔ | — | ∈ VALID, FAILED, CANCELLED (provider vocabulary preserved verbatim) |
-| `cardType` | string | — | provider-returned | e.g. "VISA-Brac bank", bKash (free text from provider) |
+| `amountMinor` | integer | ✔ | — | BDT amount in paisa (`amount × 100`), sent to Stripe |
+| `currency` | string | ✔ | `"BDT"` | Must match signed Stripe Checkout Session |
+| `status` | string enum | ✔ | — | PENDING → VALID, FAILED, or CANCELLED |
+| `stripeCheckoutSessionId`, `stripePaymentIntentId` | string | — | — | Unique Checkout Session; Payment Intent when available |
+| `stripeEventIds` | string[] | — | `[]` | Signed webhook event IDs used for idempotent processing |
+| `stripeReviewRequired`, `stripeReviewReason` | boolean/string | — | — | Set when a signed paid event mismatches the saved order; never auto-confirms |
 | `buyerEmail`, `operatorEmail`, `cropName` | string | ✔ | copied | History/scoping without joins |
-| `createdAt` | date | auto | now | Attempt timestamp |
+| `createdAt`, `updatedAt` | date | auto | now | Attempt and latest update timestamps |
 
-**Immutability rule:** payment documents are append-only — corrections are new documents, never edits. **Duplicate prevention:** partial-unique index on `tranId` where `status='VALID'` (INDEXES §4) guarantees at most one VALID record per transaction even if browser callback **and** IPN both arrive; FAILED/CANCELLED rows may repeat per order across retries. Provider redundancy: treat VALIDATED (F-33) as VALID evidence but store our status as `VALID` (single assignment vocabulary).
+**Immutability rule:** a Stripe attempt has one `PENDING` row per order and transitions to a final status; no second Stripe attempt/session is created for that order. **Duplicate prevention:** the partial-unique index on `tranId` where `status='VALID'`, unique `{orderId, provider}` and session indexes (INDEXES §4), stored event IDs, conditional order transitions, and transactional stock update make repeated webhooks no-ops.
 **Ownership:** buyerEmail scope (buyer history), admin all (transactions audit).
+
+### 7.1 Collection: `ai_conversations` (ADR-007)
+
+**Purpose:** persisted Krishi AI history, one document per client-generated conversation, owned by exactly one account. The sole sanctioned exception to the five-collection rule.
+
+| Field | Type | Req | Default | Validation |
+|---|---|---|---|---|
+| `_id` | ObjectId | auto | — | |
+| `conversationId` | string | ✔ | client UUID | 1–64 chars; unique per `userEmail` |
+| `userEmail` | string | ✔ | token email | Scoping key — every query filters by it (BR-030 style) |
+| `title` | string | ✔ | derived at write | From first user message, ≤43 chars |
+| `messages` | array | ✔ | — | `{role: user\|assistant, content ≤2000, createdAt}` transcript (replace-upsert per successful exchange) |
+| `createdAt` / `updatedAt` | date | auto | now | List sorted by `updatedAt` desc |
+
+**Ownership:** owner-only reads/deletes (other users' ids ⇒ 404). **Write rule:** only successful Groq exchanges are persisted; the write is best-effort (reply still returns on failure; next successful send re-upserts the full transcript).
 
 ## 8. Cross-Cutting Data Rules
 
@@ -191,13 +210,13 @@ erDiagram
 - **Orphan risk accepted & bounded:** snapshots mean orphaned references degrade gracefully (history still readable); guards above prevent *new* orphans through the API.
 
 ### 8.2 Ownership & scoping keys (recap)
-`users`: token email. `batches`: `operatorEmail`. `orders`: `buyerEmail` (buyer) / `operatorEmail` (operator views). `payments`: `buyerEmail` / `operatorEmail` snapshots. Every service query includes its scope predicate (INDEXES-AND-QUERIES Q-catalogue).
+`users`: token email. `batches`: `operatorEmail`. `orders`: `buyerEmail` (buyer) / `operatorEmail` (operator views). `payments`: `buyerEmail` / `operatorEmail` snapshots. `ai_conversations`: `userEmail` (ADR-007). Every service query includes its scope predicate (INDEXES-AND-QUERIES Q-catalogue).
 
 ### 8.3 Money & quantity typing
 - Kg quantities: integers (D-DB-2). Prices/totals: JSON numbers in BDT rounded to 2dp at write (service `money.ts`), per assignment "Number" typing; **[Decision D-DB-5]** Decimal128 rejected for v1 (assignment + payload simplicity) — revisit only if rounding defects appear in tests.
 - `totalAmount` is never client-influenced (BR-004); stored value is the charging authority.
 
 ### 8.4 What is *not* stored
-No carts, no sessions-in-app-collections, no audit log collection, no notifications — anything else would breach the exactly-5 rule. Analytics are computed, not materialised.
+No carts, no sessions-in-app-collections, no audit log collection, no notifications — anything else would breach the exactly-5 rule. The one exception is `ai_conversations` (ADR-007, owner-approved for login-only chat persistence); any further collection needs its own superseding ADR. Analytics are computed, not materialised.
 
 *Next: `INDEXES-AND-QUERIES.md` — index inventory, query catalogue, atomicity/transaction/consistency analysis.*

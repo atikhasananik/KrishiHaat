@@ -4,8 +4,12 @@ import * as React from "react";
 import { useRouter } from "next/navigation";
 import { Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { signIn } from "@/lib/auth/auth-client";
+import { signIn, useSession } from "@/lib/auth/auth-client";
 import { isSafeReturnTo } from "@/lib/auth/auth-utils";
+import {
+  normalizeDashboardRole,
+  ROLE_HOME,
+} from "@/lib/dashboard/navigation";
 import { RegisterInput } from "./RegisterInput";
 import { PasswordInput } from "./PasswordInput";
 
@@ -16,6 +20,7 @@ import { PasswordInput } from "./PasswordInput";
  */
 export function LoginForm() {
   const router = useRouter();
+  const { data: session, isPending, refetch } = useSession();
   const [email, setEmail] = React.useState("");
   const [password, setPassword] = React.useState("");
   const [emailError, setEmailError] = React.useState<string | undefined>();
@@ -24,6 +29,17 @@ export function LoginForm() {
   >();
   const [formError, setFormError] = React.useState<string | null>(null);
   const [submitting, setSubmitting] = React.useState(false);
+
+  // Already signed in? Skip the form and go straight to the target.
+  React.useEffect(() => {
+    if (isPending || !session) return;
+    const params = new URLSearchParams(window.location.search);
+    const returnTo = params.get("returnTo");
+    const target = isSafeReturnTo(returnTo)
+      ? returnTo
+      : ROLE_HOME[normalizeDashboardRole(session.user.role)];
+    router.replace(target);
+  }, [isPending, session, router]);
 
   const handleSubmit = async () => {
     if (submitting) return;
@@ -47,7 +63,7 @@ export function LoginForm() {
     if (invalid) return;
 
     setSubmitting(true);
-    const { error } = await signIn.email({
+    const { data, error } = await signIn.email({
       email: email.trim(),
       password,
     });
@@ -60,7 +76,13 @@ export function LoginForm() {
 
     const params = new URLSearchParams(window.location.search);
     const returnTo = params.get("returnTo");
-    router.push(isSafeReturnTo(returnTo) ? returnTo : "/dashboard");
+    // Refresh the shared session store with the new cookie before leaving,
+    // so guards/navbar never see the stale logged-out session.
+    await refetch();
+    // Land directly on the role home from the sign-in response; going via
+    // /dashboard would race the cached (logged-out) session store.
+    const roleHome = ROLE_HOME[normalizeDashboardRole(data?.user?.role)];
+    router.push(isSafeReturnTo(returnTo) ? returnTo : roleHome);
     router.refresh();
   };
 

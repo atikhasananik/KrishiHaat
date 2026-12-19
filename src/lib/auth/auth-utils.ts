@@ -10,14 +10,14 @@ interface AuthUserLike {
   role?: string | null;
 }
 
+/** Normalise an arbitrary stored role; unknown/absent behaves as Buyer. */
+export function normalizeAppRole(role?: string | null): AppRole {
+  return role === "operator" || role === "admin" ? role : "user";
+}
+
 /** Map a Better Auth user to the navbar identity, normalising the role. */
 export function toNavbarUser(user: AuthUserLike): NavbarUser {
-  const role: AppRole =
-    user.role === "operator"
-      ? "operator"
-      : user.role === "admin"
-        ? "admin"
-        : "user";
+  const role = normalizeAppRole(user.role);
   return {
     name: user.name ?? "Account",
     email: user.email ?? undefined,

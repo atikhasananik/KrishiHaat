@@ -10,6 +10,7 @@
 
 - **Principal** = DB user loaded by token email: `{ _id, email, role, isVerified, farmName }`. JWT claims (`id,email,role`) are hints; **DB row is authoritative** for role/isVerified (AUTHENTICATION §4).
 - **Roles:** `user` (Buyer) · `operator` · `admin`. Default `user`; self-registration can only produce `user`/`operator` (hook-sanitised, AUTHENTICATION §3.1).
+- **Super admin (ADR-005):** env-derived via `SUPER_ADMIN_EMAIL` (server `.env` only) — the matching DB account has effective role `admin` plus exclusive role-change rights. The flag is recomputed from the DB-loaded email on every request (`verifyToken`), never a stored role or token claim; unset env ⇒ no super admin (fail-closed). The registration hook assigns `admin` at creation only for this email.
 
 ## 2. Middleware Chain (every protected route)
 
@@ -18,7 +19,7 @@ verifyToken (401) → verifyUser | verifyOperator | verifyAdmin (403; operator w
                   → controller → validators (400) → service (ownership re-checks here too) → envelope
 ```
 
-Public routes skip the chain entirely but **must still scope results** (open-only batches; active-only crops — AC-064/C-10 in traceability register). Payment callbacks skip JWT but are authenticated by Validation-API checks (API-SPEC §8).
+Public routes skip the chain entirely but **must still scope results** (open-only batches; active-only crops — AC-064/C-10 in traceability register). The Stripe webhook skips JWT and instead requires a valid signature over the raw request body (API-SPEC §8).
 
 ## 3. Permission Matrix (normative)
 
@@ -44,7 +45,7 @@ Operator-stats and admin-stats endpoints are scoped aggregations — the `operat
 | Resource | Owner key | Read rule | Write rule |
 |---|---|---|---|
 | Order | `buyerEmail` | Buyer: own only. Operator: orders on **own batches** (buyer-list view). Admin: all. | Created by buyer only; status mutated only by payment service / batch cascades |
-| Payment | `buyerEmail` (+ operatorEmail snapshot) | Buyer: own. Admin: all. Operator: via own-batch revenue only (no direct payment-list endpoint in assignment) | Created only by payment service (callbacks/init-failure paths) |
+| Payment | `buyerEmail` (+ operatorEmail snapshot) | Buyer: own. Admin: all. Operator: own-batch payment records | Created by Checkout initiation; finalized only by verified Stripe webhooks |
 | Batch | `operatorEmail` | Public: `open` batches (list); details by id (D-API-4). Operator: own all. Admin: all read-only | Owner-operator only, state-gated |
 | Crop | — (master data) | Public: active. Admin: all | Admin only; delete blocked when referenced (BR-029) |
 | User profile | `_id` = token user | Self; Admin list view (no password data ever) | Self (editable fields only); Admin verify endpoint for `isVerified` |
@@ -67,7 +68,7 @@ Admin unverify ──────▶ writes blocked again immediately (DB re-rea
 ## 6. Admin Privileges & Limits
 
 Admin **can**: crop CRUD/activate, user list/filter, verify/unverify, read all batches/orders/payments, platform stats + chart.
-Admin **cannot** (by design, assignment): place orders, create/edit batches, transition batch fulfilment, alter orders/payments directly, or grant itself via registration (BR-033; first admin is provisioned out-of-band — seed/bootstrap script sets role on a created account, AUTHENTICATION §3 hook must exempt that bootstrap path explicitly in seed code, never in the public signup flow).
+Admin **cannot** (by design, assignment): place orders, create/edit batches, transition batch fulfilment, alter orders/payments directly, or grant itself via registration (BR-033; the first admin is the super admin — the AUTHENTICATION §3 hook assigns `admin` only when the registering email matches `SUPER_ADMIN_EMAIL`, ADR-005). Regular admins **cannot change account roles**: `PATCH /admin/users/:id/role` is super-admin-only (403), and the super admin account itself is untouchable.
 
 ## 7. Failure Behaviour
 

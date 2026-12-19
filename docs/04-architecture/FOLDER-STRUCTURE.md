@@ -42,7 +42,7 @@ src/
 │   │   ├── layout.tsx            # Auth-only layout (no Navbar/Footer)
 │   │   ├── login/page.tsx
 │   │   └── register/page.tsx    # Split-screen per owner direction (branding panel + form panel)
-│   ├── payment/
+│   ├── payments/
 │   │   ├── success/page.tsx      # Reads ?tranId=, shows order details
 │   │   ├── fail/page.tsx
 │   │   └── cancel/page.tsx
@@ -77,7 +77,8 @@ src/
 │   ├── auth/
 │   │   ├── auth-client.ts        # createAuthClient (basePath /api/v1/auth) + inferAdditionalFields
 │   │   └── auth-utils.ts         # role mapping, safe returnTo
-│   ├── api.ts                    # fetch wrapper: base URL, Bearer injection, envelope, 401 handling
+│   ├── api.ts                    # Facade: the single `@/lib/api` entry (re-exports ./api/*)
+│   ├── api/                      # client.ts (base URL, Bearer, envelope, 401 handling) + domain modules (crops/batches/users/stats/orders/payments) + server.ts (RSC-only public catalog fetch)
 │   ├── districts.ts              # Canonical 64-district list (mirror server copy)
 │   └── constants.ts              # Enums (categories, statuses), badge colour map
 ├── hooks/                        # useSessionUser (role-aware), useToken (fetch/refresh JWT), useDebounce (search)
@@ -95,7 +96,7 @@ src/
 | `components/auth/` | AuthBrandPanel, AuthSplitLayout, GoogleLoginButton, AuthNav (session bridge), ProtectedRoute (UX guard) | Fetching protected data without token |
 | `components/layout/footer/` | Footer (brand, link columns, social row, back-to-top) | Fetching protected data without token |
 | `components/batches/` | The single BatchCard used by Home + `/batches` (uniform size, Sold Out state) | Per-page card forks |
-| `lib/api.ts` | **Only** place that knows API base URL + envelope + Bearer injection | Scattering `fetch(API…)` across pages |
+| `lib/api.ts` + `lib/api/` | **Only** place that knows API base URL + envelope + Bearer injection (`client.ts` core; domain modules per resource; `lib/api.ts` facade keeps the single `@/lib/api` import; `server.ts` is RSC-only public fetching and never imported by client components) | Scattering `fetch(API…)` across pages |
 | `lib/auth/` | BetterAuth client (`auth-client.ts`) + role/redirect helpers | Storing server secrets |
 | `hooks/useToken.ts` | Get JWT via `authClient.token()`, cache in memory, refetch on 401-once | `localStorage` long-lived JWT **[Recommendation]** |
 
@@ -111,7 +112,7 @@ src/
 │   ├── env.ts                    # Typed env loading/validation (fail-fast on missing prod secrets) [Recommendation]
 │   ├── db.ts                     # Mongoose connect (or native MongoClient per conflict box) + BetterAuth Db handle
 │   ├── better-auth.ts            # (re-export/shim if auth module owns instance — pick ONE home, see below)
-│   ├── sslcommerz.ts             # store id/passwd, sandbox/live base URLs from env
+│   ├── stripe.config.ts          # Stripe client + server-only secrets
 │   └── gemini.ts                 # GoogleGenAI client factory (env key, server-only)
 ├── middlewares/
 │   ├── verify-token.ts           # JWKS verify → req.user {email, id, role-claim} or 401
@@ -144,12 +145,12 @@ src/
 │   │   ├── order.controller.ts
 │   │   └── order.route.ts
 │   ├── payment/
-│   │   ├── payment.model.ts      # VALID/FAILED/CANCELLED records, valId, cardType
-│   │   ├── payment.validators.ts # callback payload tolerance (form fields)
-│   │   ├── sslcommerz.service.ts # init session, validation-API call, URL builders (env-driven)
-│   │   ├── payment.service.ts    # confirm/fail logic: record + atomic decrement + order transition (idempotent)
-│   │   ├── payment.controller.ts # init result, success/fail/cancel handlers (302s), ipn handler (200 JSON)
-│   │   └── payment.route.ts
+│   │   ├── payments.model.ts     # PENDING/VALID/FAILED/CANCELLED Stripe attempts
+│   │   ├── payments.validation.ts # Payment status query validation
+│   │   ├── payments.stripe.service.ts # Checkout Session + signed webhook settlement
+│   │   ├── payments.service.ts  # Payment history and scoped reads
+│   │   ├── payments.controller.ts # Payment reads + signed Stripe webhook
+│   │   └── payments.route.ts
 │   ├── user/
 │   │   ├── user.model.ts         # Subset schema over BetterAuth `users` collection (read/update profile, verify flags) — see §4 note
 │   │   ├── user.validators.ts    # profile payload; verify payload
@@ -180,7 +181,7 @@ src/
 | `*.model.ts` | Schema, defaults, enums, indexes for one collection | Query business logic beyond model statics |
 | `*.validators.ts` | Payload contracts (types, ranges, enums, required) — shared by controller + tests | Persistence |
 | `middlewares/` | Authentication/authorisation/validation/error pipeline (§7 matrix) | Domain logic |
-| `config/` | Env + external client construction (DB, SSLCommerz, Gemini) | Business rules |
+| `config/` | Env + external client construction (DB, Stripe, Gemini) | Business rules |
 | `utils/` | Pure helpers (tranId, money, districts) — no I/O | State |
 
 ### 4. Note on the `users` collection & models
@@ -191,7 +192,7 @@ BetterAuth owns `users` (+session/account/verification/jwks) through its Mongo a
 
 | File | Purpose |
 |---|---|
-| `krishihaat/.env.local` / `KrishiHaat-Server/.env` | Client public config (API URL, BetterAuth URL, ImgBB key) / server secrets (Mongo, BetterAuth, JWT keys if any, SSLCommerz, Gemini). `.env*.example` files document names without values. |
+| `krishihaat/.env.local` / `KrishiHaat-Server/.env` | Client public config (API URL, BetterAuth URL, ImgBB key) / server secrets (Mongo, BetterAuth, JWT keys if any, Stripe, Gemini). `.env*.example` files document names without values. |
 | `docs/04-architecture/API-SPEC.md` | Endpoint contracts (this design set) — keep in sync with `routes/index.ts` mounts. |
 | `docs/03-research/*` | Evidence base for every framework choice above (F-numbers). |
 

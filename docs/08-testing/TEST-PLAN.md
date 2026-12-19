@@ -2,15 +2,15 @@
 
 | Field | Value |
 |---|---|
-| Version | 1.0 — 17 Dec 2026 · **Strategy only — no tests written by this task** |
-| Inputs | Assignment; PRD §9–10; BRD; SRS; `ACCEPTANCE-CRITERIA.md` (AC-001…074); ARCHITECTURE/API-SPEC/AUTHENTICATION/AUTHORIZATION/DATABASE/INDEXES; ORDER-LIFECYCLE/INVENTORY-MANAGEMENT/PAYMENT-FLOW; TECHNICAL-RESEARCH F-42/F-43 (tooling) |
-| Case ID scheme | **TC-001…TC-074 mirror AC-001…074** (same numbering promised in REQUIREMENTS-TRACEABILITY); TC-075…082 are unit-only additions. Full step-level cases for the critical subset live in `CRITICAL-TEST-CASES.md` under the *same* TC IDs (no duplicates). |
+| Version | 1.1 — 19 Dec 2026 · **Strategy; focused Stripe validation/signature unit tests added, integration cases remain planned** |
+| Inputs | Assignment; PRD §9–10; BRD; SRS; `ACCEPTANCE-CRITERIA.md` (AC-001…075); ARCHITECTURE/API-SPEC/AUTHENTICATION/AUTHORIZATION/DATABASE/INDEXES; ORDER-LIFECYCLE/INVENTORY-MANAGEMENT/PAYMENT-FLOW; TECHNICAL-RESEARCH F-42/F-43 (tooling) |
+| Case ID scheme | **TC-001…TC-074 mirror AC-001…074**; TC-075…082 are unit-only additions; TC-083 covers Stripe-only AC-075/ADR-010. Full step-level cases for the critical subset live in `CRITICAL-TEST-CASES.md` under the *same* TC IDs (no duplicates). |
 
 ## 1. Objectives & Scope
 
 **Objectives:** prove every mandatory assignment requirement behaves correctly — especially money/stock correctness (no oversell, no unvalidated confirmation), role isolation, and production deployability (the assignment's 0-mark traps).
 
-**In scope:** all SRS FR/NFR via AC-001…074 + unit additions TC-075…082; three role journeys; SSLCommerz sandbox browser + IPN paths; responsive/reload/session behaviour.
+**In scope:** all SRS FR/NFR via AC-001…074 + unit additions TC-075…082; core Stripe Checkout/webhook coverage AC-075/TC-083; three role journeys; responsive/reload/session behaviour.
 **Out of scope:** real-money payments, load/performance beyond smoke (assignment sets no budgets — SRS NFR-010 is [R]), penetration testing beyond the §6 probe set, physical fulfilment, email-deliverability (no email verification in assignment flow).
 
 ## 2. Test Levels & Tooling (from official docs, F-42/F-43)
@@ -18,14 +18,14 @@
 | Level | Tool **[Recommendation]** | What it covers here | Notes (verified) |
 |---|---|---|---|
 | Unit | **Vitest** (`npm i -D vitest`, `*.test.*`, `vitest run`) | Validators, money/totals, tranId gen, district list, state-machine logic, service logic with mocked repos/clients | Docs tip: Vite ≥6.4 / Node ≥22.12 — project Node is v24.x ✅ (check at install) |
-| Integration (API+DB) | Vitest **against the Express app + ephemeral test MongoDB** (in-memory or disposable Atlas DB **[build choice]**) | Endpoint contracts, middleware matrix, DB ops/indexes/uniques, aggregation correctness, payment service with **mocked** SSLCommerz client | Mock at the `sslcommerz.service` boundary — provider HTTP never in unit/integration runs |
-| E2E | **Playwright** (`@playwright/test`, Chromium+Firefox+WebKit projects, mobile emulation) | Role journeys U-1…U-9, forms, guards/reload, responsive viewports, payment *pages* up to gateway redirect | Sandbox payment completion in E2E is environment-dependent — critical money assertions live at integration level (mocked provider) + one staging sandbox smoke (TC-048 prod variant) |
+| Integration (API+DB) | Vitest **against the Express app + ephemeral test MongoDB** (in-memory or disposable Atlas DB **[build choice]**) | Endpoint contracts, middleware matrix, DB ops/indexes/uniques, aggregation correctness, payment service with mocked Stripe events/API | Mock Stripe at the service boundary — provider HTTP never in unit/integration runs |
+| E2E | **Playwright** (`@playwright/test`, Chromium+Firefox+WebKit projects, mobile emulation) | Role journeys U-1…U-9, forms, guards/reload, responsive viewports, payment *pages* up to Stripe redirect | Stripe test-mode completion in E2E is environment-dependent — critical money assertions live at integration level (mocked events) + one staging webhook smoke (TC-048 prod variant) |
 | Security probes | Vitest API tests (401/403/IDOR matrix) + Playwright (session/cookie behaviour) | §6 set | No scanner tooling researched/adopted in this plan |
 | Visual/responsive | Playwright viewport projects (360/768/1280) + screenshots | NFR-002/003 (AC-068/069) | Screenshot baselines only after design freeze |
 
 ## 3. Entry / Exit Criteria
 
-**Entry:** seed builders produce BR-043 volumes on a scratch DB; env names present (values dummy except sandbox/staging); apps build (`AC-072` clean-build passes first).
+**Entry:** seed builders produce BR-043 volumes on a scratch DB; env names present (Stripe test credentials only in local/staging secret stores); apps build (`AC-072` clean-build passes first).
 **Exit (release gate = PRD §10):** all P0 cases pass; P1 ≥ 95% pass with no open Sev1/Sev2 defects; AC-071 production smoke green; no test-to-prod data leakage (test DBs destroyed/rotated after runs).
 
 **Defect severity:** Sev1 = money/stock/authz wrong (oversell, unvalidated confirm, cross-role data) — blocks release · Sev2 = core journey broken · Sev3 = cosmetic/usability.
@@ -35,7 +35,7 @@
 - **Fixtures (planned):** accounts B-1/B-2 (buyers), O-1 (verified), O-2 (unverified), O-3 (verified #2), A-1 (admin, seeded role); crops across all 6 categories; batches in every state (open, sold-out, dispatched, delivered, cancelled-pending-refund); orders/payments in every status combo (DATABASE §6 invariant table).
 - **Builders over factories-of-record:** seed via the same services/APIs the app uses where feasible (auth users via BetterAuth signup; batches via operator service) so fixtures can't drift from real invariants; direct inserts only for historical payment rows.
 - **Isolation:** fresh DB per suite run (or per-file reset); payment `tranId`s generated per run (uniqueness constraints make collisions visible, AC-043).
-- **Secrets:** sandbox credentials via CI/host env only; never committed fixtures with real keys.
+- **Secrets:** Stripe test credentials via CI/host env only; never committed fixtures with real keys.
 
 ## 5. Level Plans
 
@@ -43,16 +43,16 @@
 Validators (password/qty/batch/crop payloads incl. boundaries AC-002/042), money rounding + total formula (TC-075/076), tranId format/uniqueness/≤30 chars (TC-077), district list = 64 unique entries (TC-078), status-transition matrix incl. illegal edges (TC-079), error-envelope mapping, stock-guard result interpretation (mocked model returning doc/null), AI grounding-context builder (only open batches selected), JWT payload handling with expired/tampered fixtures (TC-080), pagination math (`skip/totalPages` for total=0/9/10) (TC-081), list-match builder (single source for page+count, TC-082).
 
 ### 5.2 Integration (Vitest + test DB) — API, DB, auth, payment service
-Endpoint contract pack per API-SPEC (envelope, codes, D-API-3); middleware matrix (401/403/isVerified — TC-011/012/013); DB ops: unique indexes reject duplicates (TC-074/018), reference existence (bogus cropId), cascades (TC-027…029), aggregations recomputed independently (TC-053/056/057), index presence (`getIndexes` audit); auth: signup sanitisation hook (TC-003), Google-role default via mocked provider profile **[build-time tactic]**; payment service with mocked provider: VALID confirm (TC-048), VALIDATED replay (TC-045 companion), mismatch → failed (TC-049), fail/cancel (TC-050/051), **duplicate notification** (deliver success twice + IPN → one VALID row, one decrement — critical case C-03).
+Endpoint contract pack per API-SPEC (envelope, codes, D-API-3); middleware matrix (401/403/isVerified — TC-011/012/013); DB ops: unique indexes reject duplicates (TC-074/018), reference existence (bogus cropId), cascades (TC-027…029), aggregations recomputed independently (TC-053/056/057), index presence (`getIndexes` audit); auth: signup sanitisation hook (TC-003), Google-role default via mocked provider profile **[build-time tactic]**; payment service with mocked Stripe events/API: matching paid event confirms (TC-048), webhook replay is idempotent (TC-045 companion), amount/currency/metadata mismatch does not confirm (TC-049), async failure/expiry (TC-050/051), duplicate webhook delivery changes stock once (critical case C-03).
 
 ### 5.3 E2E (Playwright) — journeys
 Buyer: register→browse→details→order→gateway-redirect-boundary→tracking (TC-001/010/031…059 subset). Operator: register→banner→verify(via admin UI)→create batch→dispatch→deliver; cancel path (TC-005/013/014/021/027/029). Admin: crops CRUD, users verify, tables/chart (TC-017…020/057/058). Payment pages render correctly for success/fail/cancel fixtures (TC-048/050 page-level; money assertions at integration level). **Frontend-specific:** form errors/live totals (TC-002/041/042 UI half), loading skeletons under throttling (TC-067), empty states (TC-066), responsive projects at 360/768/1280 (TC-068), **route refresh on every dashboard route** (TC-010), **session persistence across reload + token refetch** (TC-010/011).
 
 ### 5.4 Security testing
-401-missing/tampered/expired JWT (TC-011), 403 role matrix incl. operator-without-verified (TC-012/013), **role escalation**: profile payload role/isVerified tamper (TC-016), registration `admin` attempt (TC-003), IDOR probes: other buyer's order id, other operator's batch edit/orders (TC-024/030/054), public-endpoint scoping leak check (TC-064), invalid payment callbacks (unknown tranId, amount mismatch — TC-049), CORS foreign-origin preflight (TC-070), secret scan of bundle/repo (TC-070).
+401-missing/tampered/expired JWT (TC-011), 403 role matrix incl. operator-without-verified (TC-012/013), **role escalation**: profile payload role/isVerified tamper (TC-016), registration `admin` attempt (TC-003), IDOR probes: other buyer's order id, other operator's batch edit/orders (TC-024/030/054), public-endpoint scoping leak check (TC-064), invalid Stripe webhook signatures and signed amount/currency mismatch (TC-049/083), CORS foreign-origin preflight (TC-070), secret scan of bundle/repo (TC-070).
 
 ### 5.5 Critical business testing
-See CRITICAL-TEST-CASES.md (C-01…C-08 = TC-045, 048, 049, 050, 051, 011, 012, 010 expansions). Core: concurrent last-kg race with parallel valid payments (repeat ×20 runs to smoke out flakiness), duplicate callback+IPN, failed/cancelled leave stock untouched, post-hoc invariant audit (`availableKg ≥ 0`, sold = Σ paid qty).
+See CRITICAL-TEST-CASES.md (C-01…C-08 = TC-045, 048, 049, 050, 051, 011, 012, 010 expansions). Core: concurrent last-kg race with parallel signed paid events (repeat ×20 runs to smoke out flakiness), duplicate webhook delivery, failed/expired sessions leave stock untouched, Checkout cancel redirect changes no state, post-hoc invariant audit (`availableKg ≥ 0`, sold = Σ paid qty).
 
 ## 6. Master Case Register (TC-001…082)
 
@@ -142,19 +142,20 @@ Preconditions/steps/expected for TC-001…074 are normative in `ACCEPTANCE-CRITE
 | TC-080 | JWT verify fixtures (exp/iss/aud/kid) | Unit | P1 |
 | TC-081 | Pagination math edge totals | Unit | P1 |
 | TC-082 | List match-builder single-source | Unit+Integration | P1 |
+| TC-083 | Stripe webhook settlement (AC-075, ADR-010) | Integration (signed event fixtures) + Stripe test-mode staging smoke | **P0** |
 
 ## 7. Environments
 
 | Env | Purpose | Data | Payment/AI |
 |---|---|---|---|
-| Local | Dev + unit/integration | Ephemeral test DB | Mocked SSLCommerz/Gemini clients |
+| Local | Dev + unit/integration | Ephemeral test DB | Mocked Stripe/Groq clients |
 | CI | PR gate: unit+integration+E2E(chromium) | Fresh DB per run | Mocked |
-| Staging | Sandbox E2E + IPN reachability | Seeded demo volumes | **Real sandbox** store + test Gemini key |
-| Production | AC-071/073 smoke only | Live seed | Sandbox-mode store creds (assignment) |
+| Staging | Stripe test-mode E2E + webhook reachability | Seeded demo volumes | Stripe test credentials + test Gemini key |
+| Production | AC-071/073 smoke only | Live seed | Owner-approved payment mode and supported-country Stripe credentials |
 
 ## 8. Risks & Mitigations
 
-- Sandbox callbacks/IPN unreachable from localhost → money-path E2E only on staging; integration uses mocks (TC-047/048 split).
+- Stripe webhook delivery requires a reachable listener → use Stripe CLI locally and staging endpoint for test-mode E2E; integration uses signed event fixtures (TC-047/048 split).
 - Gemini free-tier quota during demo runs → mock in CI; staging key monitored; friendly-error path is itself tested (TC-062).
 - Race-test flakiness → TC-045 repeats ×20 and asserts invariants, treats timing variance as data, not failures.
 - BetterAuth version drift (adapter import paths, F-14) → pin versions; re-run TC-001…014 on any auth upgrade.

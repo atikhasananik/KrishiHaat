@@ -19,7 +19,8 @@
 | `DashboardSidebar` | Client | role, collapsed, onToggle | P-11 shell | Off-canvas <lg w/ scrim; icon rail collapsed; `aria-current=page` |
 | `Topbar` | Client/Server mix | title, user | Dashboards | Sticky 64px; avatar menu same component as Navbar |
 | `HeroSection` (+ `HeroBackgroundSlider`, `HeroForegroundImage`, `HeroContent`, `HeroSliderControls`, `slides.ts`) | Client (slider state/interval; copy rotates per slide per C14, search/CTAs static) | slides config (single source incl. kicker/heading/subtext) | Home (P-01) | v1.4 slider per DESIGN §8/§22 C13/C14: one active-index drives bg+fg+text, 6s autoplay pauses on hover/focus/toggle, reduced-motion disables autoplay+crossfade; controls keyboard-operable with labelled buttons |
-| `HowItWorksSection` (+ `ProcessStep`, `steps.ts` data) | Client (`whileInView` reveals) | steps array (single source; reused later on About) | Home (P-01), About (P-02) | Sand band, connected journey: desktop dashed connector behind icons / mobile vertical timeline; semantic `<ol>`, icons aria-hidden, reduced-motion safe |
+| `HowItWorksSection` (+ `ProcessStep`, `steps.ts` data) | Client (`whileInView` reveals) | Home steps array; `ProcessStep` reused with About-specific copy from `about-process-steps.ts` | Home (P-01), About (P-02) | Sand band, connected journey: desktop dashed connector behind icons / mobile vertical timeline; semantic `<ol>`, icons aria-hidden, reduced-motion safe; homepage copy stays unchanged |
+| About page sections (`AboutHero`, `AboutStorySection`, `MissionVisionSection`, `AboutProcessSection`, `StakeholdersSection`, `BenefitsSection`, `ClosingCtaSection`) + `SectionHeading`, `Reveal`, `about-process-steps.ts` | Sections server-rendered; `Reveal` and connected process use Motion client components | Static project-grounded copy; About-specific four-step data reuses `ProcessStep` | About (P-02) | Editorial photo-led hero, documented middleman problem, mission/vision, mobile-aware process timeline, stakeholder cards, unboxed benefit list, closing CTAs; verified local photography; reduced-motion-aware reveals; no fabricated metrics |
 | `CropsInSeasonSection` (+ `CropCard`, `mock-crops.ts` data) | Section server; cards client (`whileInView`) | `SeasonalCrop[]` (mock until API — C16) | Home (P-01) | Cream band, 3/2/1 grid, equal-height cards; whole card never a link (explicit Explore action → `/batches?category=…`) |
 | `FieldsToTableSection` (+ `JourneyStage`, `stages.ts` data) | Client (`whileInView` reveals) | stages array (existing project photography only) | Home (P-01) | Deep Forest editorial band; desktop dashed connectors in grid gaps, mobile vertical segments; image zoom hover (motion-safe) |
 | `BuyerTestimonialsSection` (+ `FeaturedTestimonial`, `TestimonialCard`, `CustomerAvatar`, `mock-testimonials.ts`) | Client (reveals) | `BuyerTestimonial[]` (dev mock until API — C18; empty ⇒ empty state) | Home (P-01) | Editorial featured+supporting layout on cream; stars only when rating data exists; initials avatars |
@@ -29,7 +30,8 @@
 
 | Component | Type | Props / states | Used on | Notes |
 |---|---|---|---|---|
-| `BatchCard` | Server (hover anim via client wrapper **[Rec]**) | `batch`, variant `grid` | P-01, P-03 | Equal height (flex + mt-auto); image 4/3; Sold-Out chip overlay; clamp title 2 lines; kg caption from StockProgress; whole-card-as-link **forbidden** (explicit button) |
+| `BatchCard` | Server (hover anim via client wrapper **[Rec]**) | `batch`, variant `grid` | P-03 | Equal height (flex + mt-auto); image 4/3; Sold-Out chip overlay; clamp title 2 lines; kg caption from StockProgress; whole-card-as-link **forbidden** (explicit button) |
+| `OpenHarvestBatchCard` | Server with a small client image fallback | `batch` | P-01 | Six newest open batches with stock, fetched through public catalog API; shadcn Card/Badge/Button, equal-height responsive grid, image fallback, explicit details action |
 | `StockProgress` | Server | `availableKg,totalKg` | BatchCard, P-04 | `role=progressbar` aria-valuenow/min/max + visible caption "X of Y kg left"; brand-700 fill on sand track; width transition 400ms (reduced-motion: instant) |
 | `OperatorCard` | Server | farmName, operatorName, district, verified | P-04 | Shield-check "Verified operator" chip only when true (never decorative) |
 | `StatusBadge` / `PaymentBadge` | Server | `status` enum | Cards, tables, tracking | ONE colour map (DESIGN §2) + text label always; refund_pending plum distinct from failed red |
@@ -86,14 +88,14 @@
 | Component | Type | Props / states | Used on | Notes |
 |---|---|---|---|---|
 | `Toaster` (sonner mount) | Client | position/config per DESIGN §20 | Root layout | success/error/danger accent icons; no duplicate toasts per action |
-| `ChatPanel` | Client | messages[], onSend, state idle\|loading\|error | P-05 | Auto-scroll **[Rec: only if near bottom]**, composer 44px+, char hint |
-| `ChatBubble` | Client | role user\|assistant\|error, text | P-05 | Assistant bubbles left (sand), user right (brand-700/white); error variant = retry button inline |
-| `TypingIndicator` | Client | — | P-05 | Three-dot pulse (static under reduced-motion), `aria-label="Assistant is thinking"` |
-| `SuggestionChips` | Client | prompts[] | P-05 empty state | 3 grounded starter prompts (DB-backed topics) |
+| `ChatPanel` | Client | messages[], onSend, state idle\|loading\|error | P-05 | Auto-scroll **[Rec: only if near bottom]**, composer 44px+, char hint. On the `/ai-assistant` page (`KrishiAiAssistantPage` + `KrishiAiMessageList`/`KrishiAiComposer`); Groq-backed via login-only `POST /api/v1/ai/chat` with live open-batch grounding and DB-persisted history (ADR-006/007); chat and saved-history failures have retry paths; floating widget removed by owner direction, route-only access, v1.19/C33–C37 |
+| `ChatBubble` | Client | role user\|assistant\|error, text | P-05 | Assistant bubbles left (sand), user right (brand-700/white); error variant = retry button inline. Shipped as `KrishiAiMessageBubble` (user on brand-900; error = danger tint + retry) |
+| `TypingIndicator` | Client | — | P-05 | Three-dot pulse (static under reduced-motion), `aria-label="Assistant is thinking"`. Shipped as `KrishiAiTypingIndicator` |
+| `SuggestionChips` | Client | prompts[] | P-05 empty state | 3 grounded starter prompts (DB-backed topics). Shipped as welcome cards + contextual chips (`suggestions.ts`); topics are guidance-only until the backend grounds replies in live data |
 
 ## 7. Component → Page Trace (condensed)
 
-Navbar/Footer→P-01…05 · BatchCard/StockProgress→P-01,P-03,P-04 · OrderForm→P-04 · DistrictSelect→P-04,P-07,P-12,P-17 · ConfirmModal→P-18,P-21,P-22 · StatCard→P-13,P-16,P-20,P-24 · ChartCard→P-20 · DataTable family→P-14,P-15,P-18,P-19,P-21,P-22,P-23,P-24 · Chat*→P-05 · Skeleton/Empty/Error→all data pages.
+Navbar/Footer→P-01…05 · About sections/SectionHeading/Reveal→P-02 · BatchCard/StockProgress→P-01,P-03,P-04 · OrderForm→P-04 · DistrictSelect→P-04,P-07,P-12,P-17 · ConfirmModal→P-18,P-21,P-22 · StatCard→P-13,P-16,P-20,P-24 · ChartCard→P-20 · DataTable family→P-14,P-15,P-18,P-19,P-21,P-22,P-23,P-24 · Chat*→P-05 · Skeleton/Empty/Error→all data pages.
 
 ## 8. Build Order **[Recommendation]**
 

@@ -108,13 +108,20 @@ export function DashboardSidebar({
                           )
                         }
                         className={cn(
-                          "h-9 text-[13.5px] font-medium text-ink group-data-[collapsible=icon]:mx-auto",
+                          "relative h-9 text-[13.5px] font-medium text-ink transition-colors group-data-[collapsible=icon]:mx-auto",
                           active &&
-                            "bg-brand-100 font-semibold text-brand-900 hover:bg-brand-100 hover:text-brand-900",
+                            "bg-brand-100 font-semibold text-brand-900 before:absolute before:inset-y-1.5 before:left-0 before:w-0.5 before:rounded-full before:bg-brand-700 hover:bg-brand-100 hover:text-brand-900",
                           locked && "opacity-55",
                         )}
                       >
-                        <Icon aria-hidden className="size-4" />
+                        <span
+                          className={cn(
+                            "flex size-6 shrink-0 items-center justify-center rounded-md",
+                            active && "bg-white/70",
+                          )}
+                        >
+                          <Icon aria-hidden className="size-4" />
+                        </span>
                         <span>{item.label}</span>
                       </SidebarMenuButton>
                       {locked ? (

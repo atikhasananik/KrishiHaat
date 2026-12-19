@@ -1,0 +1,123 @@
+import Link from "next/link";
+import { Loader2 } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import {
+  Table,
+  TableBody,
+  TableCaption,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
+import { RemoteImage } from "@/components/dashboard/shared/remote-image";
+import { StatusBadge } from "@/components/dashboard/shared/status-badge";
+import { formatBdt, formatDate } from "@/lib/dashboard/format";
+import type { Order } from "@/lib/api";
+
+function paymentBadge(order: Order) {
+  if (order.paymentStatus === "paid") return <StatusBadge status="paid" />;
+  if (order.paymentStatus === "refund_pending")
+    return <StatusBadge status="refund_pending" />;
+  return <StatusBadge status="unpaid" />;
+}
+
+/** Desktop table + mobile cards for the buyer order list (shared data/handlers). */
+export function OrdersTable({
+  orders,
+  payingId,
+  onPay,
+}: {
+  orders: Order[];
+  payingId: string | null;
+  onPay: (order: Order) => void;
+}) {
+  return (
+    <>
+            <div className="hidden md:block">
+              <Table>
+                <TableCaption className="sr-only">Your pre-orders</TableCaption>
+                <TableHeader>
+                  <TableRow className="hover:bg-transparent">
+                    <TableHead className="pl-5 text-xs text-muted-foreground">Harvest</TableHead>
+                    <TableHead className="text-xs text-muted-foreground">Qty</TableHead>
+                    <TableHead className="text-xs text-muted-foreground">Total</TableHead>
+                    <TableHead className="text-xs text-muted-foreground">Harvest date</TableHead>
+                    <TableHead className="text-xs text-muted-foreground">Order</TableHead>
+                    <TableHead className="text-xs text-muted-foreground">Payment</TableHead>
+                    <TableHead className="pr-5 text-right text-xs text-muted-foreground">Action</TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {orders.map((order) => (
+                    <TableRow key={order._id}>
+                      <TableCell className="pl-5">
+                        <div className="flex items-center gap-3">
+                          <RemoteImage src={order.image} alt={order.batchTitle} className="size-10 shrink-0 rounded-lg" />
+                          <div className="min-w-0">
+                            <p className="max-w-52 truncate font-medium text-ink">{order.batchTitle}</p>
+                            <p className="truncate text-xs text-muted-foreground">{order.farmName}</p>
+                          </div>
+                        </div>
+                      </TableCell>
+                      <TableCell className="text-sm text-muted-foreground tabular-nums">{order.quantityKg} kg</TableCell>
+                      <TableCell className="text-sm font-semibold whitespace-nowrap text-ink tabular-nums">{formatBdt(order.totalAmount)}</TableCell>
+                      <TableCell className="text-sm whitespace-nowrap text-muted-foreground tabular-nums">{formatDate(order.harvestDate)}</TableCell>
+                      <TableCell><StatusBadge status={order.status} /></TableCell>
+                      <TableCell>{paymentBadge(order)}</TableCell>
+                      <TableCell className="pr-5 text-right">
+                        {order.status === "pending" ? (
+                          <Button size="sm" className="h-7 text-[11px]" disabled={payingId === order._id} onClick={() => void onPay(order)}>
+                            {payingId === order._id ? (
+                              <Loader2 aria-hidden className="animate-spin motion-reduce:animate-none" />
+                            ) : null}
+                            Pay now
+                          </Button>
+                        ) : (
+                          <Link href={`/batches/${order.batchId}`} className="text-xs font-medium text-brand-700 hover:underline hover:underline-offset-4">
+                            View harvest
+                          </Link>
+                        )}
+                      </TableCell>
+                    </TableRow>
+                  ))}
+                </TableBody>
+              </Table>
+            </div>
+
+            <ul className="grid gap-3 p-4 md:hidden">
+              {orders.map((order) => (
+                <li key={order._id} className="rounded-xl border border-line p-3">
+                  <div className="flex items-start gap-3">
+                    <RemoteImage src={order.image} alt={order.batchTitle} className="size-11 shrink-0 rounded-lg" />
+                    <div className="min-w-0 flex-1">
+                      <p className="truncate text-sm font-semibold text-ink">{order.batchTitle}</p>
+                      <p className="truncate text-xs text-muted-foreground">{order.farmName}</p>
+                      <p className="text-[11px] text-muted-foreground tabular-nums">Harvests {formatDate(order.harvestDate)}</p>
+                    </div>
+                  </div>
+                  <div className="mt-3 grid grid-cols-2 gap-2">
+                    <div>
+                      <p className="text-[11px] text-muted-foreground">Quantity</p>
+                      <p className="text-sm font-semibold text-ink tabular-nums">{order.quantityKg} kg</p>
+                    </div>
+                    <div>
+                      <p className="text-[11px] text-muted-foreground">Total</p>
+                      <p className="text-sm font-semibold text-ink tabular-nums">{formatBdt(order.totalAmount)}</p>
+                    </div>
+                  </div>
+                  <div className="mt-3 flex flex-wrap items-center gap-2">
+                    <StatusBadge status={order.status} />
+                    {paymentBadge(order)}
+                    {order.status === "pending" ? (
+                      <Button size="sm" className="ml-auto h-7 text-[11px]" disabled={payingId === order._id} onClick={() => void onPay(order)}>
+                        Pay now
+                      </Button>
+                    ) : null}
+                  </div>
+                </li>
+              ))}
+            </ul>
+    </>
+  );
+}

@@ -25,9 +25,9 @@
 
 ## 3. Release-Level Done (submission)
 
-- [ ] PRD §10 release gate fully green (deployment, prod sandbox payments, Challenges 1–4, seed/accounts, hygiene, UX rules).
+- [ ] PRD §10 release gate fully green (deployment, Stripe test-mode payment/webhook flow, Challenges 1–4, seed/accounts, hygiene, UX rules).
 - [ ] Critical cases TC-010/011/012/045/048/049/050/051 pass on staging/prod-like env.
-- [ ] Production: no CORS/404/504, reload-safe routes, logged-in never bounced to Login, SSLCommerz callbacks on deployed server (AC-071).
+- [ ] Production: no CORS/404/504, reload-safe routes, logged-in never bounced to Login, Stripe webhook reachable on deployed server (AC-071).
 - [ ] Seed volumes + Admin/Operator/User test accounts verified **on the live site** (AC-073).
 - [ ] READMEs complete both repos (purpose, live URL, credentials, features incl. AI, packages); ≥20 client + ≥12 server meaningful commits verified by `git log --oneline | wc -l` per repo.
 - [ ] `.env` files untracked; secret scan clean; Gemini key server-only (AC-063/070).

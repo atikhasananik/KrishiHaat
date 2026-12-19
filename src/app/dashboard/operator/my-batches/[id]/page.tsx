@@ -2,6 +2,7 @@
 
 import { use } from "react";
 import { useEffect, useState } from "react";
+import { useSession } from "@/lib/auth/auth-client";
 import Link from "next/link";
 import {
   ArrowLeft,
@@ -47,7 +48,10 @@ export default function BatchOrdersPage({
   const [error, setError] = useState<string | null>(null);
   const [reloadKey, setReloadKey] = useState(0);
 
+  const { data: session, isPending } = useSession();
+
   useEffect(() => {
+    if (isPending || !session) return;
     let cancelled = false;
     (async () => {
       try {
@@ -69,7 +73,7 @@ export default function BatchOrdersPage({
     return () => {
       cancelled = true;
     };
-  }, [id, reloadKey]);
+  }, [id, reloadKey, session?.user.id, isPending, session]);
 
   const loading = data === null && !error;
 
@@ -171,7 +175,10 @@ export default function BatchOrdersPage({
                       <p className="mt-1 text-xs text-muted-foreground">
                         {order.buyerPhone} · {order.deliveryDistrict} · {order.quantityKg} kg
                       </p>
-                      <p className="truncate text-xs text-muted-foreground">{order.deliveryAddress}</p>
+                      <p className="mt-0.5 text-xs break-words text-muted-foreground">
+                        <span className="text-muted-foreground/70">Deliver to </span>
+                        {order.deliveryAddress}
+                      </p>
                       <div className="mt-2 flex gap-2">
                         <StatusBadge status={order.status} />
                         <StatusBadge status={order.paymentStatus === "paid" ? "paid" : order.paymentStatus} />

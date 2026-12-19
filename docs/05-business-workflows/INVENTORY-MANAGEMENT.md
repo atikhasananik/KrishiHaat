@@ -65,7 +65,7 @@ Concurrency: two simultaneous payments serialise on the batch document; the seco
 | Two buyers, ample stock | Both atomic decrements succeed sequentially; final available = initial − Σqty |
 | Two buyers, last kg (the race) | Exactly one decrement matches; loser → refund-pending path (§4). Both payments may be VALID at the gateway — money evidence retained for the loser (PAYMENT-FLOW §4.3) |
 | Same buyer double-clicks Pay / resubmits order form | Client disables submit in-flight (UX); server: second create makes a *second* pending order (distinct tranId) — only payments actually validated decrement. No dedupe key exists at order level by design; **[Recommendation]** UI-level idempotency (disable + ignore duplicate submit-token) to avoid accidental double orders — server remains safe regardless |
-| Payment callback + IPN race for same tranId | Payment partial-unique index + conditional order transition make the second arrival a no-op (PAYMENT-FLOW §8) |
+| Duplicate Stripe webhook for the same payment | Stored event IDs, transaction, and conditional order transition make a repeated delivery a no-op (PAYMENT-FLOW §4) |
 | Order create races batch edit (totalKg) | Edit is a conditional update on observed `availableKg` (INDEXES §7.2); order create re-reads batch fresh — worst case buyer gets a clean 400 to retry |
 | Order create races batch cancel/dispatch | Order create checks `status='open'` at read; if cancel lands first, create fails 400/404-class; if create lands first (pending exists), cancel cascade leaves `pending` untouched (it never paid) and payment validation's guard (`status='open'`) then fails ⇒ refund-pending-if-paid / failed-if-not — consistent either way |
 
@@ -73,7 +73,7 @@ Concurrency: two simultaneous payments serialise on the batch document; the seco
 
 - **Form double-submit:** UX disable + server tolerance (two pendings, at most the paid ones decrement). No harm to stock invariant.
 - **Payment retry after FAILED:** order is terminal `failed` → buyer creates a **new order** (new tranId); no stock interaction. (Retry-reusing-same-order variant is D-ORD-2 in ORDER-LIFECYCLE §2 — whichever is chosen, tranId uniqueness per attempt-charge must hold: re-init same tranId is safe only because gateway-side duplicate validation yields VALIDATED handling, F-33.)
-- **Callback/IPN duplicates:** see PAYMENT-FLOW §8 (idempotency keys: `tranId` unique on orders + partial-unique VALID payments).
+- **Webhook duplicates:** see PAYMENT-FLOW §4 (stored Stripe event IDs, transactional settlement, and conditional state updates).
 - **Cascade re-runs:** predicate-based `updateMany` (INDEXES Q-16) — safe to repeat.
 
 ## 7. Stock Availability After Payment Validation (ordering guarantees)
@@ -81,7 +81,7 @@ Concurrency: two simultaneous payments serialise on the batch document; the seco
 Sequence per successful payment (PAYMENT-FLOW §4): **validate with provider → insert VALID payment (deduped by tranId) → atomic decrement → conditional order confirm.** Guarantees:
 - Decrement happens **iff** a VALID, amount-matching payment exists (BR-005/045).
 - Order confirms **iff** decrement succeeded — no confirmed-without-stock, no decremented-without-confirmation (vanishing-batch branch routes to refund-pending instead).
-- Every intermediate crash state is recoverable: payment-row-without-transition replays identically via IPN/callback retry (§8 PAYMENT-FLOW). **[Decision D-INV-1]** no background sweeper in v1; recovery is triggered by notification replay (+ optional admin audit query comparing VALID payments vs order states — reconciliation, PAYMENT-FLOW §9).
+- Payment/order/stock writes commit in one MongoDB transaction; if the transaction aborts, Stripe can safely retry its webhook. Reconciliation compares VALID payments with paid/refund-pending orders (PAYMENT-FLOW §6).
 
 ## 8. Consistency After Cancellation
 

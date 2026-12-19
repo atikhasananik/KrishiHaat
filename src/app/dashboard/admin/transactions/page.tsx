@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { useSession } from "@/lib/auth/auth-client";
 import { ReceiptText, RefreshCw, TriangleAlert } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -26,6 +27,7 @@ import {
 
 const FILTERS: { label: string; value: PaymentRecordStatus | undefined }[] = [
   { label: "All", value: undefined },
+  { label: "PENDING", value: "PENDING" },
   { label: "VALID", value: "VALID" },
   { label: "FAILED", value: "FAILED" },
   { label: "CANCELLED", value: "CANCELLED" },
@@ -37,7 +39,10 @@ export default function AdminTransactionsPage() {
   const [error, setError] = useState<string | null>(null);
   const [reloadKey, setReloadKey] = useState(0);
 
+  const { data: session, isPending } = useSession();
+
   useEffect(() => {
+    if (isPending || !session) return;
     let cancelled = false;
     (async () => {
       try {
@@ -59,7 +64,7 @@ export default function AdminTransactionsPage() {
     return () => {
       cancelled = true;
     };
-  }, [reloadKey, status]);
+  }, [reloadKey, status, session?.user.id, isPending, session]);
 
   const chooseFilter = (value: PaymentRecordStatus | undefined) => {
     if (value === status) return;
@@ -111,7 +116,17 @@ export default function AdminTransactionsPage() {
 
       <div className="mt-4 overflow-hidden rounded-2xl border border-line bg-white">
         {loading ? (
-          <div aria-busy="true" aria-label="Loading transactions" className="space-y-3 p-5">
+          <div aria-busy="true" aria-label="Loading transactions" className="p-4 lg:p-5">
+            <div className="grid gap-3 lg:hidden" aria-hidden="true">
+              {[0, 1, 2].map((row) => (
+                <div key={row} className="space-y-2.5 rounded-xl border border-line p-3">
+                  <Skeleton className="h-3.5 w-2/3" />
+                  <Skeleton className="h-3 w-1/2" />
+                  <Skeleton className="h-3 w-1/3" />
+                </div>
+              ))}
+            </div>
+            <div className="hidden space-y-3 lg:block">
             {[0, 1, 2, 3].map((row) => (
               <div key={row} className="flex items-center gap-3">
                 <Skeleton className="h-4 w-36 max-w-full" />
@@ -119,6 +134,7 @@ export default function AdminTransactionsPage() {
                 <Skeleton className="ml-auto h-5 w-16 rounded-full" />
               </div>
             ))}
+            </div>
           </div>
         ) : error ? (
           <div className="flex flex-col items-center px-6 py-12 text-center">
@@ -153,7 +169,7 @@ export default function AdminTransactionsPage() {
           />
         ) : payments ? (
           <>
-            <div className="hidden md:block">
+            <div className="hidden lg:block">
               <Table>
                 <TableCaption className="sr-only">All payment transactions</TableCaption>
                 <TableHeader>
@@ -163,7 +179,7 @@ export default function AdminTransactionsPage() {
                     <TableHead className="text-xs text-muted-foreground">Operator</TableHead>
                     <TableHead className="text-xs text-muted-foreground">Crop</TableHead>
                     <TableHead className="text-xs text-muted-foreground">Amount</TableHead>
-                    <TableHead className="text-xs text-muted-foreground">Method</TableHead>
+                    <TableHead className="text-xs text-muted-foreground">Provider</TableHead>
                     <TableHead className="text-xs text-muted-foreground">Status</TableHead>
                     <TableHead className="pr-5 text-xs text-muted-foreground">Date</TableHead>
                   </TableRow>
@@ -176,7 +192,7 @@ export default function AdminTransactionsPage() {
                       <TableCell className="max-w-36 truncate text-sm text-muted-foreground">{payment.operatorEmail}</TableCell>
                       <TableCell className="text-sm text-ink">{payment.cropName}</TableCell>
                       <TableCell className="text-sm font-semibold whitespace-nowrap text-ink tabular-nums">{formatBdt(payment.amount)}</TableCell>
-                      <TableCell className="text-sm text-muted-foreground">{payment.cardType ?? "—"}</TableCell>
+                      <TableCell className="text-sm text-muted-foreground">Stripe Checkout</TableCell>
                       <TableCell><StatusBadge status={payment.status} /></TableCell>
                       <TableCell className="pr-5 text-sm whitespace-nowrap text-muted-foreground tabular-nums">{formatDateTime(payment.createdAt)}</TableCell>
                     </TableRow>
@@ -185,21 +201,38 @@ export default function AdminTransactionsPage() {
               </Table>
             </div>
 
-            <ul className="grid gap-3 p-4 md:hidden">
+            <ul className="grid gap-3 p-4 lg:hidden">
               {payments.payments.map((payment) => (
                 <li key={payment._id} className="rounded-xl border border-line p-3">
                   <div className="flex items-center justify-between gap-2">
-                    <p className="truncate font-mono text-xs text-muted-foreground">{payment.tranId}</p>
+                    <p className="flex min-w-0 gap-1.5 text-[11px] text-muted-foreground">
+                      <span className="shrink-0 text-muted-foreground/70">Tran ID</span>
+                      <span className="truncate font-mono">{payment.tranId}</span>
+                    </p>
                     <StatusBadge status={payment.status} />
                   </div>
                   <p className="mt-1.5 text-sm font-semibold text-ink tabular-nums">
                     {formatBdt(payment.amount)}
                     <span className="ml-2 text-xs font-normal text-muted-foreground">{payment.cropName}</span>
                   </p>
-                  <p className="truncate text-[11px] text-muted-foreground">
-                    {payment.buyerEmail} → {payment.operatorEmail}
-                  </p>
-                  <p className="text-[11px] text-muted-foreground tabular-nums">{formatDateTime(payment.createdAt)}</p>
+                  <div className="mt-1 space-y-0.5 text-[11px] text-muted-foreground">
+                    <p className="flex min-w-0 gap-1.5">
+                      <span className="shrink-0 text-muted-foreground/70">Buyer</span>
+                      <span className="truncate">{payment.buyerEmail}</span>
+                    </p>
+                    <p className="flex min-w-0 gap-1.5">
+                      <span className="shrink-0 text-muted-foreground/70">Operator</span>
+                      <span className="truncate">{payment.operatorEmail}</span>
+                    </p>
+                    <p className="flex gap-1.5">
+                      <span className="text-muted-foreground/70">Provider</span>
+                      <span>Stripe Checkout</span>
+                    </p>
+                    <p className="flex gap-1.5 tabular-nums">
+                      <span className="text-muted-foreground/70">Date</span>
+                      <span>{formatDateTime(payment.createdAt)}</span>
+                    </p>
+                  </div>
                 </li>
               ))}
             </ul>

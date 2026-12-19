@@ -4,7 +4,8 @@ import { Navbar } from "@/components/layout/navbar/Navbar";
 
 /**
  * Public layout: Navbar + Footer + BackToTopButton for public pages
- * (home, batches, etc.). Auth pages use the separate (auth) layout.
+ * (home, batches, etc.). Auth pages use (auth); the Krishi AI chat uses
+ * its own footer-less (ai) layout.
  */
 export default function PublicLayout({ children }: LayoutProps<"/">) {
   return (
