@@ -38,3 +38,19 @@ Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/bui
 ## Asset credits
 
 - Hero photograph (`public/images/krishihaat-hero.webp`): "Farmer Holding Basket with Fresh Harvest of Fruits and Vegetables" via Pexels (photo 4975353), used under the Pexels License (free commercial use; attribution appreciated, not required). Photographer credited by same-series attribution to Gustavo Fring — see `docs/07-design/DESIGN-DIRECTION.md` §24 for source, licence, and verification caveats.
+
+## Krishi AI chatbot
+
+Krishi AI lives at **`/ai-assistant`** (navbar “AI Assistant”) — a ChatGPT-style full-page chat with on-device history (localStorage), suggested prompts, typing indicator, and retry on failure. Guests can use it without logging in.
+
+How it communicates:
+
+```
+Browser (/ai-assistant page)
+  → POST /api/v1/ai/chat  { messages: [{role, content}…] }   (last 20 messages, via lib/api publicFetch)
+  → KrishiHaat Express server (modules/ai) — adds its system prompt + live open-batch context
+  → Groq API (server-side only; GROQ_API_KEY never reaches the browser)
+  → { success, message, data: { reply } }  → rendered as the assistant bubble
+```
+
+The client service is `src/lib/ai-assistant/groq-chat-service.ts`; conversation state is `src/hooks/useKrishiAiChat.ts`. No client environment variable is needed for AI (only the usual `NEXT_PUBLIC_BETTER_AUTH_URL` pointing at the Express server). To enable live replies, set `GROQ_API_KEY` in the **server's** `.env` and restart the server — see `../KrishiHaat-Server/README.md`.

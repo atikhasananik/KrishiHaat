@@ -22,8 +22,8 @@ import { CONTEXTUAL_SUGGESTIONS, WELCOME_SUGGESTIONS } from "./suggestions";
  * `/ai-assistant` (P-05) — ChatGPT-style full-height chat, on the site theme
  * (cream ground, white sidebar, brand-900 primary action, Sora greeting).
  * Empty state centers greeting → composer → suggestions; once chatting,
- * the composer pins to the bottom. Frontend-only: replies come from the
- * development mock provider until the backend endpoint lands.
+ * the composer pins to the bottom. Replies come from the Groq-backed
+ * `POST /api/v1/ai/chat` endpoint (guest-accessible, rate-limited).
  */
 export function KrishiAiAssistantPage() {
   const reduceMotion = useReducedMotion() ?? false;
@@ -142,11 +142,8 @@ export function KrishiAiAssistantPage() {
             <PanelLeft aria-hidden className="size-5" />
           </Button>
 
-          <p className="font-display ml-1 flex items-center gap-2 text-[15px] font-semibold text-brand-950">
+          <p className="font-display ml-1 text-[15px] font-semibold text-brand-950">
             Krishi AI
-            <span className="rounded-full bg-sand px-2 py-0.5 text-[10px] font-medium text-brand-900">
-              Preview
-            </span>
           </p>
 
           <span className="ml-auto flex items-center gap-1.5">

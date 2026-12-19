@@ -141,10 +141,14 @@ export async function apiFetch<T>(
   return unwrap<T>(response);
 }
 
-/** Unauthenticated fetch for public catalog endpoints (crops/batches). */
-export async function publicFetch<T>(path: string): Promise<T> {
+/**
+ * Unauthenticated fetch for public endpoints (crops/batches and the
+ * guest-accessible Krishi AI chat). Pass `init` for POSTs with a JSON body.
+ */
+export async function publicFetch<T>(path: string, init: RequestInit = {}): Promise<T> {
   const response = await fetch(`${API_BASE_URL}${path}`, {
-    credentials: "include",
+    ...init,
+    credentials: init.credentials ?? "include",
   });
   return unwrap<T>(response);
 }

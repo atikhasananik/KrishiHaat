@@ -9,7 +9,7 @@
 ## 1. Conventions
 
 - **Envelope (D-API-2):** success → `{ "success": true, "message": "...", "data": {...} }`; error → `{ "success": false, "message": "...", "errors"?: {field: msg} }`. Lists: `data` carries the payload object (e.g. pagination §4.1).
-- **Status codes (D-API-3):** 200 ok · 201 created · 400 validation/illegal transition · 401 missing/invalid JWT · 403 wrong role / unverified operator / not owner · 404 missing resource · 409 uniqueness/state conflict · 502 upstream (SSLCommerz/Gemini) failure mapped to friendly error.
+- **Status codes (D-API-3):** 200 ok · 201 created · 400 validation/illegal transition · 401 missing/invalid JWT · 403 wrong role / unverified operator / not owner · 404 missing resource · 409 uniqueness/state conflict · 502 upstream (SSLCommerz/Groq) failure mapped to friendly error.
 - **Auth:** protected = `Authorization: Bearer <JWT>` (15-min, JWKS-verified) **in addition to** the BetterAuth session cookie held by the browser. Role check loads the user by token email (AUTHENTICATION/AUTHORIZATION docs).
 - **IDs:** Mongo ObjectId hex strings in paths. Money: number BDT (2dp server-side). Dates: ISO 8601.
 - **Pagination/search params** (§4.1) apply only to `GET /api/v1/batches`.
@@ -60,7 +60,7 @@ Mounted handler: `auth.handler` at **`/api/v1/auth/*`** (Express: `app.all("/api
 | `POST /api/v1/orders` | Create pre-order **and initiate SSLCommerz payment** | user | `{batchId, quantityKg, buyerPhone, deliveryDistrict, deliveryAddress}` — **no amount fields trusted** | `201 data:{order:{_id,tranId,totalAmount,status:'pending'}, gatewayUrl}` → client redirects | Batch open ∧ harvest future ∧ qty integer ∈ [minOrderKg, availableKg] (**400** otherwise, FR-030); district ∈ 64; gateway init failure ⇒ **502** + order stays pending/failed per payment.service handling (document choice at build: mark order `failed` + FAILED record only on provider-confirmed failure paths, FR-078) | 401 no token · 403 operator/admin token · 404 batch · 400 rules · 502 gateway |
 | `GET /api/v1/orders/my?status=` | My orders (tracking) | user | Query `status` ∈ order enum (optional) | `200 data:[order…]` scoped `buyerEmail=token email` | Invalid status ⇒ 400 | 401 |
 | `GET /api/v1/payments/my` | My payment history | user | — | `200 data:[payment…]` scoped by buyerEmail | — | 401 |
-| `POST /api/v1/ai/chat` | Gemini assistant (Harvest Assistant) | user (JWT; operator tokens also accepted **[Decision D-API-5]** — assignment: buyers primary; allow operator too since placement is navbar/dashboard-wide. If examiner expects buyer-only, flip to verifyUser) | `{message: string(1..2000), conversationId?: string}` | `200 data:{reply, conversationId}` | Empty/oversize message ⇒ 400; provider 429/timeout ⇒ **200-friendly error shape? No — `502 {success:false,message:"AI is busy…", data:{retryable:true}}`** (D-API-6: keep HTTP semantics; client renders friendly copy) | 401 · 403 admin token if user-only enforced · 502 provider |
+| `POST /api/v1/ai/chat` | Krishi AI assistant (Groq, ADR-006) | **Public (guests included)** by owner decision — supersedes D-API-5; per-IP rate-limited (20/min → envelope 429) | `{messages: [{role: "user"\|"assistant", content: string(1..2000)}]}` (1–50 items, last = user; client `system` role and unknown fields ⇒ 400; server owns the system prompt) | `200 data:{reply}` — stateless: client resends recent history (≤20) per request; server prepends its system prompt + ≤12 soonest open batches as live grounding, then calls Groq | Empty/oversize/invalid ⇒ 400 with per-field errors; provider 429/timeout/auth/network or unconfigured key ⇒ friendly `502 {success:false,message}` (D-API-6: HTTP semantics kept; client renders friendly copy + retry) | 400 · 429 rate-limited · 502 provider/unconfigured |
 
 ## 6. Operator Endpoints — `JWT + operator (+ isVerified for writes)`
 
@@ -105,8 +105,8 @@ Client result pages read `?tranId=` and fetch own order (`GET /api/v1/orders/my`
 
 | Guard | Endpoints |
 |---|---|
-| Public | `GET /health`, `GET /batches`, `GET /batches/:id`, `GET /crops`, BetterAuth public routes, payment callbacks (§8) |
-| `verifyToken+verifyUser` | `POST /orders`, `GET /orders/my`, `GET /orders/:id`, `GET /payments/my`, `POST /ai/chat` |
+| Public | `GET /health`, `GET /batches`, `GET /batches/:id`, `GET /crops`, BetterAuth public routes, payment callbacks (§8), `POST /ai/chat` (rate-limited, ADR-006) |
+| `verifyToken+verifyUser` | `POST /orders`, `GET /orders/my`, `GET /orders/:id`, `GET /payments/my` |
 | `verifyToken` (any role, self) | `PATCH /users/me` |
 | `verifyToken+verifyOperator` | §6 all (writes also `isVerified`) |
 | `verifyToken+verifyAdmin` | §7 all |

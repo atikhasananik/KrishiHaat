@@ -20,7 +20,7 @@
 | Database | **MongoDB, exactly 5 application collections** — ⚠️ access layer **unresolved**: Mongoose (assignment/ADR-002 *Proposed*) vs native driver (owner's earlier instruction). **Do not write data-layer code until the owner confirms (ADR-002).** Design is identical either way (DATABASE.md) |
 | Auth | **BetterAuth** (Mongo adapter, server-hosted) + **JWT plugin**; cookie sessions for UI, Bearer JWT (JWKS-verified, 15-min) for APIs — Challenge 2 |
 | Payment | **SSLCommerz sandbox**, hosted checkout; Validation-API-confirmed only |
-| AI | **Google Gemini via the Express server only** (`modules/ai`); key server-side, never client |
+| AI | **Groq via the Express server only** (`modules/ai`, ADR-006 supersedes the planned Gemini); key server-side, never client; endpoint public for guests, rate-limited |
 
 Versions in scaffolds today: Next 16.5.2, React 19, Express 5.3, `mongodb` ^7.10.1. **Installed-version docs win over course notes** (Next 16 Proxy/async-params, Motion rename, BetterAuth adapter paths — see TECHNICAL-RESEARCH).
 
@@ -64,7 +64,7 @@ Registration accepts only `user`/`operator` roles (anything else ⇒ `user`, hoo
 
 - **JWT:** `verifyToken` (JWKS signature/iss/aud/exp, 15-min tokens, refetch-on-401-once) → **401** invalid/missing. Role middlewares re-load role+`isVerified` from DB → **403** wrong role/unverified/not-owner. Role claims in the token are advisory only.
 - **Ownership:** every scoped query filters by token email; `:id` routes re-check ownership in the service (404-vs-403 convention: AUTHORIZATION D-AUTHZ-1).
-- **Secrets:** server `.env` only (Mongo, BetterAuth, SSLCommerz, Gemini key); client `.env.local` public values only (`NEXT_PUBLIC_*`). Gemini key **never** in client code/bundle — browser calls only our `/api/v1/ai/chat`. `.env*` git-ignored; never log secrets/passwords/tokens.
+- **Secrets:** server `.env` only (Mongo, BetterAuth, SSLCommerz, Groq key); client `.env.local` public values only (`NEXT_PUBLIC_*`). Groq key **never** in client code/bundle — browser calls only our `/api/v1/ai/chat`. `.env*` git-ignored; never log secrets/passwords/tokens.
 - **Registration:** role/`isVerified` server-owned via hooks (AUTHENTICATION §3.1); generic login errors; passwords only as BetterAuth hashes.
 - **Transport/CORS:** HTTPS; CORS allowlist + BetterAuth `trustedOrigins` = production client origin (+localhost dev); Helmet + `x-powered-by` off recommended (F-24).
 

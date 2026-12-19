@@ -16,9 +16,9 @@ import {
 /**
  * Suggested prompts for Krishi AI.
  *
- * These are entry points into the conversation, not claims: the assistant
- * is not connected to live marketplace data in this phase (mock provider),
- * and guidance replies state that plainly.
+ * These are entry points into the conversation, not claims: marketplace
+ * answers are grounded in the backend's live open-batch context, and the
+ * assistant is instructed to say plainly when nothing suitable is open.
  */
 export interface SuggestedPrompt {
   label: string;

@@ -1,10 +1,10 @@
 /**
- * Krishi AI chat types (frontend-only phase).
+ * Krishi AI chat types.
  *
- * Provider-agnostic by design: the shape mirrors the documented
- * `POST /api/v1/ai/chat` contract (API-SPEC §5) so a real backend service
- * can replace the mock provider without touching the UI. No provider name,
- * API key, or endpoint is referenced here.
+ * The wire shape mirrors `POST /api/v1/ai/chat` (API-SPEC §5): the client
+ * sends conversation history (`user`/`assistant` only — the system prompt
+ * is server-owned) and receives `{ reply }`. No provider name, API key, or
+ * endpoint is referenced in UI code; transport lives in the chat service.
  */
 
 export type ChatRole = "user" | "assistant";
@@ -30,18 +30,21 @@ export interface Conversation {
   updatedAt: string;
 }
 
-export interface SendChatInput {
-  message: string;
-  conversationId?: string;
+/** One message in the wire history sent to the backend. */
+export interface ChatMessageInput {
+  role: ChatRole;
+  content: string;
 }
 
 export interface SendChatResult {
   reply: string;
-  conversationId: string;
 }
 
 /** Maximum message length, aligned with API-SPEC §5 (1..2000 chars). */
 export const MAX_CHAT_MESSAGE_LENGTH = 2000;
+
+/** How many recent messages are sent as context with each request. */
+export const MAX_CHAT_HISTORY_MESSAGES = 20;
 
 export function createId(): string {
   if (typeof crypto !== "undefined" && "randomUUID" in crypto) {

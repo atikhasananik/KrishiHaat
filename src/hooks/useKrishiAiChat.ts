@@ -1,8 +1,9 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { ApiError } from "@/lib/api/client";
 import type { ChatService } from "@/lib/ai-assistant/chat-service";
-import { mockChatService } from "@/lib/ai-assistant/mock-chat-service";
+import { groqChatService } from "@/lib/ai-assistant/groq-chat-service";
 import {
   loadConversations,
   saveConversations,
@@ -10,6 +11,7 @@ import {
 import {
   createId,
   deriveConversationTitle,
+  MAX_CHAT_HISTORY_MESSAGES,
   MAX_CHAT_MESSAGE_LENGTH,
   type ChatMessage,
   type Conversation,
@@ -18,21 +20,38 @@ import {
 const ERROR_MESSAGE =
   "Something went wrong while getting a reply. Please check your connection and try again.";
 
+/** Friendly bubble copy per backend failure (server messages pass through for 502). */
+function friendlyErrorMessage(error: unknown): string {
+  if (error instanceof ApiError) {
+    if (error.status === 429) {
+      return "Krishi AI is receiving messages too quickly right now. Please wait a moment and try again.";
+    }
+    if (error.status === 502) {
+      return error.message || ERROR_MESSAGE;
+    }
+    if (error.status === 400) {
+      return "Please check your message and try again.";
+    }
+  }
+  return ERROR_MESSAGE;
+}
+
 interface UseKrishiAiChatOptions {
-  /** Defaults to the development-only mock provider. */
+  /** Defaults to the real backend transport (`groqChatService`). */
   service?: ChatService;
 }
 
 /**
- * Conversation state for Krishi AI (frontend-only phase).
+ * Conversation state for Krishi AI.
  *
  * Owns the conversation list, the active conversation, and the
- * send/retry/delete flows. Transport is delegated to a `ChatService`, so
- * swapping the mock for the real backend later changes one injection point.
+ * send/retry/delete flows. Transport is delegated to a `ChatService`
+ * (the Express backend); each send carries the recent history so the
+ * backend can answer with context while staying stateless.
  * A null `activeConversationId` represents a fresh, unsent chat (the
  * welcome state); the conversation record is created on the first message.
  */
-export function useKrishiAiChat({ service = mockChatService }: UseKrishiAiChatOptions = {}) {
+export function useKrishiAiChat({ service = groqChatService }: UseKrishiAiChatOptions = {}) {
   const [conversations, setConversations] = useState<Conversation[]>(() => loadConversations());
   const [activeConversationId, setActiveConversationId] = useState<string | null>(
     () => loadConversations()[0]?.id ?? null,
@@ -52,7 +71,10 @@ export function useKrishiAiChat({ service = mockChatService }: UseKrishiAiChatOp
 
   const activeConversation =
     conversations.find((c) => c.id === activeConversationId) ?? null;
-  const activeMessages = activeConversation?.messages ?? [];
+  const activeMessages = useMemo(
+    () => activeConversation?.messages ?? [],
+    [activeConversation],
+  );
 
   const appendAssistantMessage = useCallback(
     (conversationId: string, message: ChatMessage) => {
@@ -79,17 +101,28 @@ export function useKrishiAiChat({ service = mockChatService }: UseKrishiAiChatOp
       const conversationId = options?.conversationId ?? activeConversationId ?? createId();
       const isNewConversation = !options?.conversationId && !activeConversationId;
 
+      // Wire history snapshot: prior non-error messages + this user turn,
+      // capped to the most recent context window the backend accepts.
+      const priorMessages = activeMessages.filter((m) => m.status !== "error");
+      const existingUserMessage = options?.existingUserMessageId
+        ? priorMessages.find((m) => m.id === options.existingUserMessageId)
+        : undefined;
+      const userMessage: ChatMessage = existingUserMessage ?? {
+        id: options?.existingUserMessageId ?? createId(),
+        conversationId,
+        role: "user",
+        content: text,
+        timestamp: now,
+      };
+      const alreadyInHistory = priorMessages.some((m) => m.id === userMessage.id);
+      const historyInput = [...priorMessages, ...(alreadyInHistory ? [] : [userMessage])]
+        .slice(-MAX_CHAT_HISTORY_MESSAGES)
+        .map((m) => ({ role: m.role, content: m.content }));
+
       const seq = ++requestSeqRef.current;
       setIsResponding(true);
 
       if (!options?.existingUserMessageId) {
-        const userMessage: ChatMessage = {
-          id: createId(),
-          conversationId,
-          role: "user",
-          content: text,
-          timestamp: now,
-        };
         setConversations((prev) => {
           if (isNewConversation) {
             const conversation: Conversation = {
@@ -111,22 +144,22 @@ export function useKrishiAiChat({ service = mockChatService }: UseKrishiAiChatOp
       }
 
       try {
-        const result = await serviceRef.current.send({ message: text, conversationId });
+        const result = await serviceRef.current.send(historyInput);
         if (seq !== requestSeqRef.current) return; // superseded (new chat / retry)
         appendAssistantMessage(conversationId, {
           id: createId(),
-          conversationId: result.conversationId || conversationId,
+          conversationId,
           role: "assistant",
           content: result.reply,
           timestamp: new Date().toISOString(),
         });
-      } catch {
+      } catch (error) {
         if (seq !== requestSeqRef.current) return;
         appendAssistantMessage(conversationId, {
           id: createId(),
           conversationId,
           role: "assistant",
-          content: ERROR_MESSAGE,
+          content: friendlyErrorMessage(error),
           timestamp: new Date().toISOString(),
           status: "error",
         });
@@ -136,7 +169,7 @@ export function useKrishiAiChat({ service = mockChatService }: UseKrishiAiChatOp
         }
       }
     },
-    [activeConversationId, appendAssistantMessage, isResponding],
+    [activeConversationId, activeMessages, appendAssistantMessage, isResponding],
   );
 
   /** Removes an error bubble and re-asks its preceding user message. */
@@ -169,7 +202,7 @@ export function useKrishiAiChat({ service = mockChatService }: UseKrishiAiChatOp
   );
 
   const startNewConversation = useCallback(() => {
-    requestSeqRef.current += 1; // cancel any in-flight mock reply
+    requestSeqRef.current += 1; // cancel any in-flight reply
     setIsResponding(false);
     setActiveConversationId(null);
   }, []);
