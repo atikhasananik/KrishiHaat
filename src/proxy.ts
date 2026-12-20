@@ -14,6 +14,17 @@ import {
  * Session data is never trusted from the cookie alone: when a session
  * cookie is present we ask the Better Auth server (get-session) and
  * only trust its validated user + role.
+ *
+ * Cross-site production note: when the frontend and API live on
+ * different `*.vercel.app` sites, the API's host-scoped session cookie
+ * is never sent to this domain, so no `session_token` cookie is visible
+ * here at all. That case must fail OPEN (optimistic-only): the request
+ * proceeds and the client `ProtectedRoute` guards + API JWT checks do
+ * the real work. Bouncing to /login here would loop forever, because
+ * the client-side session (fetched cross-origin with the
+ * SameSite=None cookie) is valid — the proxy simply cannot see it.
+ * Whenever the cookie IS visible (localhost, or a future single
+ * registrable domain), full server-side enforcement below applies.
  */
 
 const AUTH_BASE_URL = (
@@ -77,11 +88,20 @@ export async function proxy(request: NextRequest) {
   const isDashboard =
     pathname === "/dashboard" || pathname.startsWith("/dashboard/");
   const isAuthPage = pathname === "/login" || pathname === "/register";
+  const cookieHeader = request.headers.get("cookie");
 
-  const role = await resolveSessionRole(request.headers.get("cookie"));
+  // No session cookie reaches this domain (cross-site deployment, or a
+  // genuinely logged-out visitor on a same-site setup where the client
+  // guard will bounce). Fail open: never block here on absence alone —
+  // `ProtectedRoute` owns the logged-out redirect client-side, and the
+  // API rejects unauthenticated calls regardless.
+  if (!cookieHeader?.includes("session_token")) {
+    return NextResponse.next();
+  }
 
-  // Unauthenticated: protected routes bounce to login (destination kept),
-  // auth pages render normally. Missing/invalid session ⇒ logged out.
+  const role = await resolveSessionRole(cookieHeader);
+
+  // Cookie present but not a valid session: treat as logged out.
   if (!role) {
     if (isDashboard) {
       const login = new URL("/login", request.url);

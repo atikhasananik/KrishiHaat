@@ -36,7 +36,7 @@ The `auth` instance (single home: `modules/auth/auth.ts`, FOLDER-STRUCTURE) shal
 | `emailAndPassword` | `enabled:true`; ⚠️ **`minPasswordLength: 6`** to match assignment (library default is 8 — F-20); composition (upper+lower) enforced client-side per brief + **[Recommendation]** server-side in hook/validator mirror (SRS FR-044) | AC-002 |
 | `socialProviders.google` | `{ clientId, clientSecret }` from env; redirect URI = `{server}/api/v1/auth/callback/google` registered in Google console | F-19; Google users default role `user` (§3) |
 | `user.modelName` | `"users"` | Assignment's collection name is `users` (BetterAuth default table is `user` — rename to keep exactly-5 accounting clean) |
-| `session` | Defaults kept (7-day expiry, 1-day `updateAge`); **`cookieCache` disabled** (or ≤60s) **[Recommendation]** so logout/unverify/revocation take effect immediately (F-18 caveat) and reload tests are deterministic | AC-010 |
+| `session` | Defaults kept (7-day expiry, 1-day `updateAge`); **`cookieCache` enabled — `strategy:"jwt"`, `maxAge:300`** (owner direction, 20 Dec 2026; supersedes the previous ≤60s recommendation): `get-session` is served from the signed `session_data` cookie without a DB hit for up to 5 min, then refreshes from MongoDB. UI-visible profile/role state can lag ≤5 min (F-18 caveat) — API authorization always reloads role/`isVerified` from DB per request, so revocation lag never affects access decisions; sign-out clears both cookies immediately | AC-010 |
 | `plugins` | `jwt()` with `definePayload` → `{ id, email, role }` (docs example shape, F-22); defaults otherwise (Ed25519, 15-min expiry, iss/aud=baseURL) | Challenge-2 tokens |
 | Rate limiting | Leave production default **on** (F-19 `rateLimit`: enabled in prod, window/max defaults) | Brute-force mitigation (F-24/F-39) |
 
@@ -85,7 +85,7 @@ token ─▶ jose jwtVerify(token, JWKS) ─▶ signature ok? kid known?
 ## 5. Session Handling
 
 - Cookie: BetterAuth `session_token` (opaque ID into `session` collection via adapter); `Secure` in production (F-19 protocol behaviour), `httpOnly` by library defaults — verify at build.
-- Expiry/refresh: defaults (7d/1d, F-18). Logout ends session; with cookieCache disabled, other devices lose access immediately (no cache-lag surprise).
+- Expiry/refresh: defaults (7d/1d, F-18). Logout ends session and clears both cookies immediately; with the 5-min cookie cache, *other* devices may show stale UI session state until cache expiry, but their API calls still re-verify role/`isVerified` against the DB on every request.
 - **Reload contract:** client guards must render a loading state until `getSession` resolves — never redirect to `/login` on "unknown yet" (the named 0-mark trap; F-05 Proxy is optimistic-only if used at all).
 - Passwords: BetterAuth-owned hashing/storage (never app code, never plaintext logs — AC-074/NFR-016). Generic login failures (F-39): one message for unknown-email and wrong-password alike.
 
