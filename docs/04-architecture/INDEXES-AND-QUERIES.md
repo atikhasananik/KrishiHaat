@@ -7,6 +7,13 @@
 
 MongoDB guidance applied (F-28): an index avoids a collection scan but taxes every write; index to the *actual* query shapes below, no speculative indexes beyond §3.
 
+At startup, `ensureIndexes` matches indexes by ordered key specification and
+semantic options; the MongoDB index name alone is not treated as a conflict.
+An equivalent pre-existing index is reused. Same-key indexes with incompatible
+options fail startup without being renamed or dropped. Before a missing unique
+index is created, the initializer checks for duplicate keys and fails without
+changing data if any exist.
+
 ## 1. Index Inventory
 
 ### 1.1 `users` (mostly BetterAuth-adapter-built, F-15)
