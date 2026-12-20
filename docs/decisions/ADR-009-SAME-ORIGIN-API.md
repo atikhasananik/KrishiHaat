@@ -71,12 +71,12 @@ Make authenticated production usage work without third-party cookies, without we
 |---|---|---|
 | Client | `NEXT_PUBLIC_BETTER_AUTH_URL` | client origin, https, no trailing slash |
 | Client | `API_PROXY_TARGET` | Express deployment origin (e.g. `https://<api>.vercel.app`) |
-| Client | `API_ORIGIN` (optional) | same Express origin — RSC reads bypass the proxy |
+| Client | `API_ORIGIN` | same Express origin — required for server-side RSC and Proxy lookups to bypass the public rewrite |
 | Server | `BETTER_AUTH_URL` | **same client origin** |
 | Server | `CLIENT_URL` | same client origin |
 | Google Console | Authorised redirect URI | `<client origin>/api/v1/auth/callback/google` |
 
-Local dev needs no change: neither `API_PROXY_TARGET` nor `API_ORIGIN` is set, so the browser calls `http://localhost:8000` exactly as before.
+Local dev needs no change: neither `API_PROXY_TARGET` nor `API_ORIGIN` is set, so the browser calls `http://localhost:8000` directly and the Proxy uses that local API origin. Production must set `API_ORIGIN`; if it is missing or the API is unavailable, the UX-only Proxy fails open instead of redirecting a valid session to login.
 
 ## References
 

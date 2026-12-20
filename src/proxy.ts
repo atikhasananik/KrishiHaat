@@ -15,34 +15,32 @@ import {
  * cookie is present we ask the Better Auth server (get-session) and
  * only trust its validated user + role.
  *
- * Cross-site production note: when the frontend and API live on
- * different `*.vercel.app` sites, the API's host-scoped session cookie
- * is never sent to this domain, so no `session_token` cookie is visible
- * here at all. That case must fail OPEN (optimistic-only): the request
- * proceeds and the client `ProtectedRoute` guards + API JWT checks do
- * the real work. Bouncing to /login here would loop forever, because
- * the client-side session (fetched cross-origin with the
- * SameSite=None cookie) is valid — the proxy simply cannot see it.
- * Whenever the cookie IS visible (localhost, or a future single
- * registrable domain), full server-side enforcement below applies.
+ * The proxy's session check is only for navigation UX; if the API lookup
+ * is unavailable, the client guard and Express authorization remain in
+ * control rather than redirecting a valid session to login.
  */
 
 // Ask the Express app directly (ADR-009): behind the same-origin proxy this
-// app and the API share a host, so fetching our own origin would just bounce
-// back through the rewrite.
+// app and the API share a host, so fetching the public origin would route
+// back through the rewrite. In production, require the direct API origin.
 const AUTH_BASE_URL = (
-  process.env.API_ORIGIN ??
-  process.env.BETTER_AUTH_URL ??
-  process.env.NEXT_PUBLIC_BETTER_AUTH_URL ??
-  "http://localhost:8000"
+  process.env.API_ORIGIN ||
+  (process.env.NODE_ENV === "development" ? "http://localhost:8000" : "")
 ).replace(/\/+$/, "");
+
+if (!AUTH_BASE_URL && process.env.NODE_ENV === "production") {
+  console.warn(
+    "[proxy] API_ORIGIN is unset; server-side dashboard role redirects are disabled.",
+  );
+}
 
 const ROLE_SEGMENTS: readonly AppRole[] = ["user", "operator", "admin"];
 
 /** Verify the forwarded session cookie against Better Auth. */
 async function resolveSessionRole(
   cookieHeader: string | null,
-): Promise<AppRole | null> {
+): Promise<AppRole | null | "unavailable"> {
+  if (!AUTH_BASE_URL) return "unavailable";
   if (!cookieHeader || !cookieHeader.includes("session_token")) return null;
 
   try {
@@ -50,15 +48,16 @@ async function resolveSessionRole(
       headers: { cookie: cookieHeader },
       signal: AbortSignal.timeout(5000),
     });
-    if (!response.ok) return null;
+    if (!response.ok) return "unavailable";
 
-    const payload = (await response.json().catch(() => null)) as {
+    const payload = (await response.json().catch(() => undefined)) as {
       user?: { role?: string | null } | null;
-    } | null;
+    } | undefined;
+    if (!payload) return "unavailable";
     if (!payload?.user) return null;
     return normalizeAppRole(payload.user.role);
   } catch {
-    return null;
+    return "unavailable";
   }
 }
 
@@ -104,6 +103,9 @@ export async function proxy(request: NextRequest) {
   }
 
   const role = await resolveSessionRole(cookieHeader);
+  if (role === "unavailable") {
+    return NextResponse.next();
+  }
 
   // Cookie present but not a valid session: treat as logged out.
   if (!role) {
