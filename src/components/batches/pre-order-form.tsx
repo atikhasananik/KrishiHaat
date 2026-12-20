@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 import Link from "next/link";
 import { Loader2 } from "lucide-react";
 import { toast } from "sonner";
@@ -32,6 +32,9 @@ export function PreOrderForm({ batch }: { batch: Batch }) {
   const [address, setAddress] = useState(user?.address ?? "");
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [submitting, setSubmitting] = useState(false);
+  // Ref mirror of `submitting`: blocks a second submit fired before the
+  // disabled state re-renders (rapid double-click / Enter spam).
+  const submittingRef = useRef(false);
 
   const qty = Number(quantity);
   const total =
@@ -77,7 +80,7 @@ export function PreOrderForm({ batch }: { batch: Batch }) {
 
   const handleSubmit = async (event: React.FormEvent) => {
     event.preventDefault();
-    if (submitting) return;
+    if (submittingRef.current) return;
 
     const next: Record<string, string> = {};
     if (!Number.isInteger(qty) || qty < batch.minOrderKg || qty > batch.availableKg) {
@@ -89,6 +92,7 @@ export function PreOrderForm({ batch }: { batch: Batch }) {
     setErrors(next);
     if (Object.keys(next).length > 0) return;
 
+    submittingRef.current = true;
     setSubmitting(true);
     try {
       const { gatewayUrl } = await createOrder({
@@ -106,12 +110,15 @@ export function PreOrderForm({ batch }: { batch: Batch }) {
       } else {
         toast.error("Could not place the pre-order. Try again.");
       }
+      // Only reached on failure: on success the browser is navigating to
+      // Stripe Checkout, so the button stays disabled in-flight.
+      submittingRef.current = false;
       setSubmitting(false);
     }
   };
 
   return (
-    <form onSubmit={handleSubmit} noValidate className="mt-5">
+    <form onSubmit={handleSubmit} noValidate aria-busy={submitting} className="mt-5">
       <RegisterInput
         id="orderQuantity"
         label={`Quantity (min ${batch.minOrderKg} kg)`}
@@ -123,6 +130,7 @@ export function PreOrderForm({ batch }: { batch: Batch }) {
         step={1}
         value={quantity}
         error={errors.quantityKg}
+        disabled={submitting}
         onChange={(event) => setQuantity(event.target.value)}
       />
       <RegisterInput
@@ -134,6 +142,7 @@ export function PreOrderForm({ batch }: { batch: Batch }) {
         autoComplete="tel"
         value={phone}
         error={errors.buyerPhone}
+        disabled={submitting}
         onChange={(event) => setPhone(event.target.value)}
       />
       <DistrictSelect
@@ -143,6 +152,7 @@ export function PreOrderForm({ batch }: { batch: Batch }) {
         districts={[...DISTRICTS]}
         value={district}
         error={errors.deliveryDistrict}
+        disabled={submitting}
         onChange={(event) => setDistrict(event.target.value)}
       />
       <RegisterInput
@@ -153,6 +163,7 @@ export function PreOrderForm({ batch }: { batch: Batch }) {
         placeholder="House, road, area"
         value={address}
         error={errors.deliveryAddress}
+        disabled={submitting}
         onChange={(event) => setAddress(event.target.value)}
       />
 
@@ -165,7 +176,7 @@ export function PreOrderForm({ batch }: { batch: Batch }) {
         {submitting ? (
           <>
             <Loader2 aria-hidden className="animate-spin motion-reduce:animate-none" />
-            Placing pre-order…
+            Processing…
           </>
         ) : (
           "Pre-order harvest"

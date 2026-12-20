@@ -47,8 +47,14 @@ export interface CreateOrderInput {
   deliveryAddress: string;
 }
 
+/** Stripe Checkout hand-off returned by order creation / payment retry. */
+export interface CheckoutResult {
+  gatewayUrl: string;
+  sessionId: string;
+}
+
 export function createOrder(input: CreateOrderInput) {
-  return apiFetch<{ order: Order; gatewayUrl: string }>("/orders", {
+  return apiFetch<{ order: Order } & CheckoutResult>("/orders", {
     method: "POST",
     body: JSON.stringify(input),
   });
@@ -58,8 +64,13 @@ export function listMyOrders(status?: OrderStatus) {
   return apiFetch<Order[]>(`/orders/my${queryString({ status })}`);
 }
 
+/** One own order, owner-scoped server-side by token email (404 if not owned). */
+export function getMyOrder(id: string) {
+  return apiFetch<Order>(`/orders/${id}`);
+}
+
 export function payOrder(id: string) {
-  return apiFetch<{ gatewayUrl: string }>(`/orders/${id}/pay`, {
+  return apiFetch<CheckoutResult>(`/orders/${id}/pay`, {
     method: "POST",
   });
 }

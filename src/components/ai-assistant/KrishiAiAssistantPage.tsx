@@ -3,7 +3,7 @@
 import * as React from "react";
 import Link from "next/link";
 import { motion, useReducedMotion } from "motion/react";
-import { MessagesSquare, SquarePen, Trash2, Wheat, X } from "lucide-react";
+import { PanelLeft, SquarePen, Trash2, Wheat, X } from "lucide-react";
 import { useSession } from "@/lib/auth/auth-client";
 import { Button } from "@/components/ui/button";
 import {
@@ -258,7 +258,7 @@ export function KrishiAiAssistantPage() {
               {mobileHistoryOpen ? (
                 <X aria-hidden className="size-5" />
               ) : (
-                <MessagesSquare aria-hidden className="size-5" />
+                <PanelLeft aria-hidden className="size-5" />
               )}
             </Button>
           ) : null}

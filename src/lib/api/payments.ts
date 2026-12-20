@@ -15,15 +15,23 @@ export interface PaymentRecord {
   status: PaymentRecordStatus;
   stripeCheckoutSessionId?: string;
   stripePaymentIntentId?: string;
+  stripeReviewRequired?: boolean;
+  stripeReviewReason?: string;
   buyerEmail: string;
   operatorEmail: string;
   cropName: string;
   category: CropCategory;
   createdAt: string;
+  updatedAt?: string;
 }
 
 export function listMyPayments() {
   return apiFetch<PaymentRecord[]>("/payments/my");
+}
+
+/** One own payment attempt, owner-scoped server-side by token email. */
+export function getMyPayment(paymentId: string) {
+  return apiFetch<PaymentRecord>(`/payments/${paymentId}`);
 }
 
 export function listAdminPayments(status?: PaymentRecordStatus) {

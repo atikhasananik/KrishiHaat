@@ -29,9 +29,9 @@
 
 | # | Route — Purpose · Role | Main sections | Key components | Actions | Data | Loading / error states |
 |---|---|---|---|---|---|---|
-| P-08 | `/payment/success` · Buyer | Check icon, "Pre-order confirmed", facts grid (batch/crop, kg, amount, tranId, harvest date), next-step note (tracking), oversell-loss variant message | ResultPanel, FactList | My Orders; Back to batch | `GET /api/v1/orders/:id` owner-scoped by `?tranId=` | Skeleton facts; unknown tranId → generic confirmation-unavailable panel (never fake success) |
-| P-09 | `/payment/fail` · Buyer | Neutral icon, "Payment didn't go through — nothing was charged", order ref if known | ResultPanel | Back to batch | tranId param only | — |
-| P-10 | `/payment/cancel` · Buyer | As fail variant ("You cancelled…") | ResultPanel | Back to batch | tranId param only | — |
+| P-08 | `/payment/success` · Buyer | Check icon, "Payment Successful!" only after backend verification, facts grid (crop, kg, amount + currency, payment status, tranId, harvest date), next-step note (tracking), oversell-loss variant message | `PaymentResult` (shared) | My Orders; Back to batch | Own orders/payments by `?tranId=` (owner-scoped); bounded recheck while pending (webhook lag) | Skeleton facts; unknown/missing tranId or load failure → confirmation-unavailable panel (never fake success) |
+| P-09 | `/payment/fail` · Buyer | Neutral icon, backend-driven outcome copy (failed vs still pending — never guessed), order ref if known | `PaymentResult` (shared) | Retry payment (only when order `pending ∧ unpaid`, reuses open Stripe session via `POST /orders/:id/pay` — no duplicate order); My Orders; Back to batch | tranId param → own orders/payments | Verification skeleton; missing reference → lookup guidance |
+| P-10 | `/payment/cancel` · Buyer | Cancel icon, "Checkout cancelled" with actual backend order status (still pending ≠ failed/cancelled) | `PaymentResult` (shared) | Try payment again (same pending-only retry as P-09); My Orders; Back to batch | tranId param → own orders/payments | Verification skeleton; missing reference → lookup guidance |
 
 ## D. Shared Dashboard Shell
 
