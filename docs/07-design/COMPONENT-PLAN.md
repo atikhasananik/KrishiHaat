@@ -62,7 +62,7 @@
 | `AccountTypeSelector` | Client | value, onChange | Register | Radio cards (Buyer/Operator); farmName reveals (animated height, reduced-motion safe) |
 | `PasswordInput` | Client | value | Login/Register | Password input + show/hide toggle (Eye/EyeOff); rules hint list under register |
 | `RegisterForm` | Client | values, onSubmit | P-07 | Form composition: RegisterInput, PasswordInput, DistrictSelect, AccountTypeSelector, conditional Farm Name, optional Profile Image file input |
-| `LoginForm` | Client | values, onSubmit | P-06 | Email (RegisterInput) + Password (PasswordInput); Sign In submit (inert until BetterAuth client) |
+| `LoginForm` | Client | values, onSubmit | P-06 | Email/password submit plus Google sign-in button and OAuth error feedback |
 | `OrderForm` | Client | batch, user{name,email} | P-04 purchase panel | Read-only identity rows; qty input; **live total box** (qty×price+delivery, tabular); submit pending state; server errors mapped to fields |
 | `BatchForm` | Client | initial? (edit), crops | P-17, P-18 edit | Shared create/edit; sold-kg guard hint when editing |
 | `CropForm` | Client (modal or page) | initial? | P-21 | Category select (6), active switch |

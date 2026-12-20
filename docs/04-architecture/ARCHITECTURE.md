@@ -17,7 +17,7 @@ KrishiHaat is a **two-application system** (no microservices):
 - **Client** — Next.js 16 App Router + TypeScript + Tailwind v4 + Motion, organised feature-first. Renders public pages and three role dashboards; talks to the server over HTTPS/REST; never holds server secrets (Gemini/Stripe/JWT signing keys).
 - **Server** — separate Express 5 + TypeScript application, feature-modular (crop, batch, order, payment, user, ai, auth). Owns *all* business rules, authorisation, payment orchestration and AI calls. BetterAuth (MongoDB adapter + JWT plugin) is hosted **inside this server**.
 - **Data** — one MongoDB database (Atlas), 5 application collections (`users, crops, batches, orders, payments`) + BetterAuth-owned auth collections (`session, account, verification, jwks` — not counted in the 5).
-- **External** — Stripe Checkout (sole payment provider; signature-verified webhooks, ADR-010), Google Gemini (server-side only), ImgBB-class image host.
+- **External** — Stripe Checkout (sole payment provider; signature-verified webhooks, ADR-010), Google OAuth (BetterAuth; ADR-012), Google Gemini (server-side only), ImgBB-class image host.
 
 ```mermaid
 flowchart LR
@@ -206,6 +206,7 @@ flowchart TD
     EXPRESS -->|create Checkout Session| STRIPE[Stripe Checkout]
     STRIPE -->|signed webhook| EXPRESS
     EXPRESS -->|GEMINI_API_KEY server env| GM[Gemini]
+    GOOGLE[Google OAuth] -->|callback| EXPRESS
     NEXT -->|BETTER_AUTH_URL / trustedOrigins<br/>= API & client origins| EXPRESS
 ```
 

@@ -121,7 +121,7 @@ Live site looks complete: ≥8 crops, ≥2 verified operators, ≥10 batches (in
 | FR-AUTH-03 | Server sanitises role: anything other than `user`/`operator` is saved as `user`; Admin cannot be chosen or self-created. | Main | BR-13 |
 | FR-AUTH-04 | Register success → success toast + redirect to own-role dashboard; failure (e.g. duplicate email) → error toast. | Main | — |
 | FR-AUTH-05 | Login with email/password + validation; wrong credentials → error toast. | Main | — |
-| FR-AUTH-06 | Removed by ADR-011: Google login is not offered; authentication uses email/password. | Removed | ADR-011 |
+| FR-AUTH-06 | Login with Google via BetterAuth; Google signups default to the `user` role. | Main | AC-008 |
 | FR-AUTH-07 | After login: redirect to the page originally requested (e.g. batch details from a gated order attempt), else to own-role dashboard. | Main | — |
 | FR-AUTH-08 | Logged-in users accessing `/login` or `/register` are redirected to their dashboard. Wrong-role access to a dashboard route → own dashboard or a Forbidden page. Logged-out access to protected routes → `/login`. | Main | — |
 | FR-AUTH-09 | Client obtains a JWT after login and sends `Authorization: Bearer <token>` on every protected API request. | Challenge 2 | — |
@@ -320,7 +320,7 @@ Live site looks complete: ≥8 crops, ≥2 verified operators, ≥10 batches (in
 - AC-003.1 Given valid email/password, when logging in, then a session/JWT is established and the user lands on their role dashboard (or the originally requested page, AC-003.3).
 - AC-003.2 Given wrong credentials, when logging in, then an error toast shows and the user remains on `/login`.
 - AC-003.3 Given a logged-out user gated from a batch page to `/login`, when login completes, then they return to that batch page.
-- AC-003.4 Removed by ADR-011; first-time Google login is not supported.
+- AC-003.4 Given a visitor chooses Google login and completes consent, then a session is established and the user is assigned the default `user` role.
 - AC-003.5 Given a logged-in user reloads any private dashboard route, then they stay on that route (no redirect to `/login`).
 
 **US-004** — As any logged-in user, I want to update my profile so my details stay current.
@@ -548,7 +548,7 @@ Definitions (targets TBD by owner; PRODUCT-VISION §11): pre-harvest sell-throug
 | Assignment area | PRD | Journey |
 |---|---|---|
 | Layout/nav/footer/home/browse/details/about/404 | FR-BROWSE, FR-X | J2 |
-| Auth/register/email login/verification banner | FR-AUTH, FR-VER | J1, J5, J6 (login steps also in J2/J3); Google OAuth removed by ADR-011 |
+| Auth/register/email + Google login/verification banner | FR-AUTH, FR-VER | J1, J5, J6 (login steps also in J2/J3) |
 | Operator approve→batch CRUD/status/buyer list | FR-BATCH, FR-ODASH | J7, J8 |
 | Admin crops/users/batches/transactions/analytics | FR-CROP, FR-ADASH, FR-AN | J9 |
 | Pre-order rules + inventory | FR-ORD, FR-INV | J2, J3 |

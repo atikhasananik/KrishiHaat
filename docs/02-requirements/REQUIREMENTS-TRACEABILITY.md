@@ -27,7 +27,7 @@
 | RT-10 BetterAuth (Mongo adapter) + additionalFields, defaults `user`/`false` **[M]** | SRS FR-050, FR-045 | server modules/auth | AC-001, AC-074 | TC-001, TC-074 |
 | RT-11 Register: fields, 64-district dropdown, Operator⇒farmName, role sanitisation, toasts/redirect **[M]** | SRS FR-043, FR-045, FR-052, FR-088, FR-089 | client Register, server auth | AC-001…AC-005 | TC-001…TC-005 |
 | RT-12 Password rules (≥6, upper+lower) with inline errors **[M]** | SRS FR-044, FR-087 | client Register (+server D) | AC-002 | TC-002 |
-| RT-13 Email/password login + return-to/dashboard redirect; logged-in bounce from auth pages **[M]** (Google OAuth removed by ADR-011; FR-047/AC-008/TC-008 superseded) | SRS FR-046, FR-048…FR-049 | client Login, auth | AC-006…AC-010 | TC-006…TC-010 |
+| RT-13 Email/password and Google login + return-to/dashboard redirect; logged-in bounce from auth pages **[M]** | SRS FR-046…FR-049 | client Login, server auth | AC-006…AC-010 | TC-006…TC-010 |
 | RT-14 Unverified-operator banner + Add-Batch blocked until verified **[M]** | SRS FR-058, FR-055; BRD BR-021 | client OperatorDash, batch service | AC-005, AC-013 | TC-005, TC-013 |
 | RT-15 Pre-order gating: logged-out→login+return; operator/admin blocked w/ note; sold-out/closed/expired disabled w/ reason **[M]** | SRS FR-027 | client BatchDetails | AC-009, AC-040 | TC-009, TC-040 |
 | RT-16 Order form fields (name/email read-only) + live price summary **[M]** | SRS FR-028, FR-029, FR-094 | client order form | AC-041 | TC-041 |

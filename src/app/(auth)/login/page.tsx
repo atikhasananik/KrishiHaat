@@ -2,6 +2,7 @@ import Link from "next/link";
 import { LoginForm } from "@/components/forms/LoginForm";
 import { AuthBrandPanel } from "@/components/auth/AuthBrandPanel";
 import { AuthSplitLayout } from "@/components/auth/AuthSplitLayout";
+import { GoogleLoginButton } from "@/components/auth/GoogleLoginButton";
 
 const loginBrandPanelProps = {
   eyebrow: "Welcome back",
@@ -46,6 +47,16 @@ export default function LoginPage() {
               Create an account
             </Link>
           </p>
+
+          <div className="my-8 flex items-center gap-3">
+            <span className="h-px flex-1 bg-line" />
+            <span className="text-xs text-muted-foreground">
+              OR CONTINUE WITH
+            </span>
+            <span className="h-px flex-1 bg-line" />
+          </div>
+
+          <GoogleLoginButton />
         </>
       }
     />

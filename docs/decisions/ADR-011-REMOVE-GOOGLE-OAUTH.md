@@ -2,11 +2,11 @@
 
 ## Status
 
-**Accepted** (owner-requested 20 Dec 2026)
+**Superseded by ADR-012** (20 Dec 2026)
 
 | Field | Value |
 |---|---|
-| Status | **Accepted** |
+| Status | **Superseded** |
 | Date | 20 Dec 2026 |
 | Amends | ADR-003 (Google provider only); PRD FR-AUTH-06 and SRS FR-047 |
 | Related | ADR-009 (same-origin API proxy remains in effect) |
@@ -28,3 +28,5 @@ The owner requested removing Google sign-in from KrishiHaat. The project still n
 - The product intentionally diverges from the original assignment's Google-login requirement (FR-AUTH-06 / FR-047 / AC-008 / TC-008).
 - Google OAuth credentials and redirect URI configuration are no longer required by the applications. Remove their unused variables from the Express deployment after deploying this change.
 - ADR-009's same-origin API proxy remains necessary for first-party BetterAuth session cookies and browser API calls.
+
+This decision was reversed by ADR-012. Google sign-in and its backend provider are restored.

@@ -42,6 +42,29 @@ export function LoginForm() {
     router.replace(target);
   }, [isPending, session, router]);
 
+  React.useEffect(() => {
+    const error = new URLSearchParams(window.location.search).get("error");
+    if (!error || formError) return;
+
+    const retry = "Please try Google sign-in again.";
+    const messages: Record<string, string> = {
+      state_mismatch: `That Google sign-in expired or was already used. ${retry}`,
+      invalid_code: `Google returned an expired sign-in code. ${retry}`,
+      no_code: `Google sign-in did not finish. ${retry}`,
+      access_denied: "You cancelled Google sign-in.",
+      unable_to_get_user_info: `We couldn't read your Google profile. ${retry}`,
+      email_not_verified:
+        "Your Google account's email must be verified before signing in.",
+      account_already_linked_to_different_user:
+        "That Google account is linked to a different KrishiHaat account.",
+      oauth_provider_not_found:
+        "Google sign-in is not configured on the server. Use email and password or contact support.",
+      google: `Google sign-in failed. ${retry}`,
+    };
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    setFormError(messages[error] ?? `Google sign-in failed (${error}). ${retry}`);
+  }, [formError]);
+
   const handleSubmit = async () => {
     if (submitting) return;
     let invalid = false;

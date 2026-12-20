@@ -82,7 +82,7 @@ Foundation, authentication and module-skeleton work can start immediately. **Bef
 
 1. **AUD-01:** Mongoose or native driver? (blocks M3 data layer; ADR-002 sign-off)
 2. AUD-06 defaults batch-confirmation (6 items, none blocking M1–M2).
-3. External readiness (from SRS OD-6): Atlas topology/credentials, SSLCommerz sandbox store, Gemini key type (unrestricted keys are rejected — F-37), ImgBB key, server host choice. Google OAuth was removed by ADR-011 and is no longer a blocker.
+3. External readiness (from SRS OD-6): Atlas topology/credentials, Stripe account, Gemini key type (unrestricted keys are rejected — F-37), Google OAuth client, ImgBB key, server host choice.
 4. Verbatim brief paste into `docs/reference/` (optional; extraction is complete).
 
 ## 6. Readiness for Implementation
