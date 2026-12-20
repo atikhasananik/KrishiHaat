@@ -143,11 +143,21 @@ Next.js App Router; TypeScript (both tiers); Tailwind CSS; Motion (framer-motion
 | FR-041 | All overview/chart figures shall be computed by MongoDB aggregation pipelines (`$match/$group/$sum`) on the server, scoped by caller identity; chart series shall equal its aggregation output. | M | Aggregation spot-checks vs raw collections (US-018/019). |
 | FR-042 | Profile (`/dashboard/profile`, all roles) shall allow updating name, photo, phone, district, address (+ farmName for operators); email/role read-only; updates shall reflect in navbar/topbar without re-login. | M | US-004 AC-004.1/004.2. |
 
+### 4.7 Ratings and reviews (owner-approved extension, ADR-015)
+
+| ID | Requirement | Pri | Verification |
+|---|---|---|---|
+| FR-102 | Only an authenticated buyer may review their own order, and only when its saved status is `delivered` and payment status is `paid`. The server derives buyer, batch, and operator/farm data from the order; client identity/status fields are rejected. | D | AC-076/077; owner-scoped API tests |
+| FR-103 | Review rating shall be an integer 1–5; trimmed comment shall be 10–500 characters. MongoDB shall enforce one review per order with a unique index; duplicate submissions, including races, return a conflict. | D | AC-078/079; index and duplicate tests |
+| FR-104 | Public batch review pages shall return only verified-purchase reviews, newest first and paginated, with comment, rating, date, and first name plus last initial only; email and full buyer name shall not be returned. | D | AC-080; public response/privacy test |
+| FR-105 | Public batch list and detail responses shall include farm-wide `averageRating` and `totalReviews`, grouped by `operatorEmail`; farms without reviews return 0 and 0. Aggregation shall avoid per-card application queries and preserve existing batch pagination/filtering. | D | AC-081; aggregation/API tests |
+| FR-106 | Buyer order history shall show review state and offer an accessible review form only for paid delivered orders; successful submission shall update the row without a full-page reload. | D | AC-082; responsive UI test |
+
 ## 5. Non-Functional Requirements
 
 | ID | Requirement | Pri | Verification |
 |---|---|---|---|
-| NFR-001 | The server shall be organised in feature modules (crop, batch, order, payment, ai, auth/user) each exposing route/controller/service/collection-layer with no cross-module DB access except via services — verifiable by directory/code inspection. | M | Structure inspection vs ASSIGNMENT-ANALYSIS §9 (extra `dashboard` module must be justified or folded in — OD-5). |
+| NFR-001 | The server shall be organised in feature modules (crop, batch, order, payment, review, ai, auth/user) each exposing route/controller/service/collection-layer with no cross-module DB access except via services — verifiable by directory/code inspection. | M | Structure inspection vs ASSIGNMENT-ANALYSIS §9 (extra `dashboard` module must be justified or folded in — OD-5). |
 | NFR-002 | Public grid shall render 3/2/1 columns at desktop/tablet/mobile widths; navbar shall collapse to a hamburger on mobile; dashboard sidebar shall collapse on small screens; no horizontal overflow at 360px width. | M | Viewport tests at 360/768/1280px (US-010 AC-010.2). |
 | NFR-003 | Logo style/size, heading style, button style, status-badge colours and card/image dimensions shall be identical wherever the element appears (checklist inspection across ≥5 routes incl. all dashboards). | M | Visual audit checklist (PRD FR-X-05). |
 | NFR-004 | Every data-driven route shall present a loading/skeleton state before content; no route shall render a blank page while loading. | M | Throttled-network UI test. |
@@ -187,13 +197,13 @@ Next.js App Router; TypeScript (both tiers); Tailwind CSS; Motion (framer-motion
 
 | ID | Requirement | Pri | Verification |
 |---|---|---|---|
-| FR-060 | The system shall persist exactly 5 application collections — `users, crops, batches, orders, payments` — with fields, types, enums and defaults per ASSIGNMENT-ANALYSIS §8.1 (users incl. BetterAuth additionalFields; crops unique name + 6-category enum + `isActive` default true; batches copied crop/operator snapshots + status enum; orders snapshots + status/paymentStatus enums + server total; payments PENDING/VALID/FAILED/CANCELLED + Stripe references and copied buyer/operator/crop). | M | Schema/DB inspection vs §8.1 checklist. |
-| FR-061 | Relationships shall hold as references: `batches.cropId→crops`, `batches.operatorEmail→users(operator)`, `orders.batchId→batches`, `orders.buyerEmail→users(buyer)`, `payments.orderId→orders` (+ shared `tranId`). Dangling references shall not be creatable through the API (existence checks on create). | M | API negative tests (bogus cropId etc.). |
-| FR-062 | Uniqueness shall be enforced in MongoDB: unique index on `crops.name` and on `orders.tranId`; duplicate writes shall fail and surface as errors, not silent overwrites. | M | Duplicate-create tests (US-006 AC-006.2; tranId generation collision test). |
-| FR-063 | Query-supporting indexes shall exist for: batches (status, harvestDate, district, category, operatorEmail), orders (buyerEmail, batchId, status), payments (tranId, status, operatorEmail). *[D — index set is an implementation choice serving FR-008…013/041]* | D | `getIndexes()` inspection. |
+| FR-060 | The five core collections are `users, crops, batches, orders, payments` per ASSIGNMENT-ANALYSIS §8.1. Owner-approved exceptions `ai_conversations` (ADR-007) and `reviews` (ADR-015) bring the current application total to seven; no further collection without a superseding ADR. | M for core; D for approved extensions | Schema/DB inspection vs §8.1 and ADR-007/015. |
+| FR-061 | Relationships shall hold as references/snapshots: core references in §8.1; reviews use unique `orderId`, `batchId`, and buyer/operator email snapshots. Dangling review references shall not be creatable through the API. | M for core; D for review | API negative tests and scoped-write tests. |
+| FR-062 | Uniqueness shall be enforced in MongoDB: unique index on `crops.name`, `orders.tranId`, and `reviews.orderId`; duplicate writes shall fail and surface as errors, not silent overwrites. | M for core; D for review | Duplicate-create and duplicate-review tests. |
+| FR-063 | Query-supporting indexes shall exist for batches (status, harvestDate, district, category, operatorEmail), orders (buyerEmail, batchId, status), payments (tranId, status, operatorEmail), and reviews (orderId, operatorEmail, batchId/createdAt). | D | `getIndexes()` inspection. |
 | FR-064 | Live seed data shall contain ≥8 crops, ≥2 verified operators, ≥10 batches spanning open (incl. ≥1 sold-out), dispatched, delivered (cancelled optional but useful), and paid orders — with internally consistent amounts/tranIds/statuses and `availableKg` arithmetic. | M | Seed audit query (BR-043). |
 | FR-065 | Persistence shall use the **MongoDB native driver** through per-module collection accessors + TypeScript interfaces + service-level validation and ObjectId checks (no Mongoose). Aggregation shall use driver pipelines. **Deviation from brief wording — see OD-4.** | D | Code inspection; `mongodb` is the only ODM/driver dep. |
-| FR-066 | Snapshot fields (batch/order/payment copies, §8.1) shall be written at creation time from authoritative sources (session/crop/batch rows), not from client payloads. | M | Tampered-payload tests (US-013 AC-013.4 pattern). |
+| FR-066 | Snapshot fields (batch/order/payment/review copies) shall be written at creation time from authoritative sources (session/crop/order rows), not from client payloads. | M for core; D for review | Tampered-payload tests (US-013 AC-013.4 pattern; AC-076). |
 
 ## 9. API Requirements
 
@@ -302,6 +312,7 @@ All rules below are enforced **server-side**; client enforcement (where stated i
 | FR-BATCH | FR-018…026 | FR-AI | FR-081…086 |
 | FR-BROWSE | FR-001…007 | FR-X / FR-NFR (partial) | FR-057, §5 NFR-001…006, §13, §15–16 |
 | FR-DISC | FR-008…013 | FR-DATA | FR-060…066 |
+| FR-REV (ADR-015 extension) | FR-102…106 | Reviews API/storage | AC-076…082 |
 
 ## Appendix B — Open Decisions & Assumptions (resolve before/at build)
 

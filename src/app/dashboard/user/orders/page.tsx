@@ -10,6 +10,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { DashboardPageHeader } from "@/components/dashboard/shared/dashboard-page-header";
 import { EmptyState } from "@/components/dashboard/shared/empty-state";
 import { OrdersTable } from "@/components/dashboard/user/orders/orders-table";
+import { OrderReviewDialog } from "@/components/dashboard/user/orders/order-review-dialog";
 import { cn } from "@/lib/utils";
 import {
   ApiError,
@@ -34,6 +35,7 @@ export default function MyOrdersPage() {
   const [error, setError] = useState<string | null>(null);
   const [reloadKey, setReloadKey] = useState(0);
   const [payingId, setPayingId] = useState<string | null>(null);
+  const [reviewOrder, setReviewOrder] = useState<Order | null>(null);
 
   const { data: session, isPending } = useSession();
 
@@ -85,6 +87,15 @@ export default function MyOrdersPage() {
     } finally {
       setPayingId(null);
     }
+  };
+
+  const handleReviewSubmitted = (orderId: string) => {
+    setOrders((current) =>
+      current?.map((order) =>
+        order._id === orderId ? { ...order, reviewed: true } : order,
+      ) ?? null,
+    );
+    setReviewOrder(null);
   };
 
   const loading = orders === null && !error;
@@ -184,9 +195,19 @@ export default function MyOrdersPage() {
             }
           />
         ) : orders ? (
-          <OrdersTable orders={orders} payingId={payingId} onPay={handlePay} />
+          <OrdersTable
+            orders={orders}
+            payingId={payingId}
+            onPay={handlePay}
+            onReview={setReviewOrder}
+          />
         ) : null}
       </div>
+      <OrderReviewDialog
+        order={reviewOrder}
+        onClose={() => setReviewOrder(null)}
+        onSubmitted={handleReviewSubmitted}
+      />
     </div>
   );
 }

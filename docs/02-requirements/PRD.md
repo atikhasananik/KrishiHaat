@@ -33,7 +33,7 @@ KrishiHaat is a full-stack, role-based platform where **verified farmer groups (
 - A **Google Gemini AI feature** (key server-only) assists users in-app **[Required–Main]**.
 - Operator/Admin statistics come from **MongoDB aggregation** pipelines.
 
-Exactly **5 application collections**: `users`, `crops`, `batches`, `orders`, `payments` (BetterAuth's auto session/account/verification collections are not counted). Owner decision recorded in ASSIGNMENT-ANALYSIS §3.2: MongoDB is accessed via the **native driver, not Mongoose** — a deviation from brief wording, to be confirmed with the instructor (see §11.2).
+The **5 core application collections** are `users`, `crops`, `batches`, `orders`, and `payments` (BetterAuth's auto session/account/verification collections are not counted). The owner-approved `ai_conversations` (ADR-007) and `reviews` (ADR-015) are explicit extensions; no further application collection is allowed without a superseding ADR. Owner decision recorded in ASSIGNMENT-ANALYSIS §3.2: MongoDB uses the native driver, not Mongoose (see §11.2).
 
 ## 2. Problem Statement
 
@@ -171,10 +171,10 @@ Live site looks complete: ≥8 crops, ≥2 verified operators, ≥10 batches (in
 | ID | Requirement | Priority | Rules |
 |---|---|---|---|
 | FR-BROWSE-01 | Home hero: headline about buying straight from the farm, subtitle, CTAs **Browse Harvests** (`/batches`) and **Sell Your Harvest** (`/register`); Motion animation on banner and batch cards. | Main | — |
-| FR-BROWSE-02 | Home "Open Harvest Batches": **6 latest** batches with `status='open'` ∧ `availableKg>0`; equal-height/width cards showing image, title, crop name, district, harvest date, price/kg, available kg, farm name, View Details button. | Main | — |
+| FR-BROWSE-02 | Home "Open Harvest Batches": **6 latest** batches with `status='open'` ∧ `availableKg>0`; equal-height/width cards showing image, title, crop name, district, harvest date, price/kg, available kg, farm name, farm-wide average rating and review count (or "No reviews yet"), View Details button. | Main + owner-approved review extension | ADR-015 |
 | FR-BROWSE-03 | Home extra sections: "How KrishiHaat Works" (Choose a Harvest → Pre-order in kg → Pay Securely → Delivered After Harvest) + one original themed section (static data allowed). | Main | — |
-| FR-BROWSE-04 | `/batches`: all `open` batches in responsive grid (3 cols desktop / 2 tablet / 1 mobile), same card as Home; `availableKg=0` shows **Sold Out** badge and disabled order action; friendly empty state when nothing matches. | Main | BR-05 |
-| FR-BROWSE-05 | `/batches/[id]`: large image, title, crop + category, description, district, harvest date, price/kg, min order, delivery charge, available/total kg (progress bar), operator summary (farm, name, district). Non-existent id → Not Found page. | Main | — |
+| FR-BROWSE-04 | `/batches`: all `open` batches in responsive grid (3 cols desktop / 2 tablet / 1 mobile), same card as Home; `availableKg=0` shows **Sold Out** badge and disabled order action; farm-wide average rating/count or "No reviews yet"; friendly empty state when nothing matches. | Main + owner-approved review extension | BR-05, ADR-015 |
+| FR-BROWSE-05 | `/batches/[id]`: large image, title, crop + category, description, district, harvest date, price/kg, min order, delivery charge, available/total kg (progress bar), operator summary (farm, name, district), farm-wide rating and latest verified-purchase reviews. Non-existent id → Not Found page. | Main + owner-approved review extension | ADR-015 |
 | FR-BROWSE-06 | `/about` public page. Custom `not-found.tsx` (farm-themed illustration + Back to Home) for unknown routes. | Main | — |
 
 ### 8.7 Search, Filtering, Sorting, Pagination (Challenge 1 + 3)
@@ -285,8 +285,8 @@ Live site looks complete: ≥8 crops, ≥2 verified operators, ≥10 batches (in
 
 | ID | Requirement | Priority |
 |---|---|---|
-| FR-DATA-01 | Exactly 5 application collections with the field/default/enum/unique specifications in ASSIGNMENT-ANALYSIS §8.1 (incl. unique `crops.name`, unique `orders.tranId`; snapshot fields on batches/orders/payments). Database access via native MongoDB driver per owner decision (§11.2), organised per-module (collection accessor + types + service validation). | Main |
-| FR-DATA-02 | Relationships: crops 1—n batches; operator 1—n batches (`operatorEmail`); batches 1—n orders; buyer 1—n orders (`buyerEmail`); orders 1—n payments (`orderId`/`tranId`). | Main |
+| FR-DATA-01 | Five core application collections per ASSIGNMENT-ANALYSIS §8.1, plus owner-approved `ai_conversations` (ADR-007) and `reviews` (ADR-015). Reviews have a unique `orderId`; the five core schemas and unique `crops.name`/`orders.tranId` remain unchanged. Native MongoDB driver, per-module accessors and service validation. | Main core; owner-approved extensions |
+| FR-DATA-02 | Relationships: crops 1—n batches; operator 1—n batches (`operatorEmail`); batches 1—n orders; buyer 1—n orders (`buyerEmail`); orders 1—n payments and at most one review (`orderId`); reviews copy `batchId`, `buyerEmail`, and `operatorEmail` from the saved order. | Main core; owner-approved review extension |
 | FR-DATA-03 | Live seed data: ≥8 crops, ≥2 verified operators, ≥10 batches (some sold out, some dispatched/delivered), a few paid orders — internally consistent (amounts, tranIds, `availableKg` arithmetic, statuses). | Main |
 
 ### 8.19 Non-Functional Requirements (summary; detail in ASSIGNMENT-ANALYSIS §13/§15/§17)
@@ -296,6 +296,15 @@ Live site looks complete: ≥8 crops, ≥2 verified operators, ≥10 batches (in
 | FR-NFR-01 | Secrets only via env vars: client `.env.local`; server `.env` (MongoDB, BetterAuth, JWT, Stripe, Gemini). Stripe and Gemini keys never in client code/bundle. | Main |
 | FR-NFR-02 | Production deployment: no CORS/404/504 errors; no error on reload from any route; logged-in user never bounced to Login on private-route reload; production domain in BetterAuth `trustedOrigins` + server CORS; Stripe webhook endpoint reachable over HTTPS. | Main |
 | FR-NFR-03 | ≥20 meaningful client commits + ≥12 meaningful server commits; READMEs with name/purpose/live URL/credentials/features/npm packages. | Main |
+
+### 8.20 Ratings and Reviews — optional assignment feature, owner-approved extension (ADR-015)
+
+| ID | Requirement | Priority |
+|---|---|---|
+| FR-REV-01 | Only an authenticated buyer may review their own order after it is both `delivered` and `paid`; server derives order, batch, buyer, and farm/operator fields. | Owner-approved extension |
+| FR-REV-02 | Accept integer ratings 1–5 and trimmed comments 10–500 characters. A unique MongoDB index permits one review per order; duplicate attempts return a conflict. | Owner-approved extension |
+| FR-REV-03 | Public batch list/detail responses include the farm's average rating and count, grouped by `operatorEmail`; no-review farms return 0 and 0, and existing filters/sorts/pagination remain unchanged. | Owner-approved extension |
+| FR-REV-04 | Buyer orders show review eligibility/state; public batch details show newest verified reviews with first name + last initial, rating, comment, date, and verified-purchase indicator. Public responses expose no buyer email or full name. | Owner-approved extension |
 
 ## 9. User Stories & Acceptance Criteria
 
@@ -449,6 +458,18 @@ Live site looks complete: ≥8 crops, ≥2 verified operators, ≥10 batches (in
 - AC-021.3 Given a slow/quota-exceeded/failed AI request, then a loading state was shown and a friendly error (not a crash/blank) results.
 - AC-021.4 Given an off-topic prompt, then the assistant declines/redirects to KrishiHaat topics per its system instruction.
 
+### Ratings and reviews (owner-approved extension; assignment-optional)
+
+**US-022** — As a buyer, I want to review a delivered purchase and see verified farm feedback before I order.
+*FR-REV-01…04; SRS FR-102…106; ADR-015*
+- AC-076 Given my paid order is delivered, when I submit a valid 1–5 rating and comment, then a review is stored from the saved order and the order list changes to Reviewed.
+- AC-077 Given an order that is not mine, not delivered, or not paid, when I attempt review submission, then the API rejects it without creating a review.
+- AC-078 Given a rating outside 1–5, a non-integer rating, a comment outside 10–500 characters, or client-supplied identity/farm/status fields, then the API rejects the request with field errors.
+- AC-079 Given simultaneous duplicate submissions for one order, then at most one review is stored and the other receives a conflict.
+- AC-080 Given a batch with reviews, then its public page shows paginated newest verified reviews with only first name + last initial; buyer email and full name never appear in the response.
+- AC-081 Given reviews across a farm's batches, then all public cards/details show the exact farm-wide average and review count; a farm without reviews shows 0 and 0 / “No reviews yet”; existing search/filter/sort/pagination results are unchanged.
+- AC-082 Given desktop and mobile order history, then only paid delivered orders offer Write a Review, the keyboard-operable dialog shows loading/error/success states, and a successful review immediately changes to Reviewed.
+
 ## 10. Acceptance Criteria (Release Gate)
 
 Per-story ACs (§9) are normative. The release additionally passes **all** of:
@@ -485,7 +506,7 @@ Per-story ACs (§9) are normative. The release additionally passes **all** of:
 
 - **Stack:** Next.js App Router + TypeScript client; separate Express server (modular pattern: per-feature route/controller/service/model-equivalent); Tailwind + Motion; BetterAuth (Mongo adapter, `additionalFields`) + JWT role auth; Stripe Checkout (owner-approved replacement, ADR-010); Gemini server-only; MongoDB aggregation for stats.
 - **Deviation:** native MongoDB driver instead of Mongoose (owner decision). Equivalent per-module collection layer + TS types + service validation + explicit indexes replace Mongoose models. Risk: examiner expects Mongoose per brief wording — confirm with instructor; document in ADR-002 + README. **[PRD decision — flagged]**
-- **Data:** exactly 5 application collections (§8.18/FR-DATA-01); currency BDT; phone/district/address are buyer-supplied strings validated for presence/format (district from the 64-list).
+- **Data:** five core collections plus the owner-approved `ai_conversations` and `reviews` extensions (§8.18/FR-DATA-01); currency BDT; phone/district/address are buyer-supplied strings validated for presence/format (district from the 64-list).
 - **Evaluation constraints (violations ⇒ 0 per brief):** broken deployment, reload errors, logged-in→Login bounce, unreachable production Stripe webhook, copied/similar-to-course design, missing commit counts, secrets in client/repo.
 - **Installed-version realities:** Next 16.5.2 (async props; read bundled docs), Express 5.3, React 19, Tailwind v4 — module patterns from the course may need adaptation (ASSIGNMENT-ANALYSIS §21).
 
@@ -505,7 +526,7 @@ Per-story ACs (§9) are normative. The release additionally passes **all** of:
 
 ### 12.2 Internal/feature dependencies
 
-Crops must exist (Admin, FR-CROP) before batches (FR-BATCH) → orders (FR-ORD) → payments (FR-PAY) → inventory decrement (FR-INV) → fulfilment cascades (FR-BATCH-06). Operator verification (FR-VER) precedes batch creation. JWT issuance (FR-AUTH-09) precedes all Challenge-2 middlewares (FR-X-06). Aggregation stats (FR-AN) depend on orders/payments existing — seed data (FR-DATA-03) satisfies demo-time. AI grounding (FR-AI-03) depends on batches collection queries.
+Crops must exist (Admin, FR-CROP) before batches (FR-BATCH) → orders (FR-ORD) → payments (FR-PAY) → inventory decrement (FR-INV) → fulfilment (FR-BATCH-06); reviews (FR-REV) depend on a paid delivered order. Operator verification (FR-VER) precedes batch creation. JWT issuance (FR-AUTH-09) precedes protected middlewares (FR-X-06). Aggregation stats (FR-AN/FR-REV) depend on their source collections.
 
 ### 12.3 Upstream documents
 
@@ -522,7 +543,7 @@ ASSIGNMENT-ANALYSIS (requirements source), PRODUCT-VISION (scope), PERSONAS (rol
 - Quality certification/lab workflows, government schemes, export/multi-currency (BDT only), native mobile apps.
 - Commission/subscription billing to operators (no revenue model in brief).
 
-**[Optional] in brief (no marks; build only after §10 gate passes):** post-delivery ratings/reviews; second AI feature or AI banner images; PDF invoice download; Bangla/English toggle; dark/light mode.
+**[Optional] in brief (no marks):** post-delivery ratings/reviews; second AI feature or AI banner images; PDF invoice download; Bangla/English toggle; dark/light mode. **Owner-approved exception (ADR-015):** ratings/reviews are implemented before the §10 gate is recorded as passed. This does not change or waive any §10 release criterion; the other optional features remain deferred until that gate passes.
 
 **[Recommendation] from competitor research (not commitments):** harvest-progress signature emphasis, count+sort transparency, policy-at-decision-point copy, farm-story section from real data — see Appendix A. Adopting any of these must never displace a [Required] item.
 
@@ -541,7 +562,7 @@ Definitions (targets TBD by owner; PRODUCT-VISION §11): pre-harvest sell-throug
 1. **Harvest-progress signature:** sold/total progress bar + harvest-date prominence on cards/details (competitor whitespace; assignment data supports it — supports FR-BROWSE-05's "nice touch" progress bar). [Recommendation]
 2. **Decision-point trust copy:** one honest line at order time on pay-before-harvest + failure⇒Refund Pending, worded within Assumption A4 limits. [Recommendation]
 3. **No empty trust slots:** show a section only if it has real content (lesson from Khaas sample page). [Recommendation]
-4. **Optional brief features** (§13) strictly after the release gate. [Optional]
+4. **Optional brief features** (§13) strictly after the release gate unless a specific owner-approved ADR exception is recorded; ADR-015 is the ratings/reviews exception. [Optional]
 
 ## Appendix B — Traceability (summary)
 

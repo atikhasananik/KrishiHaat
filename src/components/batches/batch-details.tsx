@@ -16,6 +16,8 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { StatusBadge } from "@/components/dashboard/shared/status-badge";
 import { StockProgress } from "@/components/dashboard/shared/stock-progress";
 import { PreOrderForm } from "./pre-order-form";
+import { BatchReviews } from "./batch-reviews";
+import { FarmRating } from "./farm-rating";
 import { formatBdt, formatDate } from "@/lib/dashboard/format";
 import { getBatchServer } from "@/lib/api/server";
 import type { Batch } from "@/lib/api";
@@ -180,6 +182,11 @@ export async function BatchDetails({ id }: { id: string }) {
                 <p className="truncate text-xs text-muted-foreground">
                   {batch.operatorName} · {batch.district}
                 </p>
+                <FarmRating
+                  averageRating={batch.averageRating}
+                  totalReviews={batch.totalReviews}
+                  className="mt-1"
+                />
               </div>
             </div>
 
@@ -187,6 +194,10 @@ export async function BatchDetails({ id }: { id: string }) {
           </div>
         </div>
       </div>
+      <BatchReviews
+        batchId={batch._id}
+        totalReviews={batch.totalReviews ?? 0}
+      />
     </div>
   );
 }

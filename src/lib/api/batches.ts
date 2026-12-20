@@ -36,6 +36,8 @@ export interface Batch {
   createdAt: string;
   soldKg: number;
   soldOut: boolean;
+  averageRating?: number;
+  totalReviews?: number;
 }
 
 export interface BatchInput {

@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| Version | 1.0 — 17 Dec 2026 · Design only; no code written or dependencies installed by this task |
+| Version | 1.1 — architecture updated for the owner-approved reviews module (ADR-015) |
 | Inputs | Assignment-10 brief; `PRD.md`, `BRD.md`, `SRS.md`, `ACCEPTANCE-CRITERIA.md`, `TECHNICAL-RESEARCH.md` (findings F-01…F-43) |
 | Companion docs | `FOLDER-STRUCTURE.md` · `API-SPEC.md` · `AUTHENTICATION.md` · `AUTHORIZATION.md` · `DATABASE.md` (scaffold stub — data-design detail still to be written; normative fields live in ASSIGNMENT-ANALYSIS §8 / SRS §8) |
 
@@ -15,8 +15,8 @@
 KrishiHaat is a **two-application system** (no microservices):
 
 - **Client** — Next.js 16 App Router + TypeScript + Tailwind v4 + Motion, organised feature-first. Renders public pages and three role dashboards; talks to the server over HTTPS/REST; never holds server secrets (Gemini/Stripe/JWT signing keys).
-- **Server** — separate Express 5 + TypeScript application, feature-modular (crop, batch, order, payment, user, ai, auth). Owns *all* business rules, authorisation, payment orchestration and AI calls. BetterAuth (MongoDB adapter + JWT plugin) is hosted **inside this server**.
-- **Data** — one MongoDB database (Atlas), 5 application collections (`users, crops, batches, orders, payments`) + BetterAuth-owned auth collections (`session, account, verification, jwks` — not counted in the 5).
+- **Server** — separate Express 5 + TypeScript application, feature-modular (crop, batch, order, payment, review, user, ai, auth). Owns *all* business rules, authorisation, payment orchestration, review eligibility, and AI calls. BetterAuth (MongoDB adapter + JWT plugin) is hosted **inside this server**.
+- **Data** — one MongoDB database (Atlas), five core application collections (`users, crops, batches, orders, payments`) plus the owner-approved `ai_conversations` (ADR-007) and `reviews` (ADR-015) exceptions; BetterAuth-owned auth collections (`session, account, verification, jwks`) are infrastructure.
 - **External** — Stripe Checkout (sole payment provider; signature-verified webhooks, ADR-010), Google OAuth (BetterAuth; ADR-012), Google Gemini (server-side only), ImgBB-class image host.
 
 ```mermaid
@@ -33,7 +33,7 @@ flowchart LR
         MOD[Modules<br/>crop · batch · order · payment · user · ai]
         WH[Stripe webhook<br/>signature verified]
     end
-    DB[(MongoDB Atlas<br/>5 app collections)]
+    DB[(MongoDB Atlas<br/>5 core + 2 approved app collections)]
     STRIPE[Stripe Checkout]
     GM[Google Gemini]
     IMG[ImgBB]

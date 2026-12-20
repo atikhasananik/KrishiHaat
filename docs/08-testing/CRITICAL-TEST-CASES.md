@@ -101,6 +101,19 @@
 - **Expected result:** Unowned/provider-mismatched orders are rejected; request-supplied identity/amount cannot affect the saved total; one Stripe attempt/session exists per order; invalid signature is rejected; only matching signed paid events set payment `VALID` and order `confirmed/paid` while stock decreases once. Replays do not change state or stock. Failure/expiry fails an unpaid order without stock changes; amount/currency mismatch is flagged for review and never confirms.
 - **Priority:** P0
 
+## TC-086 — Review ownership and duplicate race (P0)
+
+- **Feature:** One immutable verified review per paid, delivered order (ADR-015; AC-076/077/079).
+- **Preconditions:** Test database has the unique `reviews.orderId` index; buyer B-1 owns a delivered, paid order; buyer B-2 owns a separate delivered, paid order; a pending order also exists.
+- **Steps:**
+  1. Submit a valid review for B-1's eligible order as B-1.
+  2. Submit a second review for the same order as B-1.
+  3. Submit two concurrent valid reviews for a fresh eligible order owned by B-1.
+  4. Submit a review for B-2's order as B-1.
+  5. Submit a review for the pending order as its owner.
+- **Expected result:** The first valid review succeeds. Subsequent duplicate requests, including the concurrent race, create at most one review and return the standard conflict response. B-1 cannot review B-2's order; the pending order is rejected. No request-supplied buyer, batch, farm, or status can change eligibility.
+- **Priority:** P0
+
 ---
 
-**Traceability:** TC-010↔AC-010/FR-057 · TC-011↔AC-011/FR-053 · TC-012↔AC-012/FR-054 · TC-045↔AC-045/FR-034/035 · TC-048↔AC-048/FR-076/077 · TC-049↔AC-049/FR-076 · TC-050↔AC-050/FR-078 · TC-051↔AC-051/FR-078 · TC-083↔AC-075/ADR-010. Execution results will be recorded in the test-plan phase; these cases have not been run end-to-end.
+**Traceability:** TC-010↔AC-010/FR-057 · TC-011↔AC-011/FR-053 · TC-012↔AC-012/FR-054 · TC-045↔AC-045/FR-034/035 · TC-048↔AC-048/FR-076/077 · TC-049↔AC-049/FR-076 · TC-050↔AC-050/FR-078 · TC-051↔AC-051/FR-078 · TC-083↔AC-075/ADR-010 · TC-086↔AC-076/077/079/ADR-015. Execution results will be recorded in the test-plan phase; these cases have not been run end-to-end.

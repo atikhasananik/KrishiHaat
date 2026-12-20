@@ -10,6 +10,7 @@ import {
 import { formatBdt, formatDate } from "@/lib/dashboard/format";
 import type { Batch } from "@/lib/api/batches";
 import { OpenHarvestBatchImage } from "./OpenHarvestBatchImage";
+import { FarmRating } from "@/components/batches/farm-rating";
 
 export function OpenHarvestBatchCard({ batch }: { batch: Batch }) {
   return (
@@ -40,6 +41,11 @@ export function OpenHarvestBatchCard({ batch }: { batch: Batch }) {
           />
           <span className="truncate">{batch.farmName}</span>
         </p>
+        <FarmRating
+          averageRating={batch.averageRating}
+          totalReviews={batch.totalReviews}
+          className="mt-1"
+        />
 
         <div className="mt-4 grid grid-cols-2 gap-x-3 gap-y-2 text-sm text-muted-foreground">
           <p className="flex min-w-0 items-center gap-1.5">

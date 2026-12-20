@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { Loader2 } from "lucide-react";
+import { BadgeCheck, Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
   Table,
@@ -27,10 +27,12 @@ export function OrdersTable({
   orders,
   payingId,
   onPay,
+  onReview,
 }: {
   orders: Order[];
   payingId: string | null;
   onPay: (order: Order) => void;
+  onReview: (order: Order) => void;
 }) {
   return (
     <>
@@ -66,7 +68,24 @@ export function OrdersTable({
                       <TableCell><StatusBadge status={order.status} /></TableCell>
                       <TableCell>{paymentBadge(order)}</TableCell>
                       <TableCell className="pr-5 text-right">
-                        {order.status === "pending" ? (
+                        {order.status === "delivered" &&
+                        order.paymentStatus === "paid" ? (
+                          order.reviewed ? (
+                            <span className="inline-flex items-center gap-1 text-xs font-medium text-brand-700">
+                              <BadgeCheck aria-hidden className="size-4" />
+                              Reviewed
+                            </span>
+                          ) : (
+                            <Button
+                              size="sm"
+                              variant="outline"
+                              className="h-7 text-[11px]"
+                              onClick={() => onReview(order)}
+                            >
+                              Write a review
+                            </Button>
+                          )
+                        ) : order.status === "pending" ? (
                           <Button size="sm" className="h-7 text-[11px]" disabled={payingId === order._id} onClick={() => void onPay(order)}>
                             {payingId === order._id ? (
                               <Loader2 aria-hidden className="animate-spin motion-reduce:animate-none" />
@@ -109,7 +128,24 @@ export function OrdersTable({
                   <div className="mt-3 flex flex-wrap items-center gap-2">
                     <StatusBadge status={order.status} />
                     {paymentBadge(order)}
-                    {order.status === "pending" ? (
+                    {order.status === "delivered" &&
+                    order.paymentStatus === "paid" ? (
+                      order.reviewed ? (
+                        <span className="inline-flex items-center gap-1 text-xs font-medium text-brand-700">
+                          <BadgeCheck aria-hidden className="size-4" />
+                          Reviewed
+                        </span>
+                      ) : (
+                        <Button
+                          size="sm"
+                          variant="outline"
+                          className="ml-auto h-7 text-[11px]"
+                          onClick={() => onReview(order)}
+                        >
+                          Write a review
+                        </Button>
+                      )
+                    ) : order.status === "pending" ? (
                       <Button size="sm" className="ml-auto h-7 text-[11px]" disabled={payingId === order._id} onClick={() => void onPay(order)}>
                         Pay now
                       </Button>

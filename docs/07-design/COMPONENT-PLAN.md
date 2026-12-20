@@ -30,10 +30,12 @@
 
 | Component | Type | Props / states | Used on | Notes |
 |---|---|---|---|---|
-| `BatchCard` | Server (hover anim via client wrapper **[Rec]**) | `batch`, variant `grid` | P-03 | Equal height (flex + mt-auto); image 4/3; Sold-Out chip overlay; clamp title 2 lines; kg caption from StockProgress; whole-card-as-link **forbidden** (explicit button) |
-| `OpenHarvestBatchCard` | Server with a small client image fallback | `batch` | P-01 | Six newest open batches with stock, fetched through public catalog API; shadcn Card/Badge/Button, equal-height responsive grid, image fallback, explicit details action |
+| `BatchCard` | Server (hover anim via client wrapper **[Rec]**) | `batch` including `averageRating` and `totalReviews`, variant `grid` | P-03 | Equal height (flex + mt-auto); image 4/3; Sold-Out chip overlay; clamp title 2 lines; kg caption from StockProgress; compact FarmRating row; whole-card-as-link **forbidden** (explicit button) |
+| `OpenHarvestBatchCard` | Server with a small client image fallback | `batch` including rating summary | P-01 | Six newest open batches with stock, fetched through public catalog API; shadcn Card/Badge/Button, equal-height responsive grid, compact FarmRating, image fallback, explicit details action |
 | `StockProgress` | Server | `availableKg,totalKg` | BatchCard, P-04 | `role=progressbar` aria-valuenow/min/max + visible caption "X of Y kg left"; brand-700 fill on sand track; width transition 400ms (reduced-motion: instant) |
 | `OperatorCard` | Server | farmName, operatorName, district, verified | P-04 | Shield-check "Verified operator" chip only when true (never decorative) |
+| `FarmRating` | Server | `averageRating`, `totalReviews`, compact/display variant | P-01,P-03,P-04 | Green star and numeric average/count; zero reviews reads “No reviews yet”; fixed-height row to avoid card layout shift |
+| `BatchReviews` | Client | `batchId`, paginated review API | P-04 | Newest verified-purchase reviews; minimized buyer name, date, rating and comment; loading/error/empty states and bounded load-more |
 | `StatusBadge` / `PaymentBadge` | Server | `status` enum | Cards, tables, tracking | ONE colour map (DESIGN §2) + text label always; refund_pending plum distinct from failed red |
 | `RoleBadge` | Server | role | Dropdowns, admin users | user=muted, operator=brand tint, admin=sand/amber-dark text |
 
@@ -64,6 +66,7 @@
 | `RegisterForm` | Client | values, onSubmit | P-07 | Form composition: RegisterInput, PasswordInput, DistrictSelect, AccountTypeSelector, conditional Farm Name, optional Profile Image file input |
 | `LoginForm` | Client | values, onSubmit | P-06 | Email/password submit plus Google sign-in button and OAuth error feedback |
 | `OrderForm` | Client | batch, user{name,email} | P-04 purchase panel | Read-only identity rows; qty input; **live total box** (qty×price+delivery, tabular); submit pending state; server errors mapped to fields |
+| `OrderReviewDialog` | Client | delivered, paid, unreviewed order; `onSuccess` | P-14 | Keyboard-operable 1–5 star choice, labelled 10–500 character review field, inline API errors, pending state, success feedback; only offered for eligible orders |
 | `BatchForm` | Client | initial? (edit), crops | P-17, P-18 edit | Shared create/edit; sold-kg guard hint when editing |
 | `CropForm` | Client (modal or page) | initial? | P-21 | Category select (6), active switch |
 
@@ -94,7 +97,7 @@
 
 ## 7. Component → Page Trace (condensed)
 
-Navbar/Footer→P-01…05 · About sections/SectionHeading/Reveal→P-02 · BatchCard/StockProgress→P-01,P-03,P-04 · OrderForm→P-04 · DistrictSelect→P-04,P-07,P-12,P-17 · ConfirmModal→P-18,P-21,P-22 · StatCard→P-13,P-16,P-20,P-24 · ChartCard→P-20 · DataTable family→P-14,P-15,P-18,P-19,P-21,P-22,P-23,P-24 · Chat*→P-05 · Skeleton/Empty/Error→all data pages.
+Navbar/Footer→P-01…05 · About sections/SectionHeading/Reveal→P-02 · BatchCard/StockProgress/FarmRating→P-01,P-03,P-04 · BatchReviews→P-04 · OrderForm→P-04 · OrderReviewDialog→P-14 · DistrictSelect→P-04,P-07,P-12,P-17 · ConfirmModal→P-18,P-21,P-22 · StatCard→P-13,P-16,P-20,P-24 · ChartCard→P-20 · DataTable family→P-14,P-15,P-18,P-19,P-21,P-22,P-23,P-24 · Chat*→P-05 · Skeleton/Empty/Error→all data pages.
 
 ## 8. Build Order **[Recommendation]**
 

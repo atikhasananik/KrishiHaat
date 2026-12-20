@@ -1,7 +1,7 @@
 # KrishiHaat — Project Context (for AI coding assistants & developers)
 
 > **Read this first, every session.** It is the concise map of the whole project. Detail lives in the linked docs — follow links, don't guess. If this file and a linked doc disagree, the linked normative doc (PRD/SRS/ADR/API-SPEC) wins: flag the drift instead of silently picking one.
-> **Status:** Design-complete, **pre-implementation** (scaffolds only, no app features built). Nothing here is marked implemented unless a linked doc says so.
+> **Status:** Application implementation is underway and core features are present in the client and sibling Express app. Treat linked implementation and ADRs as current; this document is a concise architecture map, not an implementation checklist.
 
 ## 1. Project Identity
 
@@ -17,7 +17,7 @@
 |---|---|
 | Frontend | **Next.js 16 App Router + TypeScript + Tailwind v4 + Motion** (`motion/react`, ex-framer-motion), feature-oriented folders |
 | Backend | **Separate Express 5 + TypeScript** app, feature modules (route/controller/service/model/validators) |
-| Database | **MongoDB, exactly 5 application collections** — ⚠️ access layer **unresolved**: Mongoose (assignment/ADR-002 *Proposed*) vs native driver (owner's earlier instruction). **Do not write data-layer code until the owner confirms (ADR-002).** Design is identical either way (DATABASE.md) |
+| Database | **MongoDB native driver** (ADR-002 Accepted); five core application collections plus the owner-approved `ai_conversations` (ADR-007) and `reviews` (ADR-015) exceptions |
 | Auth | **BetterAuth** (Mongo adapter, server-hosted) + **JWT plugin**; cookie sessions for UI, Bearer JWT (JWKS-verified, 15-min) for APIs — Challenge 2 |
 | Payment | **Stripe Checkout only** (ADR-010); webhook-confirmed only |
 | AI | **Groq via the Express server only** (`modules/ai`, ADR-006 supersedes the planned Gemini); key server-side, never client; endpoint public for guests, rate-limited |
@@ -45,8 +45,8 @@ Registration accepts only `user`/`operator` roles (anything else ⇒ `user`, hoo
 
 ## 5. Database Rules
 
-- **Exactly 5 + 1 sanctioned exception:** `users` (BetterAuth's, renamed via `modelName`), `crops`, `batches`, `orders`, `payments` — plus `ai_conversations` for login-only Krishi AI history (ADR-007, owner-approved 19 Dec 2026). BetterAuth's `session/account/verification/jwks` are auth infrastructure, outside the count. **Never add another application collection** without a superseding ADR.
-- **References:** `batches.cropId→crops`, `orders.batchId→batches`, `payments.orderId→orders` (ObjectIds, existence-checked on write); people referenced by **email snapshots** (`buyerEmail`/`operatorEmail`) — token identity, scoping key. History fields are snapshots (title/prices/names frozen at creation).
+- **Five core collections plus two sanctioned exceptions:** `users` (BetterAuth's, renamed via `modelName`), `crops`, `batches`, `orders`, `payments`, plus `ai_conversations` (ADR-007) and `reviews` (ADR-015). BetterAuth's `session/account/verification/jwks` are auth infrastructure, outside the count. Any further application collection requires a superseding ADR.
+- **References:** `batches.cropId→crops`, `orders.batchId→batches`, `payments.orderId→orders`, and `reviews.orderId/batchId` (ObjectIds); people referenced by **email snapshots** (`buyerEmail`/`operatorEmail`) — token identity and scoping key. Reviews are derived from a delivered, paid order; the client supplies no buyer/farm IDs.
 - **Ownership scoping:** buyer→own orders/payments; operator→own batches + their orders; admin→all. Always from token email (BR-030).
 - **Inventory consistency:** `availableKg` starts `=totalKg`, decreases **only** via the atomic conditional decrement at validated payment, never negative; sold-kg and Sold-Out (`open ∧ availableKg=0`) are derived, never stored counters. Pending orders hold **no** stock reservation.
 
@@ -84,7 +84,7 @@ Registration accepts only `user`/`operator` roles (anything else ⇒ `user`, hoo
 |---|---|
 | `01-discovery/ASSIGNMENT-ANALYSIS.md` | Anything about *what the assignment demands* (source of truth; §24 checklist) |
 | `02-requirements/PRD.md` + `BRD.md` + `SRS.md` | *What to build*: features (FR-), business rules (BR-), software reqs (FR-/NFR-) |
-| `02-requirements/ACCEPTANCE-CRITERIA.md` + `REQUIREMENTS-TRACEABILITY.md` | Writing/verifying tests; checking coverage (AC-001…074 ↔ TC-001…082) |
+| `02-requirements/ACCEPTANCE-CRITERIA.md` + `REQUIREMENTS-TRACEABILITY.md` | Writing/verifying tests; checking coverage (core AC-001…075 ↔ TC-001…083; review extension AC-076…082 ↔ TC-084…090) |
 | `03-research/TECHNICAL-RESEARCH.md` (+ `DOCUMENTATION-REGISTER.md`) | Before using any framework API — verified facts F-01…43 with sources; check installed-version docs first |
 | `04-architecture/ARCHITECTURE.md` | System shape, flows, deployment |
 | `04-architecture/API-SPEC.md` | Any endpoint work — contracts, guards, errors (normative) |
@@ -105,11 +105,11 @@ Also: `01-discovery/` (vision/personas/journeys/competitor research) for product
 
 Do **not** change any of these without explicit project-owner approval (and an ADR superseding the cited doc):
 
-1. **Persistence layer** (ADR-002 Proposed: Mongoose vs native driver) — *currently awaiting sign-off; write no data-layer code until resolved.*
-2. **Five-collection limit** (sole exception: `ai_conversations` per ADR-007) and the email-snapshot referencing style (DATABASE §1–2).
+1. **Persistence layer** — native MongoDB driver is accepted (ADR-002); do not introduce an ODM.
+2. **Collection inventory** — five core collections plus the `ai_conversations` (ADR-007) and `reviews` (ADR-015) exceptions; the email-snapshot referencing style remains normative (DATABASE §1–2).
 3. **API prefix `/api/v1`**, envelope/status conventions (API-SPEC §1) — changing them breaks clients, webhooks and ACCEPTANCE mapping.
 4. **Auth model:** BetterAuth+JWT split, server-owned role/isVerified, `minPasswordLength:6` override, cookieCache stance (ADR-003).
 5. **Money/stock invariants:** server-computed totals, signed-webhook validation before confirmation, atomic decrement, and idempotency (ADR-010 supersedes ADR-004's provider decision while retaining these safeguards) — never weaken for convenience.
 6. **Role permissions & verification gate** (AUTHORIZATION matrix; BR-021…034 business rules) — including the open edges D-AUTHZ-1 (404-vs-403) and OD-3 (unverify effect on existing batches), which are *defaults pending confirmation*, not licences to improvise.
-7. **Mandatory stack** (§2) and separate-app topology (ADR-001); **optional features** (ratings, PDF invoice, BN toggle, dark mode, 2nd AI) stay out until the release gate passes (SPRINT-PLAN rule 1).
+7. **Mandatory stack** (§2) and separate-app topology (ADR-001). Ratings/reviews remain optional for assignment scoring, but are explicitly owner-approved before the release gate by ADR-015; other optional features remain deferred until the gate passes.
 8. **Commit/edit discipline:** no artificial commits, no squash-merging away counted history, no secrets in repo — ever (GIT-WORKFLOW).

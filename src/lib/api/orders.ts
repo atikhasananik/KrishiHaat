@@ -36,6 +36,7 @@ export interface Order {
   totalAmount: number;
   status: OrderStatus;
   paymentStatus: OrderPaymentStatus;
+  reviewed?: boolean;
   tranId: string;
   createdAt: string;
 }
