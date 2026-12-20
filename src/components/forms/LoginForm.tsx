@@ -42,17 +42,33 @@ export function LoginForm() {
     router.replace(target);
   }, [isPending, session, router]);
 
-  // Surface OAuth failures redirected back by Better Auth
-  // (errorCallbackURL from GoogleLoginButton), e.g. ?error=google.
+  // Surface OAuth failures redirected back by Better Auth: the server's
+  // `onAPIError.errorURL` and GoogleLoginButton's `errorCallbackURL` both
+  // land here as ?error=<code>. Each OAuth state is single-use, so a
+  // replayed/expired callback is recoverable — just start a fresh sign-in.
   React.useEffect(() => {
     const params = new URLSearchParams(window.location.search);
     const error = params.get("error");
     if (error && !formError) {
+      const retry = "Please try again with the Google button below.";
+      const messages: Record<string, string> = {
+        state_mismatch: `That Google sign-in was already used or took too long. ${retry}`,
+        invalid_code: `Google returned an expired sign-in code. ${retry}`,
+        no_code: `Google sign-in stopped before it finished. ${retry}`,
+        access_denied: "You cancelled the Google consent screen — nothing was changed.",
+        unable_to_get_user_info: `We couldn't read your Google profile. ${retry}`,
+        email_not_verified:
+          "Your Google account's email isn't verified, so it can't be used to sign in.",
+        account_already_linked_to_different_user:
+          "That Google account is already linked to a different KrishiHaat account.",
+        oauth_provider_not_found:
+          "Google sign-in isn't enabled on this server right now. Use email and password instead.",
+        google:
+          "Google sign-in failed — your Google account may not be linked to a KrishiHaat account yet, or the sign-in was interrupted. Try again or sign in with email/password.",
+      };
       // eslint-disable-next-line react-hooks/set-state-in-effect
       setFormError(
-        error === "google"
-          ? "Google sign-in failed — your Google account may not be linked to a KrishiHaat account yet, or the sign-in was interrupted. Try again or sign in with email/password."
-          : `Sign-in failed: ${error}`,
+        messages[error] ?? `Sign-in failed (${error}). ${retry}`,
       );
     }
   }, [formError]);

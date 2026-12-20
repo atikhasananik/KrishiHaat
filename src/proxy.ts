@@ -27,7 +27,11 @@ import {
  * registrable domain), full server-side enforcement below applies.
  */
 
+// Ask the Express app directly (ADR-009): behind the same-origin proxy this
+// app and the API share a host, so fetching our own origin would just bounce
+// back through the rewrite.
 const AUTH_BASE_URL = (
+  process.env.API_ORIGIN ??
   process.env.BETTER_AUTH_URL ??
   process.env.NEXT_PUBLIC_BETTER_AUTH_URL ??
   "http://localhost:8000"

@@ -1,14 +1,18 @@
 import { createAuthClient } from "better-auth/react";
 import { inferAdditionalFields, jwtClient } from "better-auth/client/plugins";
 
+const authBaseURL =
+  process.env.NEXT_PUBLIC_BETTER_AUTH_URL ??
+  (process.env.NODE_ENV === "development" ? "http://localhost:8000" : undefined);
+
 /**
  * Centralized Better Auth client (AUTHENTICATION.md §1/§4).
- * Talks to the Express Better Auth server at {NEXT_PUBLIC_BETTER_AUTH_URL}
- * + /api/v1/auth. Credentials (session cookie) are sent by better-fetch.
- * Never import server secrets here.
+ * Uses the Express origin in local development and the same-origin API
+ * rewrite in production. Credentials (session cookie) are sent by
+ * better-fetch. Never import server secrets here.
  */
 export const authClient = createAuthClient({
-  baseURL: process.env.NEXT_PUBLIC_BETTER_AUTH_URL,
+  baseURL: authBaseURL,
   basePath: "/api/v1/auth",
   plugins: [
     jwtClient(),

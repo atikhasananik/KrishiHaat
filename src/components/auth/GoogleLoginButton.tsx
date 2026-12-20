@@ -8,10 +8,8 @@ import { signIn } from "@/lib/auth/auth-client";
  * Google sign-in button.
  *
  * Calls Better Auth's social sign-in, which returns the Google authorization
- * URL. The browser is navigated to that URL explicitly so the cross-site
- * initiation definitely happens; after the user approves, Google redirects
- * back to the backend callback, which (with skipStateCookieCheck on the
- * server) verifies via the DB state record alone and lands on callbackURL.
+ * URL. Redirecting explicitly makes the browser start one OAuth flow; after
+ * approval Google returns through the configured auth origin to callbackURL.
  */
 export function GoogleLoginButton() {
   const [loading, setLoading] = React.useState(false);
@@ -23,13 +21,17 @@ export function GoogleLoginButton() {
     setError(null);
 
     try {
-      const result = await signIn.social({
+      const { data, error: authError } = await signIn.social({
         provider: "google",
         callbackURL: `${window.location.origin}/dashboard`,
         errorCallbackURL: `${window.location.origin}/login?error=google`,
+        // Better Auth's client redirect plugin would navigate by itself;
+        // disabling it keeps exactly one navigation, to the URL we hold,
+        // so one click can never start two OAuth flows (each state is
+        // single-use, so a second flow is the classic state_mismatch).
+        disableRedirect: true,
       });
 
-      const authError = (result as { error?: { message?: string } }).error;
       if (authError) {
         setLoading(false);
         setError(
@@ -39,16 +41,13 @@ export function GoogleLoginButton() {
         return;
       }
 
-      const url = (result as { url?: string }).url;
-      if (url) {
-        // Better Auth returns the Google authorization URL; navigate there
-        // explicitly so the cross-site initiation definitely happens.
-        window.location.assign(url);
+      if (data?.url) {
+        window.location.assign(data.url);
         return;
       }
 
-      // Fallback: better-auth may handle the redirect itself.
       setLoading(false);
+      setError("Google sign-in couldn't be started. Please try again.");
     } catch (error) {
       setLoading(false);
       setError(
