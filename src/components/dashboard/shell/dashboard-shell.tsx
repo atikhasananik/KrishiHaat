@@ -6,6 +6,7 @@ import { SidebarInset, SidebarProvider } from "@/components/ui/sidebar";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { Toaster } from "@/components/ui/sonner";
 import { signOut, useSession } from "@/lib/auth/auth-client";
+import { clearApiToken } from "@/lib/api";
 import { toNavbarUser } from "@/lib/auth/auth-utils";
 import { normalizeDashboardRole } from "@/lib/dashboard/navigation";
 import { DashboardHeader } from "./dashboard-header";
@@ -29,6 +30,7 @@ export function DashboardShell({ children }: { children: React.ReactNode }) {
 
   const handleSignOut = async () => {
     await signOut();
+    clearApiToken();
     router.replace("/login");
     router.refresh();
   };

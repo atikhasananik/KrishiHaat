@@ -2,6 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { signOut, useSession } from "@/lib/auth/auth-client";
+import { clearApiToken } from "@/lib/api";
 import { toNavbarUser } from "@/lib/auth/auth-utils";
 import { NavbarActions } from "@/components/layout/navbar/NavbarActions";
 import { MobileNavigation } from "@/components/layout/navbar/MobileNavigation";
@@ -17,6 +18,7 @@ export function AuthNav() {
 
   const handleLogout = async () => {
     await signOut();
+    clearApiToken();
     router.push("/");
     router.refresh();
   };

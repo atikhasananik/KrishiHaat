@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { signIn, useSession } from "@/lib/auth/auth-client";
+import { primeApiToken } from "@/lib/api";
 import { isSafeReturnTo } from "@/lib/auth/auth-utils";
 import {
   normalizeDashboardRole,
@@ -79,6 +80,9 @@ export function LoginForm() {
     // Refresh the shared session store with the new cookie before leaving,
     // so guards/navbar never see the stale logged-out session.
     await refetch();
+    // Prime the JWT cache now (best-effort): the dashboard's first parallel
+    // fetches then reuse it instead of racing the token endpoint.
+    await primeApiToken();
     // Land directly on the role home from the sign-in response; going via
     // /dashboard would race the cached (logged-out) session store.
     const roleHome = ROLE_HOME[normalizeDashboardRole(data?.user?.role)];
