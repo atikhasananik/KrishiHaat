@@ -2,15 +2,15 @@
 
 | Field | Value |
 |---|---|
-| Version | 1.1 — 19 Dec 2026 · **Strategy; focused Stripe validation/signature unit tests added, integration cases remain planned** |
-| Inputs | Assignment; PRD §9–10; BRD; SRS; `ACCEPTANCE-CRITERIA.md` (AC-001…075); ARCHITECTURE/API-SPEC/AUTHENTICATION/AUTHORIZATION/DATABASE/INDEXES; ORDER-LIFECYCLE/INVENTORY-MANAGEMENT/PAYMENT-FLOW; TECHNICAL-RESEARCH F-42/F-43 (tooling) |
-| Case ID scheme | **TC-001…TC-074 mirror AC-001…074**; TC-075…082 are unit-only additions; TC-083 covers Stripe-only AC-075/ADR-010. Full step-level cases for the critical subset live in `CRITICAL-TEST-CASES.md` under the *same* TC IDs (no duplicates). |
+| Version | 1.2 — 20 Dec 2026 · **Ratings/reviews cases added (TC-084…090); service/API/E2E cases remain planned** |
+| Inputs | Assignment; PRD §9–10; BRD; SRS; `ACCEPTANCE-CRITERIA.md` (AC-001…082); ARCHITECTURE/API-SPEC/AUTHENTICATION/AUTHORIZATION/DATABASE/INDEXES; ORDER-LIFECYCLE/INVENTORY-MANAGEMENT/PAYMENT-FLOW; TECHNICAL-RESEARCH F-42/F-43 (tooling); ADR-015 |
+| Case ID scheme | **TC-001…TC-074 mirror AC-001…074**; TC-075…082 are unit-only additions; TC-083 covers Stripe-only AC-075/ADR-010; TC-084…090 cover review AC-076…082/ADR-015. Full step-level critical cases live in `CRITICAL-TEST-CASES.md` under the *same* TC IDs (no duplicates). |
 
 ## 1. Objectives & Scope
 
 **Objectives:** prove every mandatory assignment requirement behaves correctly — especially money/stock correctness (no oversell, no unvalidated confirmation), role isolation, and production deployability (the assignment's 0-mark traps).
 
-**In scope:** all SRS FR/NFR via AC-001…074 + unit additions TC-075…082; core Stripe Checkout/webhook coverage AC-075/TC-083; three role journeys; responsive/reload/session behaviour.
+**In scope:** all SRS FR/NFR via AC-001…074 + unit additions TC-075…082; core Stripe Checkout/webhook coverage AC-075/TC-083; owner-approved review extension AC-076…082/TC-084…090; three role journeys; responsive/reload/session behaviour.
 **Out of scope:** real-money payments, load/performance beyond smoke (assignment sets no budgets — SRS NFR-010 is [R]), penetration testing beyond the §6 probe set, physical fulfilment, email-deliverability (no email verification in assignment flow).
 
 ## 2. Test Levels & Tooling (from official docs, F-42/F-43)
@@ -39,7 +39,11 @@
 
 ## 5. Level Plans
 
-### 5.1 Unit (Vitest) — business logic, validation, utilities, services
+### 5.1 Unit — business logic, validation, utilities, services
+
+The existing server runner is Node's `node:test` through `tsx --test`; focused
+review validation coverage uses that runner. Vitest remains the broader planned
+unit/integration harness; do not add it solely for these cases.
 Validators (password/qty/batch/crop payloads incl. boundaries AC-002/042), money rounding + total formula (TC-075/076), tranId format/uniqueness/≤30 chars (TC-077), district list = 64 unique entries (TC-078), status-transition matrix incl. illegal edges (TC-079), error-envelope mapping, stock-guard result interpretation (mocked model returning doc/null), AI grounding-context builder (only open batches selected), JWT payload handling with expired/tampered fixtures (TC-080), pagination math (`skip/totalPages` for total=0/9/10) (TC-081), list-match builder (single source for page+count, TC-082).
 
 ### 5.2 Integration (Vitest + test DB) — API, DB, auth, payment service
@@ -54,9 +58,9 @@ Buyer: register→browse→details→order→gateway-redirect-boundary→trackin
 ### 5.5 Critical business testing
 See CRITICAL-TEST-CASES.md (C-01…C-08 = TC-045, 048, 049, 050, 051, 011, 012, 010 expansions). Core: concurrent last-kg race with parallel signed paid events (repeat ×20 runs to smoke out flakiness), duplicate webhook delivery, failed/expired sessions leave stock untouched, Checkout cancel redirect changes no state, post-hoc invariant audit (`availableKg ≥ 0`, sold = Σ paid qty).
 
-## 6. Master Case Register (TC-001…082)
+## 6. Master Case Register (TC-001…090)
 
-Preconditions/steps/expected for TC-001…074 are normative in `ACCEPTANCE-CRITERIA.md` under the matching AC ID; this register adds level + priority. TC-075…082 defined in §5.1.
+Preconditions/steps/expected for TC-001…074 are normative in `ACCEPTANCE-CRITERIA.md` under the matching AC ID; this register adds level + priority. TC-075…082 are defined in §5.1; TC-084…090 are the review cases below. TC-083 is expanded in `CRITICAL-TEST-CASES.md`.
 
 | TC | Feature (AC ref) | Level | Pri |
 |---|---|---|---|
@@ -143,6 +147,13 @@ Preconditions/steps/expected for TC-001…074 are normative in `ACCEPTANCE-CRITE
 | TC-081 | Pagination math edge totals | Unit | P1 |
 | TC-082 | List match-builder single-source | Unit+Integration | P1 |
 | TC-083 | Stripe webhook settlement (AC-075, ADR-010) | Integration (signed event fixtures) + Stripe test-mode staging smoke | **P0** |
+| TC-084 | Review input validation and rating/comment bounds (AC-078) | Unit | P1 |
+| TC-085 | Review ownership and delivered+paid eligibility (AC-076/077) | Integration+Security | **P0** |
+| TC-086 | One review per order under duplicate/concurrent submission (AC-079) | Integration+DB index | **P0** |
+| TC-087 | Farm-wide average/count aggregation and zero-review state (AC-081) | Integration | P1 |
+| TC-088 | Public review pagination, verified status, and buyer privacy (AC-080) | Integration+Security | **P0** |
+| TC-089 | Buyer order-history reviewed state is batch-enriched (AC-076/082) | Unit+Integration | P1 |
+| TC-090 | Responsive accessible review dialog and immediate success state (AC-082) | E2E | P1 |
 
 ## 7. Environments
 

@@ -17,7 +17,7 @@
 - A **Google Gemini AI feature** (server-side only, Module 61 pattern) assists buyers/operators inside the app.
 - Operator/Admin dashboards show statistics built with **MongoDB aggregation** pipelines.
 
-The platform has three roles — **User (Buyer)**, **Operator (Farmer group)**, **Admin** — and exactly five application collections: `users`, `crops`, `batches`, `orders`, `payments`.
+The platform has three roles — **User (Buyer)**, **Operator (Farmer group)**, **Admin** — and five core application collections: `users`, `crops`, `batches`, `orders`, `payments`. Owner-approved extensions `ai_conversations` (ADR-007) and `reviews` (ADR-015) are separately recorded and do not alter the assignment's five-core requirement.
 
 ## 2. Problem Statement
 
@@ -114,19 +114,21 @@ No fuller vision statement (taglines beyond the brief's suggested hero copy, mar
 3. Server-side pagination on `/batches` (9 per page, page numbers, totals, reset-to-page-1 on filter change).
 4. No overselling: atomic conditional stock decrement at payment validation; loser becomes `cancelled`/`refund_pending` with a clear message.
 
-**[Assignment — explicitly optional, no marks]** Rating & reviews; second AI feature (or AI banner images); PDF invoice; Bangla/English toggle; dark/light mode. These are **not** part of the initial committed scope (§10).
+**[Assignment — explicitly optional, no marks]** Rating & reviews; second AI feature (or AI banner images); PDF invoice; Bangla/English toggle; dark/light mode. These are **not** part of the assignment-mandated scope (§10). The owner has separately approved ratings/reviews as a scope extension under ADR-015; that exception does not affect assignment scoring or waive the release gate.
 
 ## 9. Product Scope (Initial Release)
 
-**In scope [Assignment + owner-approved provider change ADR-010]:** everything in §8 — the three-role pre-order marketplace for upcoming harvest batches, online prepayment, batch/order status lifecycle through delivery or cancellation-with-refund-pending, role dashboards with aggregation stats, one grounded Gemini feature, seed data, and a correct production deployment (client + server, reachable Stripe webhook, reload-safe routes).
+**In scope [Assignment + owner-approved changes ADR-010/015]:** everything in §8 — the three-role pre-order marketplace for upcoming harvest batches, online prepayment, batch/order status lifecycle through delivery or cancellation-with-refund-pending, role dashboards with aggregation stats, one grounded AI feature, seed data, and a correct production deployment (client + server, reachable Stripe webhook, reload-safe routes). Ratings/reviews are an owner-approved extension, not an assignment requirement; their own data/API/UI scope is defined in ADR-015.
 
-**[Assignment]** Data is exactly five collections (`users`, `crops`, `batches`, `orders`, `payments`); BetterAuth's own session/account/verification collections exist underneath but are not application collections. *(Owner decision, recorded in ASSIGNMENT-ANALYSIS §3.2: MongoDB native driver instead of Mongoose — a deviation from the brief's wording.)*
+**[Assignment]** The core data model is exactly five collections (`users`, `crops`, `batches`, `orders`, `payments`); BetterAuth's own session/account/verification collections exist underneath but are not application collections. Owner-approved `ai_conversations` and `reviews` extensions are governed by ADR-007/015. *(Owner decision, recorded in ASSIGNMENT-ANALYSIS §3.2: MongoDB native driver instead of Mongoose — a deviation from the brief's wording.)*
 
 ## 10. Out-of-Scope Features (Initial Release)
 
 The following are **not** in the assignment's mandatory scope. Listing them here prevents scope creep; several appear in the brief only as unmarked optionals or not at all.
 
 **Explicitly optional in the brief (no marks, defer):** ratings/reviews; second AI feature / AI banner generation; PDF invoices; Bangla/English toggle; dark/light mode.
+
+**Owner-approved exception (ADR-015):** ratings/reviews are implemented before the release gate is recorded as passed. This does not change or waive any release criterion; all other optional features remain deferred until the gate passes.
 
 **Not specified by the assignment (do not build in initial scope):**
 - Physical harvest, packing, transport or last-mile delivery operations themselves — the platform tracks *statuses*; performing the harvest/delivery is the Operator's real-world act.

@@ -20,7 +20,7 @@ if (process.env.NODE_ENV === "production") {
     authURL = new URL(authBaseURL);
   } catch {
     throw new Error(
-      "NEXT_PUBLIC_BETTER_AUTH_URL must be an HTTPS Express origin without a path.",
+      "NEXT_PUBLIC_BETTER_AUTH_URL must be an HTTPS origin without a path.",
     );
   }
   const isLocalHttpBuild =
@@ -34,15 +34,16 @@ if (process.env.NODE_ENV === "production") {
     authURL.hash
   ) {
     throw new Error(
-      "NEXT_PUBLIC_BETTER_AUTH_URL must be an HTTPS Express origin without a path.",
+      "NEXT_PUBLIC_BETTER_AUTH_URL must be an HTTPS origin without a path.",
     );
   }
 }
 
 /**
  * Centralized Better Auth client (AUTHENTICATION.md §1/§4).
- * Uses the Express origin in local development and production. Better Auth's
- * client sends credentials with requests. Never import server secrets here.
+ * Uses Express directly in local development and the same-origin Vercel
+ * rewrite in production. Better Auth's client sends credentials with
+ * requests. Never import server secrets here.
  */
 export const authClient = createAuthClient({
   baseURL: authBaseURL,

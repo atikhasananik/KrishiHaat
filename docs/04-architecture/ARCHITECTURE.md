@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| Version | 1.0 — 17 Dec 2026 · Design only; no code written or dependencies installed by this task |
+| Version | 1.1 — architecture updated for the owner-approved reviews module (ADR-015) |
 | Inputs | Assignment-10 brief; `PRD.md`, `BRD.md`, `SRS.md`, `ACCEPTANCE-CRITERIA.md`, `TECHNICAL-RESEARCH.md` (findings F-01…F-43) |
 | Companion docs | `FOLDER-STRUCTURE.md` · `API-SPEC.md` · `AUTHENTICATION.md` · `AUTHORIZATION.md` · `DATABASE.md` (scaffold stub — data-design detail still to be written; normative fields live in ASSIGNMENT-ANALYSIS §8 / SRS §8) |
 
@@ -15,8 +15,8 @@
 KrishiHaat is a **two-application system** (no microservices):
 
 - **Client** — Next.js 16 App Router + TypeScript + Tailwind v4 + Motion, organised feature-first. Renders public pages and three role dashboards; talks to the server over HTTPS/REST; never holds server secrets (Gemini/Stripe/JWT signing keys).
-- **Server** — separate Express 5 + TypeScript application, feature-modular (crop, batch, order, payment, user, ai, auth). Owns *all* business rules, authorisation, payment orchestration and AI calls. BetterAuth (MongoDB adapter + JWT plugin) is hosted **inside this server**.
-- **Data** — one MongoDB database (Atlas), 5 application collections (`users, crops, batches, orders, payments`) + BetterAuth-owned auth collections (`session, account, verification, jwks` — not counted in the 5).
+- **Server** — separate Express 5 + TypeScript application, feature-modular (crop, batch, order, payment, review, user, ai, auth). Owns *all* business rules, authorisation, payment orchestration, review eligibility, and AI calls. BetterAuth (MongoDB adapter + JWT plugin) is hosted **inside this server**.
+- **Data** — one MongoDB database (Atlas), five core application collections (`users, crops, batches, orders, payments`) plus the owner-approved `ai_conversations` (ADR-007) and `reviews` (ADR-015) exceptions; BetterAuth-owned auth collections (`session, account, verification, jwks`) are infrastructure.
 - **External** — Stripe Checkout (sole payment provider; signature-verified webhooks, ADR-010), Google OAuth (BetterAuth; ADR-012), Google Gemini (server-side only), ImgBB-class image host.
 
 ```mermaid
@@ -33,7 +33,7 @@ flowchart LR
         MOD[Modules<br/>crop · batch · order · payment · user · ai]
         WH[Stripe webhook<br/>signature verified]
     end
-    DB[(MongoDB Atlas<br/>5 app collections)]
+    DB[(MongoDB Atlas<br/>5 core + 2 approved app collections)]
     STRIPE[Stripe Checkout]
     GM[Google Gemini]
     IMG[ImgBB]
@@ -201,17 +201,17 @@ flowchart TD
         EXPRESS[Express server<br/>build via tsconfig.build or tsx runtime]
     end
     ATLAS[(MongoDB Atlas<br/>replica set assumed — verify)]
-    NEXT -->|NEXT_PUBLIC_API_URL<br/>cookie + Bearer| EXPRESS
+    NEXT -->|same-origin /api/v1/* rewrite<br/>cookie + Bearer| EXPRESS
     EXPRESS --> ATLAS
     EXPRESS -->|create Checkout Session| STRIPE[Stripe Checkout]
     STRIPE -->|signed webhook| EXPRESS
     EXPRESS -->|GEMINI_API_KEY server env| GM[Gemini]
-    GOOGLE[Google OAuth] -->|callback| EXPRESS
-    NEXT -->|NEXT_PUBLIC_BETTER_AUTH_URL<br/>= Express origin| EXPRESS
+    GOOGLE[Google OAuth] -->|callback to client origin<br/>then rewrite| NEXT
+    NEXT -->|API_PROXY_TARGET<br/>Express origin| EXPRESS
 ```
 
-- **Environments:** each host dashboard carries env *names* mirrored from local `.env` files (NFR-021); production `BETTER_AUTH_SECRET`, `MONGODB_URI`, Stripe credentials, `GEMINI_API_KEY` exist **only** on the server host.
-- **Cross-origin auth:** client and API are different origins — CORS allowlist = client origin (credentials-aware), BetterAuth `trustedOrigins` includes it, cookie `Secure` in prod (F-19/F-24). Exact cookie attributes finalised in AUTHENTICATION §5.
+- **Environments:** each host dashboard carries env *names* mirrored from local `.env` files (NFR-021); production `BETTER_AUTH_SECRET`, `MONGODB_URI`, Stripe credentials, and provider secrets exist **only** on the server host.
+- **Auth/API routing (ADR-014):** browser requests stay on the client origin and Next rewrites `/api/v1/*` to Express. `BETTER_AUTH_URL` and `CLIENT_URL` equal the frontend origin; `API_PROXY_TARGET` and server-only `API_ORIGIN` point to Express. BetterAuth state/session cookies remain host-only, Secure, HttpOnly, SameSite=Lax first-party cookies.
 - **Build risk carried from scaffold:** server `start` must run emitted JS or `tsx` — `noEmit` conflict resolved via separate build config (F-10, AC-072).
 - **No microservices, no queue:** single Express process, Mongo transactions optional (F-29). Scaling beyond demo scope is out of scope.
 

@@ -3,6 +3,7 @@ import { CalendarDays, MapPin } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { RemoteImage } from "@/components/dashboard/shared/remote-image";
 import { StockProgress } from "@/components/dashboard/shared/stock-progress";
+import { FarmRating } from "./farm-rating";
 import { formatBdt, formatDate } from "@/lib/dashboard/format";
 import type { Batch } from "@/lib/api";
 
@@ -36,6 +37,11 @@ export function BatchCard({ batch }: { batch: Batch }) {
         <p className="mt-0.5 text-xs text-muted-foreground">
           by {batch.farmName}
         </p>
+        <FarmRating
+          averageRating={batch.averageRating}
+          totalReviews={batch.totalReviews}
+          className="mt-1"
+        />
 
         <div className="mt-4 flex items-center justify-between gap-3">
           <span className="flex items-center gap-1.5 text-xs text-muted-foreground">

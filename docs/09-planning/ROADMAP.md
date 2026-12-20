@@ -92,15 +92,24 @@
 - **Dependencies:** M5 (batches for grounding), M2 (JWT guard). **Deliverables:** chat answers from live data.
 - **Acceptance:** AC-060…063. **Testing:** mocked-provider integration + forced-quota E2E; key-leak inspection (TC-063). **Completion:** no-match honesty + off-topic decline verified.
 
+### Owner-approved scope extension — Ratings & Reviews (ADR-015)
+
+The assignment marks ratings/reviews optional, but the owner explicitly approved
+this bounded extension after core order/delivery work and before M11 hardening.
+It does not reorder or waive M11/M12, alter PRD §10, or authorize other optional
+features. Validate review ownership/eligibility, duplicate-index enforcement,
+farm aggregation, public privacy, and the buyer UI as part of the hardening
+suite; staging smoke must use a safe test account and a paid, delivered order.
+
 ## M11 — Testing & Seed Data (hardening)
 - **Objective:** Full suite green on ephemeral DBs; demo dataset complete and consistent.
-- **Features:** remaining E2E/security/visual suites, seed script (≥8 crops, ≥2 verified +1 pending operators, ≥10 batches all states, paid orders — internally consistent), invariant audits (stock, revenue), defect burn-down.
+- **Features:** remaining E2E/security/visual suites (including review eligibility, privacy, aggregation, and duplicate-race cases), seed script (≥8 crops, ≥2 verified +1 pending operators, ≥10 batches all states, paid orders — internally consistent), invariant audits (stock, revenue), defect burn-down.
 - **Dependencies:** M1–M10. **Deliverables:** seed runbook + green suite report.
 - **Acceptance:** PRD §10 items 1–5 rehearsed locally/staging. **Testing:** this milestone *is* testing. **Completion:** zero Sev1/Sev2 open; AC-073 satisfied on staging.
 
 ## M12 — Deployment & Final Documentation
 - **Objective:** Production-correct submission.
-- **Features:** client (Vercel) + server (public HTTPS host) with env parity, CORS/trustedOrigins/Stripe webhook URL set, prod seed + test accounts, README(s) complete (credentials, features incl. AI, packages), commit-count audit, final smoke (AC-071).
+- **Features:** client (Vercel) + server (public HTTPS host) with env parity, CORS/trustedOrigins/Stripe webhook URL set, prod seed + test accounts, README(s) complete (credentials, features incl. AI and owner-approved reviews, packages), commit-count audit, final smoke (AC-071).
 - **Dependencies:** M11. **Deliverables:** live URLs, submission fields (admin/operator/user creds, repo links).
 - **Acceptance:** AC-070…073 + PRD §10 all items. **Testing:** prod smoke script. **Completion:** Definition-of-Done (release level) signed off; tag/release notes.
 

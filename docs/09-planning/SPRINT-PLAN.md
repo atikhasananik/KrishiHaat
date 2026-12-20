@@ -43,7 +43,7 @@
 - **Exit gate:** Definition-of-Done (release) all true. Commits ≈ C4/S2 (cum. **C23/S17** planned).
 
 ## Sprint Rules
-1. **No mid-sprint scope adds** from the Optional list (ratings, PDF, BN toggle, dark mode, 2nd AI) — backlog only after Sprint 5 exit or by explicit swap with owner approval.
+1. **No mid-sprint scope adds** from the Optional list (PDF, BN toggle, dark mode, 2nd AI) — backlog only after Sprint 5 exit or by explicit swap with owner approval. Ratings/reviews have a specific owner-approved exception in ADR-015; that approval does not open the optional backlog.
 2. **Demo > status:** each sprint ends with the listed demo running on a clean DB; "works on my seed" without the gate tests = not done.
 3. **Carry-over:** unfinished items move forward *with their milestone gate* — gates are not waived to protect dates; scope is cut from the Optional list first, never from [Required] ACs.
 4. **Docs ride along:** behaviour-changing commits update the matching doc (API-SPEC/ADR) in the same branch.

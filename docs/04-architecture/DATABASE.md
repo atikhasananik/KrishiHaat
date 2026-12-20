@@ -2,12 +2,12 @@
 
 | Field | Value |
 |---|---|
-| Database | MongoDB (Atlas assumed; topology to confirm — see §9) · 5 application collections + `ai_conversations` (ADR-007 exception) |
-| Version | 1.0 — 17 Dec 2026 · **Design only — no models or implementation code in this document** |
+| Database | MongoDB Atlas · five core application collections + `ai_conversations` (ADR-007) + `reviews` (ADR-015) |
+| Version | 1.1 — includes owner-approved review collection and implemented native-driver conventions |
 | Inputs | Assignment §Logical Data Design; SRS §8 (FR-060…066); TECHNICAL-RESEARCH F-25…F-30 |
-| Persistence layer | **Unresolved conflict carried from ARCHITECTURE.md:** Mongoose models (task-critical stack) vs owner-instructed native driver. This design is **layer-agnostic**: fields, indexes and operations below are identical either way; only the accessor code differs. Confirm before build (ADR-002). |
+| Persistence layer | Native MongoDB driver with per-module typed collection accessors and service validation (ADR-002 Accepted) |
 
-## 1. Collection Inventory (5 application collections + ADR-007 exception)
+## 1. Collection Inventory (5 core collections + 2 owner-approved exceptions)
 
 | # | Collection | Owner (writer) | Purpose (one line) |
 |---|---|---|---|
@@ -17,6 +17,7 @@
 | 4 | `orders` | Buyers (via API) | One buyer's kg pre-order against one batch |
 | 5 | `payments` | Payment service only | One row per payment *attempt* (VALID/FAILED/CANCELLED) |
 | 6* | `ai_conversations` | AI service (on successful exchange) | One logged-in user's saved Krishi AI conversation (ADR-007) |
+| 7* | `reviews` | Review service (after eligible buyer submission) | One immutable verified-purchase review per delivered order (ADR-015) |
 
 **Outside the count (BetterAuth-managed, per assignment):** `session`, `account`, `verification`, and the JWT plugin's `jwks` collection (F-22). These are infrastructure for auth, never queried by application features except through BetterAuth. `users` **is** BetterAuth's user collection, renamed via `user.modelName: "users"` (AUTHENTICATION.md) and extended with additionalFields — it counts as the 1 application `users` collection, not an extra.
 
@@ -28,10 +29,13 @@
 erDiagram
     users ||--o{ batches : "operatorEmail (snapshot)"
     users ||--o{ orders : "buyerEmail (snapshot)"
+    users ||--o{ reviews : "buyerEmail/operatorEmail (snapshots)"
     crops ||--o{ batches : "cropId → crops._id"
     batches ||--o{ orders : "batchId → batches._id"
+    batches ||--o{ reviews : "batchId → batches._id"
     orders ||--o{ payments : "orderId → orders._id"
     orders ||--o{ payments : "tranId (shared key)"
+    orders ||--o| reviews : "orderId (unique)"
     users {
         ObjectId _id PK
         string email UK
@@ -68,9 +72,18 @@ erDiagram
         string status "VALID|FAILED|CANCELLED"
 
     }
+    reviews {
+        ObjectId _id PK
+        ObjectId orderId UK
+        ObjectId batchId FK
+        string buyerEmail ""
+        string operatorEmail ""
+        int rating "1..5"
+        string comment "10..500 chars"
+    }
 ```
 
-**Reference style (deliberate):** `cropId`, `batchId`, `orderId` are **ObjectId references** (existence-checked on write). People are referenced by **email snapshots** (`buyerEmail`, `operatorEmail`) exactly as the assignment specifies — this is the token identity BetterAuth/JWT already carries, survives profile renames, and is the scoping key for every authorization query (BR-030). There are no ObjectId references *to* users in the schema; do not add `buyerId/operatorId` fields (would deviate from the assignment's 5-collection design).
+**Reference style (deliberate):** `cropId`, `batchId`, and `orderId` are **ObjectId references** (existence-checked on write). People are referenced by **email snapshots** (`buyerEmail`, `operatorEmail`) exactly as the assignment specifies — this is the token identity BetterAuth/JWT already carries and the authorization scoping key. Reviews intentionally add no `buyerId`, `operatorId`, or `farmId` references (ADR-015).
 
 ## 3. Collection: `users`
 
@@ -202,6 +215,24 @@ erDiagram
 
 **Ownership:** owner-only reads/deletes (other users' ids ⇒ 404). **Write rule:** only successful Groq exchanges are persisted; the write is best-effort (reply still returns on failure; next successful send re-upserts the full transcript).
 
+### 7.2 Collection: `reviews` (ADR-015)
+
+**Purpose:** immutable, verified-purchase feedback from the buyer on one delivered order. Each order has one `batchId`, so the unique order key also prevents a second review of that purchased batch.
+
+| Field | Type | Req | Default | Validation |
+|---|---|---|---|---|
+| `_id` | ObjectId | auto | — | |
+| `orderId` | ObjectId → orders | ✔ | — | Unique index; order must belong to buyer and be `delivered` + `paid` |
+| `batchId` | ObjectId → batches | ✔ | copied from order | Never accepted from the client |
+| `buyerEmail`, `operatorEmail`, `farmName` | string | ✔ | copied from order | Email snapshots; `operatorEmail` is the farm-rating group key |
+| `reviewerDisplayName` | string | ✔ | derived from order buyer name | First name + last initial only; full name/email are never public |
+| `rating` | integer | ✔ | — | 1–5 |
+| `comment` | string | ✔ | — | Trimmed, 10–500 characters; rendered as escaped plain text |
+| `verifiedPurchase` | boolean | ✔ | `true` | Set only by the service after paid-delivered eligibility checks |
+| `createdAt`, `updatedAt` | date | auto | now | Equal on creation; v1 has no edit/delete endpoint |
+
+**Indexes:** unique `{orderId:1}` prevents concurrent duplicate submissions; `{operatorEmail:1}` supports grouped farm averages; `{batchId:1, createdAt:-1, _id:-1}` supports newest-first public review pages (INDEXES-AND-QUERIES §1.7).
+
 ## 8. Cross-Cutting Data Rules
 
 ### 8.1 Referential integrity (application-enforced — MongoDB has no FKs)
@@ -210,13 +241,13 @@ erDiagram
 - **Orphan risk accepted & bounded:** snapshots mean orphaned references degrade gracefully (history still readable); guards above prevent *new* orphans through the API.
 
 ### 8.2 Ownership & scoping keys (recap)
-`users`: token email. `batches`: `operatorEmail`. `orders`: `buyerEmail` (buyer) / `operatorEmail` (operator views). `payments`: `buyerEmail` / `operatorEmail` snapshots. `ai_conversations`: `userEmail` (ADR-007). Every service query includes its scope predicate (INDEXES-AND-QUERIES Q-catalogue).
+`users`: token email. `batches`: `operatorEmail`. `orders`: `buyerEmail` (buyer) / `operatorEmail` (operator views). `payments`: `buyerEmail` / `operatorEmail` snapshots. `ai_conversations`: `userEmail` (ADR-007). `reviews`: `buyerEmail` for creation ownership, `operatorEmail` for farm aggregates, and `batchId` for public pages. Every protected service query includes its scope predicate.
 
 ### 8.3 Money & quantity typing
 - Kg quantities: integers (D-DB-2). Prices/totals: JSON numbers in BDT rounded to 2dp at write (service `money.ts`), per assignment "Number" typing; **[Decision D-DB-5]** Decimal128 rejected for v1 (assignment + payload simplicity) — revisit only if rounding defects appear in tests.
 - `totalAmount` is never client-influenced (BR-004); stored value is the charging authority.
 
 ### 8.4 What is *not* stored
-No carts, no sessions-in-app-collections, no audit log collection, no notifications — anything else would breach the exactly-5 rule. The one exception is `ai_conversations` (ADR-007, owner-approved for login-only chat persistence); any further collection needs its own superseding ADR. Analytics are computed, not materialised.
+No carts, no sessions-in-app-collections, no audit log collection, or notifications. The five core collections have two owner-approved exceptions: `ai_conversations` (ADR-007) and `reviews` (ADR-015). Any further application collection needs its own superseding ADR. Farm ratings are computed, not materialised.
 
 *Next: `INDEXES-AND-QUERIES.md` — index inventory, query catalogue, atomicity/transaction/consistency analysis.*

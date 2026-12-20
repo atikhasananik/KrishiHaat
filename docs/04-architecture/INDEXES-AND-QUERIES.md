@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| Version | 1.0 — 17 Dec 2026 · Design companion to `DATABASE.md`; **no implementation code** |
+| Version | 1.1 — includes the owner-approved reviews indexes and query shapes (ADR-015) |
 | Inputs | SRS FR-008…013 (discovery), FR-034/035 (atomic stock), FR-041 (aggregation); RESEARCH F-18…F-30 |
 
 MongoDB guidance applied (F-28): an index avoids a collection scan but taxes every write; index to the *actual* query shapes below, no speculative indexes beyond §3.
@@ -44,7 +44,7 @@ MongoDB guidance applied (F-28): an index avoids a collection scan but taxes eve
 | operator + price | `{operatorEmail:1, pricePerKg:1}` | — | Price-sorted My Batches |
 | operator + title | `{operatorEmail:1, title:1}` | — | Title-sorted My Batches |
 
-Implemented in `utils/ensure-indexes.ts` (18 Dec 2026): the public browse is an aggregation (`$match → $sort → $facet`) and each shape above was verified with a hinted `explain()` returning `IXSCAN`. Regex `search` is unanchored (`/term/i` across title/cropName/farmName) so no index can serve it; the planner scans at current scale. A `$text` index remains a **[Recommendation]** if search semantics ever change from substring to word matching. `{cropId:1}` is not created because no query filters batches by cropId (the crop delete-guard reads orders, and batch documents snapshot crop data).
+Implemented in `utils/ensure-indexes.ts`: public browse is an aggregation (`$match → $sort → $facet`). Regex `search` is unanchored (`/term/i` across title/cropName/farmName) so no index can serve it; the planner scans at current scale. A `$text` index remains a **[Recommendation]** if search semantics ever change from substring to word matching. `{cropId:1}` is not created because no query filters batches by cropId.
 
 ### 1.4 `orders`
 
@@ -73,6 +73,14 @@ Implemented in `utils/ensure-indexes.ts` (18 Dec 2026): the public browse is an 
 - `{ userEmail: 1, conversationId: 1 }` **unique** — one document per client conversation per owner; backs the replace-upsert.
 - `{ userEmail: 1, updatedAt: -1 }` — history list (newest first, limit 20).
 
+### 1.7 `reviews` (ADR-015)
+
+| Index | Keys | Unique | Serves |
+|---|---|---|---|
+| `one_review_per_order` | `{orderId:1}` | ✔ | One immutable review per order; concurrent duplicate submissions become 409 |
+| operator rating group | `{operatorEmail:1}` | — | Farm averages/counts for the farms on a public batch page |
+| batch newest reviews | `{batchId:1, createdAt:-1, _id:-1}` | — | Stable, newest-first public review pages |
+
 ## 2. Query Catalogue (important queries)
 
 Notation: *match* = filter document; sorts/skips as in SRS. All app queries include their ownership predicate (§8.2 DATABASE).
@@ -98,6 +106,9 @@ Notation: *match* = filter document; sorts/skips as in SRS. All app queries incl
 | Q-16 | Cascade update | `updateMany {batchId, status:'confirmed'}` → set dispatched (and analogs) | `orders_batch_idx` | §7.3 |
 | Q-17 | Pending-operator count | match `{role:'operator', isVerified:false}` count | `users_role_verified_idx` | Admin overview (FR-040) |
 | Q-18 | Order by id (owner-scoped result page) | match `{_id, buyerEmail: token}` | `_id` | API-SPEC D-API-8 |
+| Q-19 | Farm rating summary | reviews match `{operatorEmail:{$in: distinct page farm emails}, verifiedPurchase:true}` → group by operatorEmail, average rating and count | `reviews_operator_idx` | One grouped query per batch page; not one query per card. No reviews ⇒ `{averageRating:0,totalReviews:0}` |
+| Q-20 | Public batch reviews | match `{batchId, verifiedPurchase:true}` sort `{createdAt:-1,_id:-1}` skip/limit | `reviews_batch_created_idx` | Newest verified-purchase reviews; response excludes email/full name |
+| Q-21 | Buyer order review state | match `{orderId:{$in: my order ids}}`, project `orderId` | `one_review_per_order` | One batched query for order history, no per-order lookup |
 
 ## 3. Aggregation Pipelines (design shapes)
 
@@ -107,6 +118,7 @@ Notation: *match* = filter document; sorts/skips as in SRS. All app queries incl
 | P-2 | Admin revenue + volume (Q-12) | `$match {status:'VALID'}` → `$group {_id:null, revenue:{$sum:'$amount'}}`; counts via separate countDocuments per collection | Headline totals |
 | P-3 | Revenue by category (Q-14) | `$match VALID` → `$lookup` batches (batchId) → `$unwind` batch → `$group {_id:'$batch.category', revenue:{$sum:'$amount'}}` → `$sort revenue:-1` | Chart series |
 | P-4 | Orders per month (chart alt) | orders `$match buyer/operator scope` → `$group {_id:{$dateToString…month}, orders:{$sum:1}, kg:{$sum:'$quantityKg'}}` | Monthly series (alternative to P-3; pick one for UI) |
+| P-5 | Farm ratings (Q-19) | reviews `$match {operatorEmail:{$in: page emails}}` → `$group {_id:'$operatorEmail', averageRating:{$avg:'$rating'}, totalReviews:{$sum:1}}` | Farm summary attached to public batch response |
 
 Rules: aggregations run **server-side only** (FR-041); `$match` always first with the scope predicate so indexes apply; never `$group` an unscoped collection in operator endpoints.
 
@@ -118,6 +130,7 @@ Rules: aggregations run **server-side only** (FR-041); `$match` always first wit
 | Duplicate email | BetterAuth adapter unique index on `user.email` (F-15) + app-level error mapping. |
 | Duplicate tranId (order) | Generated ID (time+random, ≤30 chars) + unique `orders_tranid_uidx`; collision ⇒ regenerate once, then 500 (astronomically unlikely). |
 | Duplicate VALID payment (webhook redelivery) | Partial-unique `payments_tranid_valid_uidx`, stored Stripe event IDs, and effects guarded by transaction + conditional order transition (§7.1): replay is a no-op. |
+| Duplicate review | Unique `reviews.orderId` index; duplicate-key errors, including races, map to 409. |
 | Duplicate crop/batch creation on double-submit | Client disables submit during flight (UX) + server uniqueness where applicable; batch has no natural unique key — double-create yields two batches (acceptable; documented behaviour, not corruption). |
 
 ## 5. Preventing Overselling — Atomic Inventory (Challenge 4 core)

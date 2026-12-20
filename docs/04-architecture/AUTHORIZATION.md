@@ -4,7 +4,7 @@
 |---|---|
 | Principle | Deny by default; validate on **every** request, server-side, at the service boundary (F-40). Client guards are UX only. |
 | Inputs | SRS FR-053…059; BRD BR-021…034 (rules), PRD §6 matrix; Research F-21/F-22/F-40 |
-| Status | Design only. |
+| Status | Normative authorization contract; implemented by server middleware and service checks. |
 
 ## 1. Identity Model
 
@@ -25,8 +25,9 @@ Public routes skip the chain entirely but **must still scope results** (open-onl
 
 | Capability | user | operator | admin | Enforcement point |
 |---|---|---|---|---|
-| Browse public batches/crops/details | ✅ | ✅ | ✅ | Public GETs |
+| Browse public batches/crops/details and verified reviews | ✅ | ✅ | ✅ | Public GETs; reviews include no buyer email/full name |
 | Place pre-order / pay | ✅ | ❌ | ❌ | `verifyUser` on `POST /orders`; UI gate mirrors with reason text |
+| Submit review | ✅ own order only | ❌ | ❌ | `verifyToken` + `requireUser`; service rechecks `buyerEmail`, `delivered`, and `paid`; unique `orderId` index |
 | AI chat | ✅ | ✅ (D-API-5) | ❌ by `verifyUser` if strictly buyer-only — **decision at build**; default: user+operator allowed, admin denied | `POST /ai/chat` guard per decision |
 | Update own profile | ✅ self | ✅ self (+farmName) | ✅ self | Token-email scoping (`PATCH /users/me` ignores body email/role) |
 | Create batch | ❌ | ✅ iff `isVerified` | ❌ | `verifyOperator`+`isVerified` (403) |
@@ -46,6 +47,7 @@ Operator-stats and admin-stats endpoints are scoped aggregations — the `operat
 |---|---|---|---|
 | Order | `buyerEmail` | Buyer: own only. Operator: orders on **own batches** (buyer-list view). Admin: all. | Created by buyer only; status mutated only by payment service / batch cascades |
 | Payment | `buyerEmail` (+ operatorEmail snapshot) | Buyer: own. Admin: all. Operator: own-batch payment records | Created by Checkout initiation; finalized only by verified Stripe webhooks |
+| Review | `buyerEmail`, `operatorEmail`, `batchId`, `orderId` | Public: verified reviews for a batch, minimized reviewer name only | Buyer only; own paid + delivered order; immutable and unique per order |
 | Batch | `operatorEmail` | Public: `open` batches (list); details by id (D-API-4). Operator: own all. Admin: all read-only | Owner-operator only, state-gated |
 | Crop | — (master data) | Public: active. Admin: all | Admin only; delete blocked when referenced (BR-029) |
 | User profile | `_id` = token user | Self; Admin list view (no password data ever) | Self (editable fields only); Admin verify endpoint for `isVerified` |

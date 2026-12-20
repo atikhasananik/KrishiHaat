@@ -80,7 +80,7 @@
 
 | Assignment Requirement | Requirement ID | Module | Acceptance Criteria | Test Case |
 |---|---|---|---|---|
-| RT-O1 Rating & review after delivery (+ farm average on cards) **[Optional]** | — (PRD §13; no SRS FR) | future | — deferred | — |
+| RT-O1 Rating & review after delivery (+ farm average on cards) **[Optional; owner-approved extension]** | PRD FR-REV-01…04; SRS FR-102…106; ADR-015 | server reviews/orders/batches modules; client batch cards/details and buyer orders | AC-076…082 | TC-084…090 |
 | RT-O2 Second AI feature / AI banner images **[Optional]** | — (SRS FR-086 note only) | future | — deferred | — |
 | RT-O3 PDF invoice for paid orders **[Optional]** | — | future | — deferred | — |
 | RT-O4 Bangla/English toggle **[Optional]** | — | future | — deferred | — |
@@ -90,7 +90,7 @@
 
 - **Assignment matrix:** RT-01…RT-59 = **59 rows**, all **[M]** except RT-53 (M/D indexes), RT-55 (**[D]** deviation), RT-42 (**[D]** feature choice within a mandatory requirement) and RT-56…59 **[C]** (Challenge 1–4, required for the 10 marks). RT-60 is a separately approved owner enhancement, not an assignment requirement.
 - **Assignment checklist accounting (ASSIGNMENT-ANALYSIS §24):** its 42 grouped bullets = 41 mandatory bullets + 1 optional bullet. All 41 mandatory bullets map into RT-01…59 (matrix follows §24 order: layout/pages/auth → pre-order/payment/dashboards → AI/UX/data/submission → challenges). **Missing mandatory requirements: none identified.**
-- **SRS completeness check:** every SRS FR-001…101 and NFR-001…023 appears in at least one row's Requirement ID (spot-verified areas: validation FR-087…094 → RT-11/12/16/17/24/31/36; error handling FR-095…101 → RT-09/35/40/43; API FR-067…073 → RT-32/49/57/58 + AC-064/065; performance NFR-007…011 → RT-05/23/24/58 and NFR-010 is **[R]**-only, see C-05).
+- **SRS completeness check:** every SRS FR-001…101 and NFR-001…023 appears in at least one row's Requirement ID (spot-verified areas: validation FR-087…094 → RT-11/12/16/17/24/31/36; error handling FR-095…101 → RT-09/35/40/43; API FR-067…073 → RT-32/49/57/58 + AC-064/065; performance NFR-007…011 → RT-05/23/24/58 and NFR-010 is **[R]**-only, see C-05). The owner-approved optional extension adds FR-102…106 and AC-076…082 without changing assignment coverage.
 - **Weakest links (honest):** RT-01/02/03 (navbar/footer/layouts) have no dedicated SRS FR — they trace via PRD FR-X-01…03 → NFR-002/003 + AC-068/069 visual/functional inspection. RT-46 modularity is verified by inspection (AC-064/072), not behaviour. Both are flagged for the test plan to carry explicit checklist cases.
 
 ## 4. Duplicate, Conflicting & Unclear Requirements Register

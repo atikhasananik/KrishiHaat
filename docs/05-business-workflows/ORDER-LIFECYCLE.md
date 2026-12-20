@@ -107,6 +107,29 @@ sequenceDiagram
 ## 9. Failure-Mode Table (acceptance hooks)
 
 | Failure | Expected observable outcome | AC |
+|## 9. Post-delivery review
+
+Reviews are a separate, owner-approved extension (ADR-015); they never alter
+order, payment, stock, or batch state.
+
+1. The buyer submits only `orderId`, `rating`, and `comment` to
+   `POST /api/v1/reviews`.
+2. The service scopes the saved order by `buyerEmail` from the verified token.
+   The order must have `status='delivered'` and `paymentStatus='paid'`.
+   Pending, confirmed, dispatched, unpaid, cancelled, and failed orders are
+   ineligible.
+3. Batch and farm/operator fields are copied from the order, not accepted from
+   the request. The review gets a first-name/last-initial public display name
+   and `verifiedPurchase=true`.
+4. The unique `reviews.orderId` index enforces one review per order (and thus
+   per purchased batch). Concurrent duplicate inserts return 409.
+5. Reviews are immutable in v1. Public batch pages show paginated newest
+   verified reviews; farm summaries group all reviews by `operatorEmail`.
+   Order history includes a reviewed flag derived from the review collection.
+
+The review feature is separate from fulfilment: it does not reopen a terminal
+order or change any payment/refund/inventory outcome.
+
 |---|---|---|
 | Invalid qty/state at creation | 400, zero writes | AC-042/043 |
 | Stripe session creation unavailable | 502; order and payment attempt remain pending/unpaid for retry | AC-047 |
