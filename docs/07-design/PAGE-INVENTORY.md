@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| Version | 1.0 — 17 Dec 2026 · Specification only — no pages implemented by this task |
+| Version | 1.1 — 21 Dec 2026 · Global loading/error/404 states and SEO utility routes implemented (C45) |
 | Route source | Assignment route table (24 routes) · requests/UI states per SRS/ACCEPTANCE-CRITERIA |
 | Token/component sources | `DESIGN-DIRECTION.md`, `COMPONENT-PLAN.md`, `WIREFRAMES.md` (layout per page: Home §3 · Listing §4 · Details §5 · Auth §6 · Buyer §7 · Operator §8 · Admin §9) |
 
@@ -71,7 +71,10 @@
 
 | # | Route — Purpose · Role | Main sections | Key components | Actions | Data | Loading / error states |
 |---|---|---|---|---|---|---|
-| P-25 | `not-found` (any unknown route) · Public | Line-art sprout/basket, "This path hasn't been harvested", Back to Home | NotFoundPanel | Home | — | — |
+| P-25 | `not-found` (any unknown route) · Public | Farm illustration (sprout/basket/404 signpost), "Oops! This page has gone missing.", "The page you're looking for may have moved or no longer exists.", Back to Home + Explore Batches | NotFoundIllustration, Button, NavbarLogo | Home (`/`), Explore Batches (`/batches`) | — | `noindex, nofollow`; responsive cream/brand layout |
 | P-26 | Forbidden (in-dashboard) · Any role | "This area belongs to {other role}s", link to own dashboard | ForbiddenPanel | Own dashboard | Session role | — |
+| P-27 | Global loading · All routes | Branded cream loading screen with mark, wordmark, status label and reduced-motion-safe progress bar | `app/loading.tsx` | — | — | `role="status"`, `aria-busy`, no layout shift |
+| P-28 | Route error boundary · All routes | "Something went wrong", Try Again + Back to Home; safe production logging | `app/error.tsx` (`retry()`), `app/global-error.tsx` | Retry failed segment; Home | — | Never renders raw error details |
+| P-29 | `/robots.txt`, `/sitemap.xml`, `/opengraph-image`, `/twitter-image`, `/apple-icon.png` · Public utility | Crawler rules, dynamic sitemap (static public routes + open batches), 1200×630 social PNG, 180px apple icon | `robots.ts`, `sitemap.ts`, `lib/seo/*` | — | Open batches API (sitemap, graceful fallback) | Sitemap cached 1h; static routes served if API unavailable |
 
 **Global rules:** every data page has skeleton + empty + error variants above; every mutation ends in toast (+ server-refreshed state); every destructive action uses ConfirmModal; no page trusts client-computed money/permissions (display totals only).

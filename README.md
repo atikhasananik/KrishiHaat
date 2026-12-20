@@ -35,6 +35,10 @@ The easiest way to deploy your Next.js app is to use the [Vercel Platform](https
 
 Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
 
+## Environment
+
+Copy `.env.example` to `.env.local` (git-ignored) and fill in the values. Browser-visible variables are `NEXT_PUBLIC_BETTER_AUTH_URL` (Express origin locally; the frontend origin in production) and `NEXT_PUBLIC_SITE_URL` (canonical public origin used for metadata, `robots.txt`, `sitemap.xml` and social image URLs; falls back to `https://krishihaat-lemon.vercel.app`). Production server-only routing uses `API_PROXY_TARGET` and `API_ORIGIN`; secrets live only in `../KrishiHaat-Server/.env`.
+
 ## Asset credits
 
 - Hero photograph (`public/images/krishihaat-hero.webp`): "Farmer Holding Basket with Fresh Harvest of Fruits and Vegetables" via Pexels (photo 4975353), used under the Pexels License (free commercial use; attribution appreciated, not required). Photographer credited by same-series attribution to Gustavo Fring — see `docs/07-design/DESIGN-DIRECTION.md` §24 for source, licence, and verification caveats.

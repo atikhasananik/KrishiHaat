@@ -1,5 +1,14 @@
+import type { Metadata } from "next";
 import { ProtectedRoute } from "@/components/auth/ProtectedRoute";
 import { DashboardShell } from "@/components/dashboard/shell/dashboard-shell";
+
+export const metadata: Metadata = {
+  title: "Dashboard",
+  robots: {
+    index: false,
+    follow: false,
+  },
+};
 
 /**
  * Independent dashboard layout (no public Navbar/Footer). The client

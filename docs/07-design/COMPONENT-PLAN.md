@@ -84,6 +84,10 @@
 | `EmptyState` | Server | icon, title, body, action? | Lists everywhere | §17 DESIGN; never error-red |
 | `ErrorPanel` | Client (retry) | message, onRetry | Section failures | §19 DESIGN |
 | `NotFoundPanel` / `ForbiddenPanel` | Server | — | P-25/P-26 | Line-art + single CTA |
+| `NotFoundIllustration` | Client (`motion/react`) | className | `app/not-found.tsx` | Farm-themed SVG (sprout, basket, 404 signpost, floating leaves); float animation disabled under reduced-motion |
+| Global `loading.tsx` | Server | — | All routes (P-27) | Cream branded status screen, `role=status`, `motion-safe` pulse only |
+| Route `error.tsx` / `global-error.tsx` | Client | error, retry | All routes (P-28) | “Something went wrong”, Try Again (`retry()`), Back to Home; production logs only safe identifiers; global fallback is inline-styled with own `<html>/<body>` |
+| `buildPageMetadata` / `renderSocialImage` | Server | page title/description/path/noIndex | All indexable pages, OG/Twitter routes (P-29) | Canonical/OG/Twitter/robots per page; 1200×630 PNG generated from vendored fonts + hero/mark assets |
 
 ## 6. Feedback & AI Components
 
@@ -97,7 +101,7 @@
 
 ## 7. Component → Page Trace (condensed)
 
-Navbar/Footer→P-01…05 · About sections/SectionHeading/Reveal→P-02 · BatchCard/StockProgress/FarmRating→P-01,P-03,P-04 · BatchReviews→P-04 · OrderForm→P-04 · OrderReviewDialog→P-14 · DistrictSelect→P-04,P-07,P-12,P-17 · ConfirmModal→P-18,P-21,P-22 · StatCard→P-13,P-16,P-20,P-24 · ChartCard→P-20 · DataTable family→P-14,P-15,P-18,P-19,P-21,P-22,P-23,P-24 · Chat*→P-05 · Skeleton/Empty/Error→all data pages.
+Navbar/Footer→P-01…05 · About sections/SectionHeading/Reveal→P-02 · BatchCard/StockProgress/FarmRating→P-01,P-03,P-04 · BatchReviews→P-04 · OrderForm→P-04 · OrderReviewDialog→P-14 · DistrictSelect→P-04,P-07,P-12,P-17 · ConfirmModal→P-18,P-21,P-22 · StatCard→P-13,P-16,P-20,P-24 · ChartCard→P-20 · DataTable family→P-14,P-15,P-18,P-19,P-21,P-22,P-23,P-24 · Chat*→P-05 · Skeleton/Empty/Error→all data pages · NotFoundIllustration→P-25 · global loading/error→all routes.
 
 ## 8. Build Order **[Recommendation]**
 

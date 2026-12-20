@@ -1,8 +1,18 @@
 import Link from "next/link";
+import type { Metadata } from "next";
 import { LoginForm } from "@/components/forms/LoginForm";
 import { AuthBrandPanel } from "@/components/auth/AuthBrandPanel";
 import { AuthSplitLayout } from "@/components/auth/AuthSplitLayout";
 import { GoogleLoginButton } from "@/components/auth/GoogleLoginButton";
+import { buildPageMetadata } from "@/lib/seo/metadata";
+
+export const metadata: Metadata = buildPageMetadata({
+  title: "Sign In",
+  description:
+    "Sign in to your KrishiHaat account to manage pre-orders, track harvests, and chat with Krishi AI.",
+  path: "/login",
+  noIndex: true,
+});
 
 const loginBrandPanelProps = {
   eyebrow: "Welcome back",
