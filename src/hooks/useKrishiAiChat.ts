@@ -181,6 +181,8 @@ export function useKrishiAiChat({ service = groqChatService }: UseKrishiAiChatOp
           role: "assistant",
           content: result.reply,
           timestamp: new Date().toISOString(),
+          intent: result.intent,
+          batches: result.batches,
         });
       } catch (error) {
         if (seq !== requestSeqRef.current) return;

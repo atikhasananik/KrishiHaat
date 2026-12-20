@@ -30,7 +30,7 @@
 
 | Component | Type | Props / states | Used on | Notes |
 |---|---|---|---|---|
-| `BatchCard` | Server (hover anim via client wrapper **[Rec]**) | `batch` including `averageRating` and `totalReviews`, variant `grid` | P-03 | Equal height (flex + mt-auto); image 4/3; Sold-Out chip overlay; clamp title 2 lines; kg caption from StockProgress; compact FarmRating row; whole-card-as-link **forbidden** (explicit button) |
+| `BatchCard` | Server (hover anim via client wrapper **[Rec]**) | Public card fields and optional farm rating | P-01,P-03,P-04,P-05 | Equal height (flex + mt-auto); image 4/3; Sold-Out chip overlay; clamp title 2 lines; kg caption from StockProgress; compact FarmRating row; whole-card-as-link **forbidden** (explicit button); AI uses a bounded responsive grid of the same card with current-details link |
 | `OpenHarvestBatchCard` | Server with a small client image fallback | `batch` including rating summary | P-01 | Six newest open batches with stock, fetched through public catalog API; shadcn Card/Badge/Button, equal-height responsive grid, compact FarmRating, image fallback, explicit details action |
 | `StockProgress` | Server | `availableKg,totalKg` | BatchCard, P-04 | `role=progressbar` aria-valuenow/min/max + visible caption "X of Y kg left"; brand-700 fill on sand track; width transition 400ms (reduced-motion: instant) |
 | `OperatorCard` | Server | farmName, operatorName, district, verified | P-04 | Shield-check "Verified operator" chip only when true (never decorative) |
@@ -90,8 +90,8 @@
 | Component | Type | Props / states | Used on | Notes |
 |---|---|---|---|---|
 | `Toaster` (sonner mount) | Client | position/config per DESIGN §20 | Root layout | success/error/danger accent icons; no duplicate toasts per action |
-| `ChatPanel` | Client | messages[], onSend, state idle\|loading\|error | P-05 | Auto-scroll **[Rec: only if near bottom]**, composer 44px+, char hint. On the `/ai-assistant` page (`KrishiAiAssistantPage` + `KrishiAiMessageList`/`KrishiAiComposer`); Groq-backed via login-only `POST /api/v1/ai/chat` with live open-batch grounding and DB-persisted history (ADR-006/007); chat and saved-history failures have retry paths; floating widget removed by owner direction, route-only access, v1.19/C33–C37 |
-| `ChatBubble` | Client | role user\|assistant\|error, text | P-05 | Assistant bubbles left (sand), user right (brand-700/white); error variant = retry button inline. Shipped as `KrishiAiMessageBubble` (user on brand-900; error = danger tint + retry) |
+| `ChatPanel` | Client | messages[], onSend, state idle\|loading\|error | P-05 | Auto-scroll **[Rec: only if near bottom]**, composer 44px+, char hint. On `/ai-assistant`; Groq-backed via login-only `POST /api/v1/ai/chat`; server searches matching live open batches, returns structured results, and persists result snapshots with history (ADR-006/007); search/empty/provider states remain distinct, history and chat failures have retry paths; route-only access |
+| `ChatBubble` | Client | role user\|assistant\|error, text, batches? | P-05 | Assistant text stays left, user message right; error variant has inline retry. `KrishiAiMessageBubble` renders up to five existing `BatchCard`s beneath a grounded assistant reply, with a responsive 2/1-column layout and a note that availability can change |
 | `TypingIndicator` | Client | — | P-05 | Three-dot pulse (static under reduced-motion), `aria-label="Assistant is thinking"`. Shipped as `KrishiAiTypingIndicator` |
 | `SuggestionChips` | Client | prompts[] | P-05 empty state | 3 grounded starter prompts (DB-backed topics). Shipped as welcome cards + contextual chips (`suggestions.ts`); topics are guidance-only until the backend grounds replies in live data |
 

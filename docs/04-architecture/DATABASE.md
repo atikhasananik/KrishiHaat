@@ -210,10 +210,10 @@ erDiagram
 | `conversationId` | string | ✔ | client UUID | 1–64 chars; unique per `userEmail` |
 | `userEmail` | string | ✔ | token email | Scoping key — every query filters by it (BR-030 style) |
 | `title` | string | ✔ | derived at write | From first user message, ≤43 chars |
-| `messages` | array | ✔ | — | `{role: user\|assistant, content ≤2000, createdAt}` transcript (replace-upsert per successful exchange) |
+| `messages` | array | ✔ | — | `{role: user\|assistant, content ≤2000, createdAt, intent?, batches?}` transcript (replace-upsert per successful exchange); assistant batch snapshots are bounded to 5 public results and omit account/email fields |
 | `createdAt` / `updatedAt` | date | auto | now | List sorted by `updatedAt` desc |
 
-**Ownership:** owner-only reads/deletes (other users' ids ⇒ 404). **Write rule:** only successful Groq exchanges are persisted; the write is best-effort (reply still returns on failure; next successful send re-upserts the full transcript).
+**Ownership:** owner-only reads/deletes (other users' ids ⇒ 404). **Write rule:** successful Groq exchanges and deterministic marketplace no-match/provider-fallback responses are persisted; the write is best-effort (reply still returns on failure; next successful send re-upserts the transcript). Batch-card values are snapshots from answer time; the UI warns that current availability may change and links to the live batch page. Older message documents remain valid without `intent` or `batches`.
 
 ### 7.2 Collection: `reviews` (ADR-015)
 

@@ -20,7 +20,7 @@
 | Database | **MongoDB native driver** (ADR-002 Accepted); five core application collections plus the owner-approved `ai_conversations` (ADR-007) and `reviews` (ADR-015) exceptions |
 | Auth | **BetterAuth** (Mongo adapter, server-hosted) + **JWT plugin**; cookie sessions for UI, Bearer JWT (JWKS-verified, 15-min) for APIs — Challenge 2 |
 | Payment | **Stripe Checkout only** (ADR-010); webhook-confirmed only |
-| AI | **Groq via the Express server only** (`modules/ai`, ADR-006 supersedes the planned Gemini); key server-side, never client; endpoint public for guests, rate-limited |
+| AI | **Groq via the Express server only** (`modules/ai`, ADR-006 supersedes the planned Gemini); key server-side, never client; login-only for Buyers/Operators with persisted conversations (ADR-007), rate-limited |
 
 Versions in scaffolds today: Next 16.5.2, React 19, Express 5.3, `mongodb` ^7.10.1. **Installed-version docs win over course notes** (Next 16 Proxy/async-params, Motion rename, BetterAuth adapter paths — see TECHNICAL-RESEARCH).
 

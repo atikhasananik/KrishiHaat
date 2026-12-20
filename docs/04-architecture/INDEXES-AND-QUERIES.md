@@ -7,6 +7,13 @@
 
 MongoDB guidance applied (F-28): an index avoids a collection scan but taxes every write; index to the *actual* query shapes below, no speculative indexes beyond §3.
 
+At startup, `ensureIndexes` matches indexes by ordered key specification and
+semantic options; the MongoDB index name alone is not treated as a conflict.
+An equivalent pre-existing index is reused. Same-key indexes with incompatible
+options fail startup without being renamed or dropped. Before a missing unique
+index is created, the initializer checks for duplicate keys and fails without
+changing data if any exist.
+
 ## 1. Index Inventory
 
 ### 1.1 `users` (mostly BetterAuth-adapter-built, F-15)
@@ -109,6 +116,7 @@ Notation: *match* = filter document; sorts/skips as in SRS. All app queries incl
 | Q-19 | Farm rating summary | reviews match `{operatorEmail:{$in: distinct page farm emails}, verifiedPurchase:true}` → group by operatorEmail, average rating and count | `reviews_operator_idx` | One grouped query per batch page; not one query per card. No reviews ⇒ `{averageRating:0,totalReviews:0}` |
 | Q-20 | Public batch reviews | match `{batchId, verifiedPurchase:true}` sort `{createdAt:-1,_id:-1}` skip/limit | `reviews_batch_created_idx` | Newest verified-purchase reviews; response excludes email/full name |
 | Q-21 | Buyer order review state | match `{orderId:{$in: my order ids}}`, project `orderId` | `one_review_per_order` | One batched query for order history, no per-order lookup |
+| Q-22 | Krishi AI marketplace search | match `{status:'open', availableKg:{$gt:0}, title/cropName ~ terms, category?, district?, pricePerKg?, harvestDate?}`; sort by price or harvest date; limit 5 | Existing batch status/price/category/district/harvest indexes where usable | Product terms are escaped case-insensitive regexes, so substring/name filtering may scan at current scale; no speculative index is added. A single grouped farm-rating aggregation is run for the matched farms. |
 
 ## 3. Aggregation Pipelines (design shapes)
 

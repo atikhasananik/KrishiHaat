@@ -2,15 +2,15 @@
 
 | Field | Value |
 |---|---|
-| Version | 1.2 — 20 Dec 2026 · **Ratings/reviews cases added (TC-084…090); service/API/E2E cases remain planned** |
+| Version | 1.3 — 20 Dec 2026 · **Krishi AI live search/results cases added (TC-091…096)** |
 | Inputs | Assignment; PRD §9–10; BRD; SRS; `ACCEPTANCE-CRITERIA.md` (AC-001…082); ARCHITECTURE/API-SPEC/AUTHENTICATION/AUTHORIZATION/DATABASE/INDEXES; ORDER-LIFECYCLE/INVENTORY-MANAGEMENT/PAYMENT-FLOW; TECHNICAL-RESEARCH F-42/F-43 (tooling); ADR-015 |
-| Case ID scheme | **TC-001…TC-074 mirror AC-001…074**; TC-075…082 are unit-only additions; TC-083 covers Stripe-only AC-075/ADR-010; TC-084…090 cover review AC-076…082/ADR-015. Full step-level critical cases live in `CRITICAL-TEST-CASES.md` under the *same* TC IDs (no duplicates). |
+| Case ID scheme | **TC-001…TC-074 mirror AC-001…074**; TC-075…082 are unit-only additions; TC-083 covers Stripe-only AC-075/ADR-010; TC-084…090 cover review AC-076…082/ADR-015; TC-091…096 cover live Krishi AI retrieval, result cards, and failure handling. Full step-level critical cases live in `CRITICAL-TEST-CASES.md` under the *same* TC IDs (no duplicates). |
 
 ## 1. Objectives & Scope
 
 **Objectives:** prove every mandatory assignment requirement behaves correctly — especially money/stock correctness (no oversell, no unvalidated confirmation), role isolation, and production deployability (the assignment's 0-mark traps).
 
-**In scope:** all SRS FR/NFR via AC-001…074 + unit additions TC-075…082; core Stripe Checkout/webhook coverage AC-075/TC-083; owner-approved review extension AC-076…082/TC-084…090; three role journeys; responsive/reload/session behaviour.
+**In scope:** all SRS FR/NFR via AC-001…074 + unit additions TC-075…082; core Stripe Checkout/webhook coverage AC-075/TC-083; owner-approved review extension AC-076…082/TC-084…090; Krishi AI live search and result cards (TC-091…096); three role journeys; responsive/reload/session behaviour.
 **Out of scope:** real-money payments, load/performance beyond smoke (assignment sets no budgets — SRS NFR-010 is [R]), penetration testing beyond the §6 probe set, physical fulfilment, email-deliverability (no email verification in assignment flow).
 
 ## 2. Test Levels & Tooling (from official docs, F-42/F-43)
@@ -44,7 +44,7 @@
 The existing server runner is Node's `node:test` through `tsx --test`; focused
 review validation coverage uses that runner. Vitest remains the broader planned
 unit/integration harness; do not add it solely for these cases.
-Validators (password/qty/batch/crop payloads incl. boundaries AC-002/042), money rounding + total formula (TC-075/076), tranId format/uniqueness/≤30 chars (TC-077), district list = 64 unique entries (TC-078), status-transition matrix incl. illegal edges (TC-079), error-envelope mapping, stock-guard result interpretation (mocked model returning doc/null), AI grounding-context builder (only open batches selected), JWT payload handling with expired/tampered fixtures (TC-080), pagination math (`skip/totalPages` for total=0/9/10) (TC-081), list-match builder (single source for page+count, TC-082).
+Validators (password/qty/batch/crop payloads incl. boundaries AC-002/042), money rounding + total formula (TC-075/076), tranId format/uniqueness/≤30 chars (TC-077), district list = 64 unique entries (TC-078), status-transition matrix incl. illegal edges (TC-079), error-envelope mapping, stock-guard result interpretation (mocked model returning doc/null), deterministic AI intent/parser + escaped batch filter + bounded result cap (TC-091/092), grounded context, no-match, provider fallback, and Mongo-failure handling (TC-093…095), JWT payload handling with expired/tampered fixtures (TC-080), pagination math (`skip/totalPages` for total=0/9/10) (TC-081), list-match builder (single source for page+count, TC-082).
 
 ### 5.2 Integration (Vitest + test DB) — API, DB, auth, payment service
 Endpoint contract pack per API-SPEC (envelope, codes, D-API-3); middleware matrix (401/403/isVerified — TC-011/012/013); DB ops: unique indexes reject duplicates (TC-074/018), reference existence (bogus cropId), cascades (TC-027…029), aggregations recomputed independently (TC-053/056/057), index presence (`getIndexes` audit); auth: signup sanitisation hook (TC-003), Google-role default via mocked provider profile **[build-time tactic]**; payment service with mocked Stripe events/API: matching paid event confirms (TC-048), webhook replay is idempotent (TC-045 companion), amount/currency/metadata mismatch does not confirm (TC-049), async failure/expiry (TC-050/051), duplicate webhook delivery changes stock once (critical case C-03).
@@ -126,7 +126,7 @@ Preconditions/steps/expected for TC-001…074 are normative in `ACCEPTANCE-CRITE
 | TC-060 | AI grounded answer (AC-060) | Integration+E2E | P1 |
 | TC-061 | AI no-match/off-topic (AC-061) | Integration | P2 |
 | TC-062 | AI loading/failure (AC-062) | E2E (forced fail) | P1 |
-| TC-063 | Server-only Gemini (AC-063) | Inspection+Network | **P0** |
+| TC-063 | Server-only Groq (AC-063) | Inspection+Network | **P0** |
 | TC-064 | Prefix + access smoke (AC-064) | Integration | P1 |
 | TC-065 | Envelope/status contract (AC-065) | Integration | P1 |
 | TC-066 | Toasts/modals/empty (AC-066) | E2E | P2 |
@@ -154,6 +154,12 @@ Preconditions/steps/expected for TC-001…074 are normative in `ACCEPTANCE-CRITE
 | TC-088 | Public review pagination, verified status, and buyer privacy (AC-080) | Integration+Security | **P0** |
 | TC-089 | Buyer order-history reviewed state is batch-enriched (AC-076/082) | Unit+Integration | P1 |
 | TC-090 | Responsive accessible review dialog and immediate success state (AC-082) | E2E | P1 |
+| TC-091 | Deterministic product/category/price/district/month intent parsing, including stored Bangla names | Unit | P1 |
+| TC-092 | Live batch search filters open/in-stock inventory and applies parsed constraints with a five-result cap | Integration + read-only existing-data smoke | **P0** |
+| TC-093 | Structured AI response and linked batch cards contain only real search results; saved history restores snapshots | Integration + E2E | **P0** |
+| TC-094 | No-match response is honest and does not call Groq | Unit + Integration | P1 |
+| TC-095 | Mongo failure returns 503 without Groq; Groq outage preserves real product results via deterministic fallback | Unit + Integration | **P0** |
+| TC-096 | General farming question bypasses batch search; chat card layout works on mobile and desktop | Unit + E2E | P1 |
 
 ## 7. Environments
 
@@ -161,12 +167,12 @@ Preconditions/steps/expected for TC-001…074 are normative in `ACCEPTANCE-CRITE
 |---|---|---|---|
 | Local | Dev + unit/integration | Ephemeral test DB | Mocked Stripe/Groq clients |
 | CI | PR gate: unit+integration+E2E(chromium) | Fresh DB per run | Mocked |
-| Staging | Stripe test-mode E2E + webhook reachability | Seeded demo volumes | Stripe test credentials + test Gemini key |
+| Staging | Stripe test-mode E2E + webhook reachability | Seeded demo volumes | Stripe test credentials + test Groq key |
 | Production | AC-071/073 smoke only | Live seed | Owner-approved payment mode and supported-country Stripe credentials |
 
 ## 8. Risks & Mitigations
 
 - Stripe webhook delivery requires a reachable listener → use Stripe CLI locally and staging endpoint for test-mode E2E; integration uses signed event fixtures (TC-047/048 split).
-- Gemini free-tier quota during demo runs → mock in CI; staging key monitored; friendly-error path is itself tested (TC-062).
+- Groq quota during demo runs → mock in CI; staging key monitored; general-question error and product-search fallback are exercised separately (TC-062/095).
 - Race-test flakiness → TC-045 repeats ×20 and asserts invariants, treats timing variance as data, not failures.
 - BetterAuth version drift (adapter import paths, F-14) → pin versions; re-run TC-001…014 on any auth upgrade.
