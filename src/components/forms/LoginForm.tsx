@@ -42,6 +42,21 @@ export function LoginForm() {
     router.replace(target);
   }, [isPending, session, router]);
 
+  // Surface OAuth failures redirected back by Better Auth
+  // (errorCallbackURL from GoogleLoginButton), e.g. ?error=google.
+  React.useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    const error = params.get("error");
+    if (error && !formError) {
+      // eslint-disable-next-line react-hooks/set-state-in-effect
+      setFormError(
+        error === "google"
+          ? "Google sign-in failed — your Google account may not be linked to a KrishiHaat account yet, or the sign-in was interrupted. Try again or sign in with email/password."
+          : `Sign-in failed: ${error}`,
+      );
+    }
+  }, [formError]);
+
   const handleSubmit = async () => {
     if (submitting) return;
     let invalid = false;
