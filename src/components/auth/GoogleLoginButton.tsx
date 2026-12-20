@@ -5,10 +5,13 @@ import { Loader2 } from "lucide-react";
 import { signIn } from "@/lib/auth/auth-client";
 
 /**
- * Google "G" glyph in its official four brand colours (lucide-react
- * ships no brand icons; inlined so no new dependency is needed).
- * Calls Better Auth's social sign-in; only functional when the Google
- * provider is configured on the server.
+ * Google sign-in button.
+ *
+ * Calls Better Auth's social sign-in, which returns the Google authorization
+ * URL. The browser is navigated to that URL explicitly so the cross-site
+ * initiation definitely happens; after the user approves, Google redirects
+ * back to the backend callback, which (with skipStateCookieCheck on the
+ * server) verifies via the DB state record alone and lands on callbackURL.
  */
 export function GoogleLoginButton() {
   const [loading, setLoading] = React.useState(false);
@@ -18,16 +21,40 @@ export function GoogleLoginButton() {
     if (loading) return;
     setLoading(true);
     setError(null);
-    const { error: authError } = await signIn.social({
-      provider: "google",
-      callbackURL: `${window.location.origin}/dashboard`,
-      errorCallbackURL: `${window.location.origin}/login?error=google`,
-    });
-    setLoading(false);
-    if (authError) {
+
+    try {
+      const result = await signIn.social({
+        provider: "google",
+        callbackURL: `${window.location.origin}/dashboard`,
+        errorCallbackURL: `${window.location.origin}/login?error=google`,
+      });
+
+      const authError = (result as { error?: { message?: string } }).error;
+      if (authError) {
+        setLoading(false);
+        setError(
+          authError.message ??
+            "Google sign-in isn't available right now. Please try again.",
+        );
+        return;
+      }
+
+      const url = (result as { url?: string }).url;
+      if (url) {
+        // Better Auth returns the Google authorization URL; navigate there
+        // explicitly so the cross-site initiation definitely happens.
+        window.location.assign(url);
+        return;
+      }
+
+      // Fallback: better-auth may handle the redirect itself.
+      setLoading(false);
+    } catch (error) {
+      setLoading(false);
       setError(
-        authError.message ??
-          "Google sign-in isn't available right now. Please try again.",
+        error instanceof Error
+          ? error.message
+          : "Google sign-in failed. Please try again.",
       );
     }
   };
