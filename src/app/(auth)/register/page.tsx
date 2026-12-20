@@ -1,7 +1,17 @@
 import Link from "next/link";
+import type { Metadata } from "next";
 import { RegisterForm } from "@/components/forms/RegisterForm";
 import { AuthBrandPanel } from "@/components/auth/AuthBrandPanel";
 import { AuthSplitLayout } from "@/components/auth/AuthSplitLayout";
+import { buildPageMetadata } from "@/lib/seo/metadata";
+
+export const metadata: Metadata = buildPageMetadata({
+  title: "Create Account",
+  description:
+    "Create a KrishiHaat account to pre-order fresh harvests as a buyer or sell your harvests as a verified farmer group.",
+  path: "/register",
+  noIndex: true,
+});
 
 const registerBrandPanelProps = {
   heading: "Grow Together. Trade Better.",

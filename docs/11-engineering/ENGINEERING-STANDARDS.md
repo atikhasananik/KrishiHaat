@@ -62,7 +62,7 @@ Follow FOLDER-STRUCTURE.md exactly: server `modules/<feature>/{*.route,*.control
 
 - Names-only contract in each repo's `.env.example`; real `.env`/`.env.local` git-ignored (root `.gitignore` covers `.env*` with example exceptions).
 - Server env: `PORT, MONGODB_URI, BETTER_AUTH_SECRET, BETTER_AUTH_URL, CLIENT_URL, GOOGLE_OAUTH_CLIENT_ID, GOOGLE_OAUTH_CLIENT_SECRET, STRIPE_SECRET_KEY, STRIPE_WEBHOOK_SECRET, GROQ_API_KEY`.
-- Client public env: `NEXT_PUBLIC_BETTER_AUTH_URL` (local Express origin; production frontend origin), `NEXT_PUBLIC_IMGBB_API_KEY`.
+- Client public env: `NEXT_PUBLIC_BETTER_AUTH_URL` (local Express origin; production frontend origin), `NEXT_PUBLIC_IMGBB_API_KEY`, `NEXT_PUBLIC_SITE_URL` (canonical public origin for metadata, robots and sitemap; fallback `https://krishihaat-lemon.vercel.app`).
 - Client deployment server-only env: `API_PROXY_TARGET` (Express origin for same-origin `/api/v1/*` rewrites) and `API_ORIGIN` (Express origin for RSC/Proxy lookups; never exposed to browser code).
 - New var ⇒ add to `.env.example` + host dashboard + this file in the same PR. Stripe credentials remain server-only and are configured for the intended test/live environment.
 

@@ -1,6 +1,12 @@
 import type { Metadata } from "next";
 import { DM_Sans, Sora } from "next/font/google";
 import { SmoothScrollProvider } from "@/components/providers/SmoothScrollProvider";
+import {
+  DEFAULT_DESCRIPTION,
+  DEFAULT_KEYWORDS,
+  SITE_NAME,
+  SITE_URL,
+} from "@/lib/seo/site";
 import "./globals.css";
 
 /** DM Sans: body/UI text (400/500/600). Sora: headings/brand (600/700). */
@@ -17,9 +23,31 @@ const sora = Sora({
 });
 
 export const metadata: Metadata = {
-  title: "KrishiHaat — Fresh Harvest, Straight from Farmers to Your Home",
-  description:
-    "Pre-order upcoming harvests directly from verified farmer groups in Bangladesh. Paid before harvest, delivered after picking.",
+  metadataBase: new URL(SITE_URL),
+  title: {
+    default: SITE_NAME,
+    template: `%s | ${SITE_NAME}`,
+  },
+  description: DEFAULT_DESCRIPTION,
+  keywords: DEFAULT_KEYWORDS,
+  applicationName: SITE_NAME,
+  authors: [{ name: SITE_NAME }],
+  creator: SITE_NAME,
+  publisher: SITE_NAME,
+  robots: {
+    index: true,
+    follow: true,
+  },
+  openGraph: {
+    type: "website",
+    siteName: SITE_NAME,
+    locale: "en_US",
+    description: DEFAULT_DESCRIPTION,
+  },
+  twitter: {
+    card: "summary_large_image",
+    description: DEFAULT_DESCRIPTION,
+  },
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
