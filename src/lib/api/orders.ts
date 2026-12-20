@@ -1,5 +1,6 @@
 import { apiFetch, queryString } from "./client";
 import type { CropCategory } from "./crops";
+import type { BatchStatus } from "./batches";
 
 export const ORDER_STATUSES = [
   "pending",
@@ -83,7 +84,22 @@ export interface BatchOrderSummary {
 }
 
 export function listBatchOrders(batchId: string) {
-  return apiFetch<{ summary: BatchOrderSummary; orders: Order[] }>(
-    `/batches/${batchId}/orders`,
+  return apiFetch<{
+    batchStatus: BatchStatus;
+    summary: BatchOrderSummary;
+    orders: Order[];
+  }>(`/batches/${batchId}/orders`);
+}
+
+/** Deliver exactly one order (operator of a dispatched harvest only). */
+export function deliverOrder(id: string) {
+  return apiFetch<Order>(`/orders/${id}/deliver`, { method: "PATCH" });
+}
+
+/** Deliver every eligible order of one dispatched harvest. */
+export function deliverAllOrders(batchId: string) {
+  return apiFetch<{ batchId: string; updatedCount: number }>(
+    "/orders/deliver-all",
+    { method: "PATCH", body: JSON.stringify({ batchId }) },
   );
 }

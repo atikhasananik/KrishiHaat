@@ -14,8 +14,8 @@ An order has **two coupled axes** — fulfilment `status` and `paymentStatus`. L
 |---|---|---|---|
 | `pending` | `unpaid` | Created, payment not yet validated | Creation (only entry) |
 | `confirmed` | `paid` | Validated payment, stock decremented | `pending` + VALID payment (PAYMENT-FLOW §4) |
-| `dispatched` | `paid` | Batch dispatched post-harvest | Batch cascade |
-| `delivered` | `paid` | Batch delivered | Batch cascade (terminal success) |
+| `dispatched` | `paid` | Legacy only: written by the pre-20-Dec-2026 batch cascade; still deliverable | Legacy batch cascade (no new writes — dispatch no longer cascades) |
+| `delivered` | `paid` | This order handed to its buyer | Individual delivery `PATCH /orders/:id/deliver` or bulk `PATCH /orders/deliver-all` (terminal success) |
 | `failed` | `unpaid` | Signed async-failure or session-expiry event | `pending` only (terminal) |
 | `cancelled` | `refund_pending` | Paid order loses its batch/stock | Batch cancel, or VALID-but-sold-out oversell loss (terminal) |
 
@@ -27,16 +27,15 @@ stateDiagram-v2
     pending --> confirmed : VALID payment<br/>+ stock decrement
     pending --> failed : async_payment_failed / session.expired
     pending --> cancelled : VALID but sold out<br/>(refund_pending)
-    confirmed --> dispatched : batch dispatched
-    dispatched --> delivered : batch delivered
+    confirmed --> delivered : operator marks this order delivered<br/>(batch must be dispatched)
+    dispatched --> delivered : operator marks this order delivered<br/>(legacy)
     confirmed --> cancelled : batch cancelled<br/>(refund_pending)
-    dispatched --> cancelled : batch cancelled<br/>(refund_pending) *
     delivered --> [*]
     failed --> [*]
     cancelled --> [*]
 ```
 
-\* Assignment text names the cascade for `open` batches (confirmed orders → cancelled/refund-pending). Whether a **dispatched** batch can still be cancelled is not specified — **[Decision D-ORD-1]** default: cancel allowed only from `open` (assignment state machine); a dispatched batch must be delivered. If the owner wants dispatched-cancel, add the edge deliberately — do not let it happen by omission.
+\* Batch cancel stays allowed only from `open` (assignment state machine). **Superseded by owner direction (20 Dec 2026):** the dispatch/delivered cascades and D-ORD-1's "a dispatched batch must be delivered" are retired — dispatch changes only the batch; each order is delivered individually (or via the explicit bulk action) from its batch orders page. The batch-level `delivered` status is legacy-only and no longer written.
 
 ## 2. Creation (pending/unpaid)
 
@@ -58,15 +57,18 @@ Entry condition: validated VALID payment **and** atomic stock decrement succeede
 
 Triggers: signed `checkout.session.async_payment_failed` or `checkout.session.expired` webhook (PAYMENT-FLOW §3). Effects: FAILED/CANCELLED payment row; order → `failed`/`unpaid`; **stock untouched**. A Checkout cancel redirect is informational and does not change order/payment state. An abandoned open session remains pending until Stripe's expiry event arrives; a mismatched paid event is flagged for review and never confirms the order.
 
-## 5. Fulfilment Cascades (batch-driven, BR-026)
+## 5. Fulfilment — batch dispatch + per-order delivery (owner direction, 20 Dec 2026)
 
-| Batch transition | Order effect (same operation family, INDEXES Q-16) | Guard |
+Dispatch and delivery are deliberately **separate operations** (this supersedes the former batch-driven cascade model):
+
+| Operation | Effect | Guard |
 |---|---|---|
-| `open → dispatched` | `confirmed → dispatched` (paid unchanged) | Batch status-conditioned update; orders matched by `batchId ∧ status='confirmed'` |
-| `dispatched → delivered` | `dispatched → delivered` | Matched by `batchId ∧ status='dispatched'` |
-| `open → cancelled` | `confirmed → cancelled` + `paymentStatus=refund_pending` | Matched by `batchId ∧ status='confirmed'`; `pending`/`failed` orders untouched (nothing paid to refund) |
+| `open → dispatched` (batch) | Batch status only — **no order changes**. Requires ≥1 eligible order (paid, `confirmed`/`dispatched`); zero → 409 "No orders available for dispatch." | `PATCH /batches/:id/status`; owner + status-conditioned update |
+| Deliver one order | That order only: `confirmed`/`dispatched → delivered` (`paid` unchanged) | `PATCH /orders/:id/deliver`; batch must be `dispatched` and owned by the operator; already-delivered/ineligible → 409 |
+| Deliver all eligible (bulk, confirmed in UI) | Every eligible order **of that one batch** → `delivered`; returns `updatedCount` | `PATCH /orders/deliver-all {batchId}`; same ownership/dispatched/eligibility filters; no client-supplied order IDs |
+| `open → cancelled` (batch) | `confirmed → cancelled` + `paymentStatus=refund_pending` | Matched by `batchId ∧ status='confirmed'`; `pending`/`failed` orders untouched (nothing paid to refund) |
 
-Cascades are **idempotent**: predicates only match not-yet-moved orders, so re-running after a partial failure converges without duplicates (INDEXES §7.3). Buyer sees each change in tracking (AC-059) with no buyer action.
+All updates are conditional on the pre-delivery state, so they are **idempotent** and race-safe: re-delivery matches zero documents (409 at the API), and concurrent single/bulk calls converge without duplicates. Buyer sees each change in tracking (AC-059) with no buyer action. Delivering an order never dispatches or completes its batch; dispatching never delivers an order.
 
 ## 6. Batch Cancellation & Refund Pending
 
@@ -97,8 +99,8 @@ sequenceDiagram
     API->>DB: payment VALID → atomic decrement → order confirmed/paid
     ST-->>B: redirect to /payment/success?tranId=
     Note over API,DB: ... harvest happens ...
-    API->>DB: PATCH batch status=dispatched → orders cascade
-    API->>DB: PATCH batch status=delivered → orders cascade
+    API->>DB: PATCH batch status=dispatched → batch only (orders unchanged)
+    API->>DB: PATCH orders/:id/deliver per order → that order delivered
     B->>API: GET /api/v1/orders/my (delivered/paid)
 ```
 
