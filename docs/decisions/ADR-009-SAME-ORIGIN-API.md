@@ -2,7 +2,7 @@
 
 ## Status
 
-**Accepted** (owner-approved 20 Dec 2026 — "fix this" after the production Google-login failure). Supersedes the C40 fail-open proxy workaround and the cross-site cookie configuration in ADR-003's deployment notes.
+**Accepted** (owner-approved 20 Dec 2026 — "fix this" after the production login failure). Supersedes the C40 fail-open proxy workaround and the cross-site cookie configuration in ADR-003's deployment notes. Google OAuth itself was later removed by ADR-011; this same-origin decision remains for email/password sessions and API calls.
 
 | Field | Value |
 |---|---|
@@ -34,9 +34,9 @@ Make authenticated production usage work without third-party cookies, without we
    Unset (local dev) ⇒ no rewrite; the client keeps calling `http://localhost:8000` directly.
 2. In production the browser origin is the **client**, so:
    - client `NEXT_PUBLIC_BETTER_AUTH_URL` = the client origin (e.g. `https://krishihaat.vercel.app`),
-   - server `BETTER_AUTH_URL` = **the same client origin** (OAuth `redirect_uri` and session cookie now belong to the site the user is on),
+   - server `BETTER_AUTH_URL` = **the same client origin** (session cookie and JWT issuer belong to the site the user is on),
    - server `CLIENT_URL` = the same origin (CORS + `trustedOrigins`),
-   - Google Console authorised redirect URI = `<client origin>/api/v1/auth/callback/google`.
+   - BetterAuth browser requests use the client origin and are proxied to Express.
 3. Server-side code never routes through the public proxy: `API_ORIGIN` (server-only env) lets RSC fetches (`src/lib/api/server.ts`) and `src/proxy.ts` reach Express directly.
 4. `src/modules/auth/auth.ts` warns at boot when `BETTER_AUTH_URL` and `CLIENT_URL` origins differ — that mismatch is the signature of a silent login loop.
 
@@ -47,7 +47,7 @@ Make authenticated production usage work without third-party cookies, without we
 | Keep two sites + `SameSite=None; Secure` cookies | Already in place; blocked by third-party cookie policies in Safari/Firefox and increasingly Chrome; `proxy.ts` stays unable to see the session. |
 | Custom domain + `advanced.crossSubDomainCookies` | Requires owning DNS and a paid/registered domain; more moving parts than a rewrite for this assignment. |
 | `oAuthProxy` plugin | Built for preview deployments whose callback URL changes; does not solve third-party session cookies for real users. |
-| `storeStateStrategy: "cookie"` | The state cookie is the thing cross-site browsers drop; that is why `skipStateCookieCheck` was needed. |
+| Keep cross-site cookie workarounds | The same-origin rewrite lets the browser retain first-party BetterAuth session cookies. |
 | Single Express app serving the Next build | Contradicts ADR-001 (two deployables) and the assignment's grading of a separate API app. |
 
 ## Consequences
@@ -55,14 +55,14 @@ Make authenticated production usage work without third-party cookies, without we
 **Positive**
 
 - Cookies are first-party: the session survives navigation, `proxy.ts` sees the cookie again and can enforce role routing (C40's fail-open becomes a fallback, not the normal path).
-- OAuth starts and ends on one origin: no cross-site state/cookie class of failure, and a replayed callback now lands on `/login?error=state_mismatch` with a plain-English retry hint (server `onAPIError.errorURL` → client `/login`).
-- CORS stops mattering for the browser; one public origin to register with Google.
+- BetterAuth sessions and API requests use one browser origin, avoiding cross-site session cookies.
+- The browser uses the same origin for all API calls; Express remains the authorization boundary.
 
 **Negative / risks**
 
 - Every API call takes one extra hop (Vercel proxy → Express). Acceptable; both are serverless.
 - `API_PROXY_TARGET` is read at build time — changing it needs a redeploy.
-- If `BETTER_AUTH_URL` is left pointing at the API host, the callback sets its cookie on the wrong origin; the boot warning exists to catch exactly that.
+- If `BETTER_AUTH_URL` is left pointing at the API host, session cookies are set on the wrong origin; the boot warning exists to catch exactly that.
 - `NEXT_PUBLIC_BETTER_AUTH_URL` must be the client origin, not the API's.
 
 ## Deployment checklist (Vercel)
@@ -74,12 +74,11 @@ Make authenticated production usage work without third-party cookies, without we
 | Client | `API_ORIGIN` | same Express origin — required for server-side RSC and Proxy lookups to bypass the public rewrite |
 | Server | `BETTER_AUTH_URL` | **same client origin** |
 | Server | `CLIENT_URL` | same client origin |
-| Google Console | Authorised redirect URI | `<client origin>/api/v1/auth/callback/google` |
 
 Local dev needs no change: neither `API_PROXY_TARGET` nor `API_ORIGIN` is set, so the browser calls `http://localhost:8000` directly and the Proxy uses that local API origin. Production must set `API_ORIGIN`; if it is missing or the API is unavailable, the UX-only Proxy fails open instead of redirecting a valid session to login.
 
 ## References
 
 - `next.config.ts` (`rewrites`) · `src/lib/api/server.ts`, `src/proxy.ts` (direct-origin reads) · `src/lib/auth/auth-client.ts`
-- `../KrishiHaat-Server/src/modules/auth/auth.ts` (`onAPIError.errorURL`, origin-mismatch warning)
+- `../KrishiHaat-Server/src/modules/auth/auth.ts` (origin-mismatch warning)
 - `docs/07-design/DESIGN-DIRECTION.md` §27 register C40/C41 · `docs/04-architecture/ARCHITECTURE.md` (deployment topology)

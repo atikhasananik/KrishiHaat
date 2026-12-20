@@ -41,7 +41,7 @@ Versions in scaffolds today: Next 16.5.2, React 19, Express 5.3, `mongodb` ^7.10
 | **Operator (`operator`)** | *After Admin verification:* create/edit/delete **own** batches under state rules; dispatch→deliver; cancel failed batch; see own buyer lists + stats | Sell before `isVerified`; touch others' batches/crops/users; order as buyer; edit non-open batches |
 | **Admin (`admin`)** | Crop CRUD (+activate/deactivate); verify/unverify operators; manage users; read all batches/transactions; analytics + chart | Self-register (impossible — seeded/provisioned); place orders; fulfil batches (operator's job); delete in-use crops |
 
-Registration accepts only `user`/`operator` roles (anything else ⇒ `user`, hook-enforced); Google signups default to `user`; `isVerified` is server-owned, starts `false`.
+Registration accepts only `user`/`operator` roles (anything else ⇒ `user`, hook-enforced); email/password is the only supported sign-in method (Google OAuth removed by ADR-011); `isVerified` is server-owned, starts `false`.
 
 ## 5. Database Rules
 

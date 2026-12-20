@@ -98,7 +98,7 @@ No fuller vision statement (taglines beyond the brief's suggested hero copy, mar
 | Area | Core features |
 |---|---|
 | Public site | Navbar (role-aware), Footer, Home (Hero + Motion, 6 latest open batches, How-It-Works 4 steps, one extra themed section), `/batches` grid (3/2/1, Sold Out state), `/batches/[id]` details (+stock progress), `/about`, custom 404 |
-| Authentication | BetterAuth (Mongo adapter, `additionalFields`), register with role choice + 64-district dropdown + password rules, email/password + Google login, role-based redirects/guards, unverified-operator banner |
+| Authentication | BetterAuth (Mongo adapter, `additionalFields`), register with role choice + 64-district dropdown + password rules, email/password login, role-based redirects/guards, unverified-operator banner; Google OAuth removed by ADR-011 |
 | Pre-order & payment | Buyer-only ordering with reason-gated disabling, live price summary, client+server quantity validation, server-side total, Stripe Checkout with signed webhooks and `/payment/success|fail|cancel` pages |
 | Buyer dashboard | Overview stats, My Orders (status filter + badges), Payment History |
 | Operator dashboard | Aggregation overview stats, verified-only Add Batch, My Batches (edit/delete/status/buyer-list rules), per-batch buyer list + summary |

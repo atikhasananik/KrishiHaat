@@ -32,7 +32,6 @@ Mounted handler: `auth.handler` at **`/api/v1/auth/*`** (Express: `app.all("/api
 | `GET /api/v1/auth/get-session` | Client session bootstrap/guards | Session cookie | — | `{user{…,role,isVerified,farmName}, session}` or null | Stale-cookie reload safety = AC-010 |
 | `GET /api/v1/auth/token` | Issue JWT for API calls (**JWT plugin**) | Session (Bearer session token per plugin docs) | — | `{token}` (15-min expiry) | 401 when unauthenticated |
 | `GET /api/v1/auth/jwks` | JWKS discovery for `verifyToken` | Public (keys only) | — | `{keys:[{kid,kty,crv,x,…}]}` | Cacheable; refetch on unknown `kid` |
-| `GET /api/v1/auth/callback/google` (+ sign-in start route per lib) | Google OAuth | Public | OAuth redirect | Session cookie; new users → role `user` | Provider errors → lib error page/toast |
 | `POST /api/v1/auth/update-user` *(if used for profile name/image)* | Profile name/image updates | Session/JWT-user | `{name?, image?}` | Updated user | **Decision:** profile writes go through `PATCH /api/v1/users/me` (§5) as the single path; use lib endpoint only if build adopts it consistently — do not split profile writes across both. |
 
 *Exact sub-paths/payloads of BetterAuth endpoints are library-defined — implement against the **installed version's** docs (F-21, Register drift warning), not this table's paraphrase.*
