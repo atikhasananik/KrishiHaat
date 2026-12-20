@@ -5,6 +5,7 @@ import { RotateCcw } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import type { ChatMessage } from "@/lib/ai-assistant/types";
+import { BatchCard } from "@/components/batches/batch-card";
 import { KrishiAiMarkdown } from "./KrishiAiMarkdown";
 
 interface KrishiAiMessageBubbleProps {
@@ -21,6 +22,7 @@ export function KrishiAiMessageBubble({ message, onRetry }: KrishiAiMessageBubbl
   const reduceMotion = useReducedMotion() ?? false;
   const isUser = message.role === "user";
   const isError = message.status === "error";
+  const isBangla = /\p{Script=Bengali}/u.test(message.content);
 
   return (
     <motion.div
@@ -52,7 +54,23 @@ export function KrishiAiMessageBubble({ message, onRetry }: KrishiAiMessageBubbl
           ) : null}
         </div>
       ) : (
-        <KrishiAiMarkdown content={message.content} />
+        <div className="space-y-4">
+          <KrishiAiMarkdown content={message.content} />
+          {message.batches?.length ? (
+            <section aria-label={isBangla ? "মিলে যাওয়া ব্যাচ" : "Matching harvest batches"}>
+              <p className="mb-3 text-xs leading-5 text-muted-foreground">
+                {isBangla
+                  ? "মজুত পরিবর্তিত হতে পারে। অর্ডারের আগে প্রতিটি ব্যাচের বর্তমান তথ্য দেখুন।"
+                  : "Availability can change. Check each batch for current details before ordering."}
+              </p>
+              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                {message.batches.map((batch) => (
+                  <BatchCard key={batch._id} batch={batch} />
+                ))}
+              </div>
+            </section>
+          ) : null}
+        </div>
       )}
     </motion.div>
   );

@@ -40,6 +40,26 @@ export interface Batch {
   totalReviews?: number;
 }
 
+export type BatchCardData = Pick<
+  Batch,
+  | "_id"
+  | "title"
+  | "cropName"
+  | "category"
+  | "image"
+  | "district"
+  | "harvestDate"
+  | "totalKg"
+  | "availableKg"
+  | "pricePerKg"
+  | "minOrderKg"
+  | "deliveryCharge"
+  | "farmName"
+  | "soldOut"
+  | "averageRating"
+  | "totalReviews"
+>;
+
 export interface BatchInput {
   cropId: string;
   title: string;

@@ -5,10 +5,10 @@ import { RemoteImage } from "@/components/dashboard/shared/remote-image";
 import { StockProgress } from "@/components/dashboard/shared/stock-progress";
 import { FarmRating } from "./farm-rating";
 import { formatBdt, formatDate } from "@/lib/dashboard/format";
-import type { Batch } from "@/lib/api";
+import type { BatchCardData } from "@/lib/api";
 
 /** Signature harvest card (DESIGN-DIRECTION §9) fed by the real API. */
-export function BatchCard({ batch }: { batch: Batch }) {
+export function BatchCard({ batch }: { batch: BatchCardData }) {
   return (
     <article className="group flex h-full flex-col overflow-hidden rounded-2xl border border-line bg-white transition-[transform,box-shadow] duration-150 hover:-translate-y-0.5 hover:shadow-sm motion-reduce:transition-none motion-reduce:hover:translate-y-0">
       <div className="relative aspect-[4/3] overflow-hidden bg-sand">

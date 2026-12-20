@@ -53,7 +53,7 @@
 | RT-36 Never trust client amount (session creation + signed webhooks) **[M]** | SRS FR-080, FR-024→FR-031 | server order/payment | AC-052, AC-043 | TC-052, TC-043 |
 | RT-37 AI server-only (`modules/ai`, own API, key in server env) **[M]** | SRS FR-081, NFR-012, NFR-013 | server modules/ai | AC-063 | TC-063 |
 | RT-38 AI system instruction, stays on KrishiHaat topic **[M]** | SRS FR-082 | server modules/ai | AC-061 | TC-061 |
-| RT-39 AI grounded in real DB data (open batches/crops) **[M]** | SRS FR-083 | server modules/ai + batch/crop services | AC-060, AC-061 | TC-060, TC-061 |
+| RT-39 AI marketplace search is intent-filtered against real open/in-stock batch data; linked structured results; honest no-match/DB failure **[M]** | SRS FR-083 | server modules/ai + batch service; client chat | AC-060, AC-061 | TC-060, TC-061, TC-091…096 |
 | RT-40 AI loading state + friendly error incl. quota **[M]** | SRS FR-084, FR-101 | client AI page | AC-062 | TC-062 |
 | RT-41 AI placement (navbar/dashboard) + README description **[M]** | SRS FR-085 | client Navbar/Dashboard, README | AC-060, AC-073 | TC-060, TC-073 |
 | RT-42 AI committed feature: Harvest Assistant chatbot **[M, D-choice]** | SRS FR-086 | client AI page, server ai | AC-060 | TC-060 |
@@ -61,7 +61,7 @@
 | RT-44 Seed data live (≥8 crops, ≥2 verified ops, ≥10 batches mixed states, paid orders) **[M]** | SRS FR-064; BRD BR-043 | server seed | AC-073, AC-074 | TC-073, TC-074 |
 | RT-45 Responsive + consistent design (grid, badges, logo, X logo, original) **[M]** | SRS NFR-002, NFR-003 | client-wide | AC-068, AC-069 | TC-068, TC-069 |
 | RT-46 Modular server pattern (route/controller/service/(collection-layer) per feature) **[M]** | SRS NFR-001; FR-065 (adaptation) | server modules/* | AC-064, AC-072 | TC-064, TC-072 |
-| RT-47 Env hygiene: `.env.local` client, `.env` server; Gemini key server-only **[M]** | SRS NFR-012, NFR-013 | config both tiers | AC-063, AC-070 | TC-063, TC-070 |
+| RT-47 Env hygiene: `.env.local` client, `.env` server; Groq key server-only **[M]** | SRS NFR-012, NFR-013 | config both tiers | AC-063, AC-070 | TC-063, TC-070 |
 | RT-48 ≥20 client + ≥12 server meaningful commits; READMEs (name/purpose/URL/credentials/features/packages) **[M]** | SRS NFR-023 | repos | AC-073 | TC-073 |
 | RT-49 Deployment: prod domains in CORS + trustedOrigins + Stripe webhook URL; no CORS/404/504; clean build **[M]** | SRS NFR-014, NFR-018…NFR-022 | hosting/config | AC-070, AC-071, AC-072 | TC-070…TC-072 |
 | RT-50 Reload safety: no route errors on reload; logged-in never bounced to Login **[M]** | SRS FR-057, NFR-019 | client guards | AC-010, AC-071 | TC-010, TC-071 |

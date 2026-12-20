@@ -2,10 +2,20 @@ import { apiFetch } from "@/lib/api/client";
 import type { ChatService } from "./chat-service";
 import {
   createId,
+  isAiBatchResult,
+  type ChatIntent,
   type ChatMessageInput,
   type Conversation,
   type ServerConversation,
+  type SendChatResult,
 } from "./types";
+
+function parseChatIntent(value: string): ChatIntent {
+  if (value === "product_search" || value === "general_agriculture") {
+    return value;
+  }
+  throw new Error("Krishi AI returned invalid batch results.");
+}
 
 /**
  * Real Krishi AI transport (login required, ADR-007): POSTs conversation
@@ -15,8 +25,15 @@ import {
  * exchanges are persisted server-side under the caller's account.
  */
 class GroqChatService implements ChatService {
-  async send(messages: ChatMessageInput[], conversationId: string) {
-    const data = await apiFetch<{ reply: string }>("/ai/chat", {
+  async send(
+    messages: ChatMessageInput[],
+    conversationId: string,
+  ): Promise<SendChatResult> {
+    const data = await apiFetch<{
+      reply: string;
+      intent: string;
+      batches: unknown;
+    }>("/ai/chat", {
       method: "POST",
       body: JSON.stringify({ conversationId, messages }),
     });
@@ -24,7 +41,15 @@ class GroqChatService implements ChatService {
     if (typeof data?.reply !== "string" || !data.reply.trim()) {
       throw new Error("Krishi AI returned an empty response.");
     }
-    return { reply: data.reply };
+    const intent = parseChatIntent(data.intent);
+    if (!Array.isArray(data.batches) || !data.batches.every(isAiBatchResult)) {
+      throw new Error("Krishi AI returned invalid batch results.");
+    }
+    return {
+      reply: data.reply,
+      intent,
+      batches: data.batches,
+    };
   }
 }
 
@@ -40,6 +65,8 @@ function toClientConversation(dto: ServerConversation): Conversation {
       role: m.role,
       content: m.content,
       timestamp: m.createdAt || dto.updatedAt,
+      ...(m.intent ? { intent: m.intent } : {}),
+      ...(m.batches?.every(isAiBatchResult) ? { batches: m.batches } : {}),
     })),
     createdAt: dto.messages[0]?.createdAt ?? dto.updatedAt,
     updatedAt: dto.updatedAt,

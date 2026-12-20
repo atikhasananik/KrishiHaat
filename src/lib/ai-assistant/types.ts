@@ -3,11 +3,18 @@
  *
  * The wire shape mirrors `POST /api/v1/ai/chat` (API-SPEC §5): the client
  * sends conversation history (`user`/`assistant` only — the system prompt
- * is server-owned) and receives `{ reply }`. No provider name, API key, or
- * endpoint is referenced in UI code; transport lives in the chat service.
+ * is server-owned) and receives a reply plus validated public batch results.
+ * No provider name, API key, or endpoint is referenced in UI code.
  */
 
+import type { BatchCardData } from "@/lib/api";
+
 export type ChatRole = "user" | "assistant";
+export type ChatIntent = "product_search" | "general_agriculture";
+
+export interface AiBatchResult extends BatchCardData {
+  status: "open";
+}
 
 export type ChatMessageStatus = "sending" | "error";
 
@@ -19,6 +26,8 @@ export interface ChatMessage {
   /** ISO 8601 timestamp. */
   timestamp: string;
   status?: ChatMessageStatus;
+  intent?: ChatIntent;
+  batches?: AiBatchResult[];
 }
 
 export interface Conversation {
@@ -38,6 +47,8 @@ export interface ChatMessageInput {
 
 export interface SendChatResult {
   reply: string;
+  intent: ChatIntent;
+  batches: AiBatchResult[];
 }
 
 /** Wire shape of a persisted conversation from `GET /ai/conversations`. */
@@ -45,6 +56,8 @@ export interface ServerConversationMessage {
   role: ChatRole;
   content: string;
   createdAt: string;
+  intent?: ChatIntent;
+  batches?: AiBatchResult[];
 }
 
 export interface ServerConversation {
@@ -70,4 +83,31 @@ export function createId(): string {
 export function deriveConversationTitle(text: string): string {
   const trimmed = text.trim().replace(/\s+/g, " ");
   return trimmed.length > 42 ? `${trimmed.slice(0, 42)}…` : trimmed || "New conversation";
+}
+
+export function isAiBatchResult(value: unknown): value is AiBatchResult {
+  if (typeof value !== "object" || value === null || Array.isArray(value)) {
+    return false;
+  }
+  const batch = value as Record<string, unknown>;
+  return (
+    typeof batch._id === "string" &&
+    /^[a-f\d]{24}$/i.test(batch._id) &&
+    typeof batch.title === "string" &&
+    typeof batch.cropName === "string" &&
+    typeof batch.category === "string" &&
+    typeof batch.image === "string" &&
+    typeof batch.district === "string" &&
+    typeof batch.harvestDate === "string" &&
+    Number.isFinite(batch.totalKg) &&
+    Number.isFinite(batch.availableKg) &&
+    Number.isFinite(batch.pricePerKg) &&
+    Number.isFinite(batch.minOrderKg) &&
+    Number.isFinite(batch.deliveryCharge) &&
+    typeof batch.farmName === "string" &&
+    Number.isFinite(batch.averageRating) &&
+    Number.isFinite(batch.totalReviews) &&
+    batch.soldOut === false &&
+    batch.status === "open"
+  );
 }

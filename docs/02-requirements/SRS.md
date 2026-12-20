@@ -233,9 +233,9 @@ Next.js App Router; TypeScript (both tiers); Tailwind CSS; Motion (framer-motion
 
 | ID | Requirement | Pri | Verification |
 |---|---|---|---|
-| FR-081 | AI calls shall occur only in the server `ai` module via the product's own `POST /api/v1/ai/...` (buyer-guarded per §9 matrix); the Gemini key shall exist only in server env. | M | Network/code/env inspection (US-021 AC-021.2). |
+| FR-081 | AI calls shall occur only in the server `ai` module via the product's own `POST /api/v1/ai/...` (login-guarded per §9 matrix); the Groq key shall exist only in server env. | M | Network/code/env inspection (US-021 AC-021.2). |
 | FR-082 | The model shall receive a KrishiHaat system instruction (friendly farm-produce assistant; stay on platform topics; decline unrelated requests). | M | Off-topic probe (US-021 AC-021.4). |
-| FR-083 | Prompts shall include relevant live DB context (open batches/crops fields sufficient to answer availability/price/district questions); the assistant shall not invent batches. | M | Grounded-answer test vs DB (US-021 AC-021.1) incl. no-match honesty. |
+| FR-083 | Marketplace prompts shall be parsed into bounded server-validated search criteria and include only matching live open, in-stock batch data (crop/title/category, district, price, harvest, quantity) as structured context; general farming questions shall not be treated as product searches. The assistant shall not invent batches. | M | Search/filter and grounded-answer tests vs DB (US-021 AC-021.1), including no-match and database-failure honesty. |
 | FR-084 | The AI UI shall show a loading indicator during the request and a friendly error state on failure/quota exhaustion (no crash, no blank chat). | M | Forced-failure test (AC-021.3). |
 | FR-085 | The AI feature shall be reachable from navbar or dashboard and described in README. | M | Nav inspection + README check. |
 | FR-086 | Committed feature **[D]**: Harvest Assistant chatbot recommending real open batches to buyers. Other brief ideas (description writer, storage/recipe tips, price suggestion) are **[Optional]** second features. | M/D | US-021 acceptance. |
@@ -283,8 +283,8 @@ All rules below are enforced **server-side**; client enforcement (where stated i
 
 | ID | Requirement | Pri | Verification |
 |---|---|---|---|
-| NFR-012 | All secrets shall live in env vars only: client `.env.local` (public keys only, e.g. ImgBB), server `.env` (MongoDB URI, BetterAuth secret, JWT keys, Stripe secrets, Gemini key). No secret shall appear in source, bundle, or committed files (`.gitignore` covers `.env*` with example-file exceptions). | M | Repo/bundle secret scan. |
-| NFR-013 | The Gemini key shall be used only server-side (FR-081) and shall never be prefixed `NEXT_PUBLIC_` or otherwise shipped to the browser. | M | US-021 AC-021.2. |
+| NFR-012 | All secrets shall live in env vars only: client `.env.local` (public keys only, e.g. ImgBB), server `.env` (MongoDB URI, BetterAuth secret, JWT keys, Stripe secrets, Groq key). No secret shall appear in source, bundle, or committed files (`.gitignore` covers `.env*` with example-file exceptions). | M | Repo/bundle secret scan. |
+| NFR-013 | The Groq key shall be used only server-side (FR-081) and shall never be prefixed `NEXT_PUBLIC_` or otherwise shipped to the browser. | M | US-021 AC-021.2. |
 | NFR-014 | Server CORS shall allow only the production client origin (+ explicit localhost dev origins); BetterAuth `trustedOrigins` shall list the same production origin. Wildcard CORS with credentials is prohibited. | M | Preflight probes from foreign origin → blocked. |
 | NFR-015 | Prices/totals computed server-side (FR-024); ownership checks on every mutating batch/order endpoint (FR-023/056); payment confirmation only via a verified Stripe webhook (FR-076). | M | Tamper/IDOR test pack. |
 | NFR-016 | Passwords shall be stored only as BetterAuth-managed hashes; the application shall never persist plaintext passwords or log credentials/tokens. | M | DB field inspection; log review. |
