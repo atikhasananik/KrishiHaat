@@ -34,6 +34,30 @@ export function getMyPayment(paymentId: string) {
   return apiFetch<PaymentRecord>(`/payments/${paymentId}`);
 }
 
+/** Public verification status mapped from the internal payment record. */
+export type VerifySessionStatus = "paid" | "pending" | "failed" | "expired";
+
+export interface VerifySessionResult {
+  status: VerifySessionStatus;
+  paymentId: string;
+  orderId: string;
+  tranId: string;
+  amount: number;
+  currency: string;
+}
+
+/**
+ * Ask the backend to re-read the Checkout Session from Stripe and confirm
+ * the payment (same idempotent finalizer as the webhook). The browser
+ * only supplies the session ID from the success URL — it never proves
+ * payment itself.
+ */
+export function verifyPaymentSession(sessionId: string) {
+  return apiFetch<VerifySessionResult>(
+    `/payments/verify-session${queryString({ session_id: sessionId })}`,
+  );
+}
+
 export function listAdminPayments(status?: PaymentRecordStatus) {
   return apiFetch<{ payments: PaymentRecord[]; totalValidRevenue: number }>(
     `/admin/payments${queryString({ status })}`,

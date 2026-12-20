@@ -19,15 +19,24 @@ import {
   listMyOrders,
   listMyPayments,
   payOrder,
+  verifyPaymentSession,
   type Order,
   type PaymentRecord,
+  type VerifySessionStatus,
 } from "@/lib/api";
 
 type Outcome = "success" | "fail" | "cancel";
 
-/** Bounded recheck cadence while Stripe's webhook lags the browser return. */
-const POLL_INTERVAL_MS = 4000;
-const POLL_MAX_ATTEMPTS = 15;
+/** Orders-list recheck cadence (fallback when no session_id is present). */
+const ORDERS_POLL_INTERVAL_MS = 4000;
+const ORDERS_POLL_MAX_ATTEMPTS = 15;
+/** Backend verify-session cadence on the success return (~30s window). */
+const VERIFY_POLL_INTERVAL_MS = 2000;
+const VERIFY_POLL_MAX_ATTEMPTS = 15;
+
+function isTerminalVerifyStatus(status: VerifySessionStatus): boolean {
+  return status === "paid" || status === "failed" || status === "expired";
+}
 
 /**
  * Post-Stripe landing page (`?tranId=` from the backend-configured
@@ -45,6 +54,33 @@ export function PaymentResult({ outcome }: { outcome: Outcome }) {
   const [reloadKey, setReloadKey] = useState(0);
   const [retrying, setRetrying] = useState(false);
   const retryingRef = useRef(false);
+  const [pollExhausted, setPollExhausted] = useState(false);
+  const [verifyUnavailable, setVerifyUnavailable] = useState(false);
+  const [verifying, setVerifying] = useState(false);
+  const verifyingRef = useRef(false);
+
+  /** Refresh order/payment facts after a terminal verification result. */
+  const refreshFacts = async () => {
+    const tranId = new URLSearchParams(window.location.search).get("tranId");
+    if (!tranId) return;
+    const [ordersResult, paymentsResult] = await Promise.allSettled([
+      listMyOrders(),
+      listMyPayments(),
+    ]);
+    if (ordersResult.status === "fulfilled") {
+      const found =
+        ordersResult.value.find((entry) => entry.tranId === tranId) ?? null;
+      setOrder(found);
+      const payments =
+        paymentsResult.status === "fulfilled" ? paymentsResult.value : [];
+      setPayment(
+        payments.find(
+          (entry) =>
+            entry.tranId === tranId && (!found || entry.orderId === found._id),
+        ) ?? null,
+      );
+    }
+  };
 
   useEffect(() => {
     const tranId = new URLSearchParams(window.location.search).get("tranId");
@@ -105,20 +141,25 @@ export function PaymentResult({ outcome }: { outcome: Outcome }) {
   const isPendingPayment =
     order?.status === "pending" && order?.paymentStatus === "unpaid";
 
-  // Success returns can race the webhook: silently recheck (bounded)
-  // until the order leaves pending/unpaid, then stop.
+  // Success returns can race the webhook. With a session_id present, the
+  // backend verify endpoint re-reads the session from Stripe and runs the
+  // same finalizer as the webhook — poll it (bounded, non-overlapping)
+  // until it reports a terminal state. Without one (older links), fall
+  // back to re-reading own orders until the webhook lands.
   const orderStatus = order?.status;
   const orderPaymentStatus = order?.paymentStatus;
   useEffect(() => {
     if (outcome !== "success" || !isPendingPayment) return;
+    const params = new URLSearchParams(window.location.search);
+    const tranId = params.get("tranId");
+    if (!tranId) return;
+    if (params.get("session_id")) return; // verify effect below owns this
+
     let cancelled = false;
     let attempts = 0;
-    const tranId = new URLSearchParams(window.location.search).get("tranId");
-    if (!tranId) return;
-
     const timer = setInterval(() => {
       attempts += 1;
-      if (attempts > POLL_MAX_ATTEMPTS) {
+      if (attempts > ORDERS_POLL_MAX_ATTEMPTS) {
         clearInterval(timer);
         return;
       }
@@ -132,11 +173,62 @@ export function PaymentResult({ outcome }: { outcome: Outcome }) {
         .catch(() => {
           /* transient: keep the processing state, next tick retries */
         });
-    }, POLL_INTERVAL_MS);
+    }, ORDERS_POLL_INTERVAL_MS);
 
     return () => {
       cancelled = true;
       clearInterval(timer);
+    };
+    // Re-arm only when the backend state itself changes.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [outcome, loaded, orderStatus, orderPaymentStatus]);
+
+  useEffect(() => {
+    if (outcome !== "success" || !isPendingPayment) return;
+    const sessionId = new URLSearchParams(window.location.search).get(
+      "session_id",
+    );
+    if (!sessionId) return;
+    const checkoutSessionId: string = sessionId;
+
+    let cancelled = false;
+    let attempts = 0;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+
+    const schedule = () => {
+      if (cancelled) return;
+      if (attempts >= VERIFY_POLL_MAX_ATTEMPTS) {
+        setPollExhausted(true);
+        return;
+      }
+      timer = setTimeout(() => void tick(), VERIFY_POLL_INTERVAL_MS);
+    };
+
+    async function tick() {
+      if (cancelled) return;
+      attempts += 1;
+      try {
+        const result = await verifyPaymentSession(checkoutSessionId);
+        if (cancelled) return;
+        setVerifyUnavailable(false);
+        if (isTerminalVerifyStatus(result.status)) {
+          await refreshFacts();
+          return;
+        }
+        schedule();
+      } catch {
+        // Network/server error is not a failed payment: stay processing
+        // and surface the manual recheck instead of concluding failure.
+        if (!cancelled) setVerifyUnavailable(true);
+        schedule();
+      }
+    };
+
+    void tick();
+
+    return () => {
+      cancelled = true;
+      if (timer) clearTimeout(timer);
     };
     // Re-arm only when the backend state itself changes.
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -166,6 +258,34 @@ export function PaymentResult({ outcome }: { outcome: Outcome }) {
   const handleRecheck = () => {
     setLoaded(false);
     setReloadKey((key) => key + 1);
+  };
+
+  /** One manual verify attempt (pending after the polling window / error). */
+  const handleVerifyNow = async () => {
+    const sessionId = new URLSearchParams(window.location.search).get(
+      "session_id",
+    );
+    if (!sessionId || verifyingRef.current) return;
+    verifyingRef.current = true;
+    setVerifying(true);
+    try {
+      const result = await verifyPaymentSession(sessionId);
+      setVerifyUnavailable(false);
+      if (isTerminalVerifyStatus(result.status)) {
+        setPollExhausted(false);
+        await refreshFacts();
+      }
+    } catch (error) {
+      setVerifyUnavailable(true);
+      toast.error(
+        error instanceof ApiError
+          ? error.message
+          : "Could not verify the payment right now. Try again.",
+      );
+    } finally {
+      verifyingRef.current = false;
+      setVerifying(false);
+    }
   };
 
   let title: string;
@@ -313,6 +433,27 @@ export function PaymentResult({ outcome }: { outcome: Outcome }) {
               "Try payment again"
             ) : (
               "Retry payment"
+            )}
+          </Button>
+        ) : null}
+        {outcome === "success" && isPendingPayment && (pollExhausted || verifyUnavailable) ? (
+          <Button
+            type="button"
+            variant="outline"
+            onClick={handleVerifyNow}
+            disabled={verifying}
+            className="h-10 gap-1.5 px-4"
+          >
+            {verifying ? (
+              <>
+                <Loader2 aria-hidden className="animate-spin motion-reduce:animate-none" />
+                Checking…
+              </>
+            ) : (
+              <>
+                <RefreshCw aria-hidden className="size-4" />
+                Check payment status
+              </>
             )}
           </Button>
         ) : null}
