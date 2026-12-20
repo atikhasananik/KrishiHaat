@@ -1,11 +1,7 @@
-import { authClient } from "@/lib/auth/auth-client";
-
-const SERVER_ORIGIN = (
-  process.env.NEXT_PUBLIC_BETTER_AUTH_URL ?? "http://localhost:8000"
-).replace(/\/+$/, "");
+import { authBaseURL, authClient } from "@/lib/auth/auth-client";
 
 /** Express REST origin. The client never touches MongoDB directly. */
-export const API_BASE_URL = `${SERVER_ORIGIN}/api/v1`;
+export const API_BASE_URL = `${authBaseURL}/api/v1`;
 
 /** Normalised failure from the API envelope. */
 export class ApiError extends Error {

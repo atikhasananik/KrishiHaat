@@ -38,7 +38,7 @@ flowchart LR
     GM[Google Gemini]
     IMG[ImgBB]
     PUB -->|REST JSON<br/>public GETs| MOD
-    AUTHUI -->|BetterAuth client| BA
+    AUTHUI -->|BetterAuth client<br/>credentials included| BA
     DASH -->|REST + Bearer JWT| MW
     AIPG -->|POST /api/v1/ai/chat + JWT| MW
     MW --> MOD
@@ -207,7 +207,7 @@ flowchart TD
     STRIPE -->|signed webhook| EXPRESS
     EXPRESS -->|GEMINI_API_KEY server env| GM[Gemini]
     GOOGLE[Google OAuth] -->|callback| EXPRESS
-    NEXT -->|BETTER_AUTH_URL / trustedOrigins<br/>= API & client origins| EXPRESS
+    NEXT -->|NEXT_PUBLIC_BETTER_AUTH_URL<br/>= Express origin| EXPRESS
 ```
 
 - **Environments:** each host dashboard carries env *names* mirrored from local `.env` files (NFR-021); production `BETTER_AUTH_SECRET`, `MONGODB_URI`, Stripe credentials, `GEMINI_API_KEY` exist **only** on the server host.

@@ -20,11 +20,10 @@ import {
  * control rather than redirecting a valid session to login.
  */
 
-// Ask the Express app directly (ADR-009): behind the same-origin proxy this
-// app and the API share a host, so fetching the public origin would route
-// back through the rewrite. In production, require the direct API origin.
+// Query the Express app directly for session-based navigation checks.
 const AUTH_BASE_URL = (
   process.env.API_ORIGIN ||
+  process.env.NEXT_PUBLIC_BETTER_AUTH_URL ||
   (process.env.NODE_ENV === "development" ? "http://localhost:8000" : "")
 ).replace(/\/+$/, "");
 

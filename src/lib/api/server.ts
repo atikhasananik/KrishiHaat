@@ -9,8 +9,8 @@ import type { Batch, BatchPage } from "./batches";
  * rendering. Public endpoints need no JWT, so this is a plain
  * no-store fetch against the same Express API + envelope.
  */
-// Server-side reads bypass the public same-origin proxy (ADR-009) and reach
-// the Express app directly: API_ORIGIN in production, localhost in dev.
+// Server-side reads reach the Express app directly: API_ORIGIN in production,
+// falling back to the public auth origin and then localhost for development.
 const SERVER_ORIGIN = (
   process.env.API_ORIGIN ??
   process.env.NEXT_PUBLIC_BETTER_AUTH_URL ??

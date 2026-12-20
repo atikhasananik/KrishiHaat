@@ -2,11 +2,11 @@
 
 ## Status
 
-**Accepted** (owner-approved 20 Dec 2026 — "fix this" after the production login failure). Supersedes the C40 fail-open proxy workaround and the cross-site cookie configuration in ADR-003's deployment notes. Google OAuth itself was later removed by ADR-011; this same-origin decision remains for email/password sessions and API calls.
+**Superseded by ADR-013** (owner-confirmed 20 Dec 2026). This remains the historical decision for the same-origin proxy approach; current production auth routing is direct to Express. Google OAuth was briefly removed by ADR-011 and restored by ADR-012.
 
 | Field | Value |
 |---|---|
-| Status | **Accepted** (owner-approved 20 Dec 2026) |
+| Status | **Superseded by ADR-013** |
 | Date | 20 Dec 2026 |
 | Amends | ADR-001 (two deployables stay; the browser-facing URL becomes the client) · C40 in `DESIGN-DIRECTION.md` §27 |
 | Related | ADR-003 (BetterAuth + JWT), ADR-007 (AI chat) |
@@ -38,7 +38,7 @@ Make authenticated production usage work without third-party cookies, without we
    - server `CLIENT_URL` = the same origin (CORS + `trustedOrigins`),
    - BetterAuth browser requests use the client origin and are proxied to Express.
 3. Server-side code never routes through the public proxy: `API_ORIGIN` (server-only env) lets RSC fetches (`src/lib/api/server.ts`) and `src/proxy.ts` reach Express directly.
-4. `src/modules/auth/auth.ts` warns at boot when `BETTER_AUTH_URL` and `CLIENT_URL` origins differ — that mismatch is the signature of a silent login loop.
+4. At the time, `src/modules/auth/auth.ts` warned when `BETTER_AUTH_URL` and `CLIENT_URL` origins differed; ADR-013 supersedes that deployment assumption.
 
 ## Alternatives Considered
 

@@ -8,8 +8,8 @@
 ## 1. Topology & Boundaries
 
 ```
-Browser ──session cookie──▶ Next.js client ──(BetterAuth React client)──▶ Express /api/v1/auth/*
-Browser ──Bearer JWT──────▶ Next.js client ──(lib/api.ts)───────────────▶ Express protected APIs
+Browser ──session cookie + BetterAuth client (credentials)──────────────▶ Express /api/v1/auth/*
+Browser ──Bearer JWT + credentials───────────────────────────────────────▶ Express protected APIs
 Express ──JWKS (local/remote)──▶ verifyToken middleware
 ```
 
@@ -20,7 +20,7 @@ Express ──JWKS (local/remote)──▶ verifyToken middleware
 | JWT | Fetches token, attaches Bearer, retries once on 401 after refetch | Signing keys (plugin `jwks` store), JWKS endpoint, verification |
 | Secrets | **None** (ImgBB public key + public URLs only) | All (§5 env list) |
 
-**Frontend route protection is not authentication security** — it is UX redirection. The API trusts only (a) BetterAuth session for `/api/v1/auth/*` and (b) JWKS-verified JWT + DB role lookup for custom APIs (F-40).
+**Frontend route protection is not authentication security** — it is UX redirection. The API trusts only (a) BetterAuth session for `/api/v1/auth/*` and (b) JWKS-verified JWT + DB role lookup for custom APIs (F-40). Production browser requests use direct Express URLs (ADR-013); Better Auth's installed client includes credentials by default, and `lib/api/client.ts` explicitly sets `credentials: "include"` for API calls.
 
 ## 2. BetterAuth Server Configuration (responsibilities)
 
@@ -29,12 +29,12 @@ The `auth` instance (single home: `modules/auth/auth.ts`, FOLDER-STRUCTURE) shal
 | Option | KrishiHaat setting | Why / source |
 |---|---|---|
 | `database` | `mongodbAdapter(db, { client })` — shared `MongoClient` with the app; `client` passed so adapter uses transactions on replica sets (F-14). Version-appropriate import (`@better-auth/mongo-adapter` current vs `better-auth/adapters/mongodb` older — pin first). | One Mongo deployment serves auth + app collections |
-| `baseURL` | Explicit public auth origin per environment (`BETTER_AUTH_URL`): `http://localhost:8000` locally; the **client origin** in production behind ADR-009's rewrite | Session-cookie origin and JWT iss/aud correctness (F-19/F-22) |
+| `baseURL` | Explicit public auth origin per environment (`BETTER_AUTH_URL`): `http://localhost:8000` locally; the **Express HTTPS origin** in production (ADR-013) | Session-cookie origin, OAuth callback host, and JWT iss/aud correctness (F-19/F-22) |
 | `basePath` | **`/api/v1/auth`** (explicit override — library default is `/api/auth`; set it so auth sits under the versioned `/api/v1` prefix) | Mount handler there (API-SPEC §3); JWKS therefore at `/api/v1/auth/jwks` |
-| `trustedOrigins` | `[CLIENT_URL]` (+ `http://localhost:3000` in dev). `CLIENT_URL` is the client origin in both environments. Static list preferred; wildcards only if preview domains are real. | Browser calls (F-19); must match CORS allowlist (AC-070) |
+| `trustedOrigins` | `[CLIENT_URL]` where `CLIENT_URL` is the exact frontend origin in both environments (`http://localhost:3000` locally). Static list preferred; wildcards only if preview domains are real. | Browser calls (F-19); must match CORS allowlist (AC-070) |
 | `secret` | `BETTER_AUTH_SECRET` env (32-byte random, `openssl rand -base64 32` per docs); unset-in-prod throws — fail fast at boot | Signing/encryption (F-19) |
 | `emailAndPassword` | `enabled:true`; ⚠️ **`minPasswordLength: 6`** to match assignment (library default is 8 — F-20); composition (upper+lower) enforced client-side per brief + **[Recommendation]** server-side in hook/validator mirror (SRS FR-044) | AC-002 |
-| `socialProviders.google` | Configure `clientId` and `clientSecret` from `GOOGLE_OAUTH_CLIENT_ID` and `GOOGLE_OAUTH_CLIENT_SECRET`; enable only when both are present. Google signups default to role `user` through the same registration sanitiser. | AC-008 |
+| `socialProviders.google` | Configure `clientId` and `clientSecret` from `GOOGLE_OAUTH_CLIENT_ID` and `GOOGLE_OAUTH_CLIENT_SECRET`; the server also accepts the documented legacy aliases `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET`. Production requires one complete pair. Google signups default to role `user` through the same registration sanitiser. | AC-008 |
 | `user.modelName` | `"users"` | Assignment's collection name is `users` (BetterAuth default table is `user` — rename to keep exactly-5 accounting clean) |
 | `session` | Defaults kept (7-day expiry, 1-day `updateAge`); **`cookieCache` enabled — `strategy:"jwt"`, `maxAge:300`** (owner direction, 20 Dec 2026; supersedes the previous ≤60s recommendation): `get-session` is served from the signed `session_data` cookie without a DB hit for up to 5 min, then refreshes from MongoDB. UI-visible profile/role state can lag ≤5 min (F-18 caveat) — API authorization always reloads role/`isVerified` from DB per request, so revocation lag never affects access decisions; sign-out clears both cookies immediately | AC-010 |
 | `plugins` | `jwt()` with `definePayload` → `{ id, email, role }` (docs example shape, F-22); defaults otherwise (Ed25519, 15-min expiry, iss/aud=baseURL) | Challenge-2 tokens |
@@ -84,22 +84,22 @@ token ─▶ jose jwtVerify(token, JWKS) ─▶ signature ok? kid known?
 
 ## 5. Session Handling
 
-- Cookie: BetterAuth `session_token` (opaque ID into `session` collection via adapter); `Secure` in production (F-19 protocol behaviour), `httpOnly` by library defaults — verify at build.
+- Cookie: BetterAuth `session_token` (opaque ID into `session` collection via adapter); `Secure` in production when the Express base URL is HTTPS and `httpOnly` by library defaults. Installed Better Auth defaults `SameSite=Lax`; direct API calls include credentials. Do not override cookie attributes until the production frontend/API site relationship is confirmed. Unrelated production sites may still be subject to browser third-party-cookie restrictions.
 - Expiry/refresh: defaults (7d/1d, F-18). Logout ends session and clears both cookies immediately; with the 5-min cookie cache, *other* devices may show stale UI session state until cache expiry, but their API calls still re-verify role/`isVerified` against the DB on every request.
 - **Reload contract:** client guards must render a loading state until `getSession` resolves — never redirect to `/login` on "unknown yet" (the named 0-mark trap; F-05 Proxy is optimistic-only if used at all).
 - Passwords: BetterAuth-owned hashing/storage (never app code, never plaintext logs — AC-074/NFR-016). Generic login failures (F-39): one message for unknown-email and wrong-password alike.
 
 ## 6. Environment (names only — values secret, server host only)
 
-`MONGODB_URI` (shared with adapter) · `BETTER_AUTH_SECRET` · `BETTER_AUTH_URL` (public auth origin; local Express origin, production client origin; also JWT iss/aud) · `CLIENT_URL` (client origin for CORS + trustedOrigins + Stripe result redirects) · `GOOGLE_OAUTH_CLIENT_ID`, `GOOGLE_OAUTH_CLIENT_SECRET` (server-only OAuth credentials) · `JWT` keys: **none manual** (plugin-managed `jwks` collection) · `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET`, `GROQ_API_KEY` (server-only) · Client side `.env.local`: `NEXT_PUBLIC_BETTER_AUTH_URL=http://localhost:8000` locally; production uses the client origin (or omits it to use the same-origin `/api/v1/auth` rewrite).
+`MONGODB_URI` (shared with adapter) · `BETTER_AUTH_SECRET` · `BETTER_AUTH_URL` (Express origin; local `http://localhost:8000`, production public Express HTTPS origin; also JWT iss/aud) · `CLIENT_URL` (exact frontend origin for CORS + trustedOrigins + Stripe result redirects) · `GOOGLE_OAUTH_CLIENT_ID`, `GOOGLE_OAUTH_CLIENT_SECRET` (preferred server-only OAuth names; legacy `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` aliases are accepted) · `JWT` keys: **none manual** (plugin-managed `jwks` collection) · `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET`, `GROQ_API_KEY` (server-only) · Client `.env.local`: `NEXT_PUBLIC_BETTER_AUTH_URL=http://localhost:8000`; production must use the public Express origin. `API_ORIGIN` may explicitly point to Express for RSC and Proxy lookups; otherwise they fall back to `NEXT_PUBLIC_BETTER_AUTH_URL`.
 
-Google's authorized redirect URI is `http://localhost:8000/api/v1/auth/callback/google` locally. In production, set it to `<client origin>/api/v1/auth/callback/google`; the Express server's `BETTER_AUTH_URL` and `CLIENT_URL` must both use that client origin per ADR-009.
+Google's authorized redirect URI is `http://localhost:8000/api/v1/auth/callback/google` locally. In production's direct-backend topology, set it to `<Express origin>/api/v1/auth/callback/google`. Keep `CLIENT_URL` set to the frontend origin; it is expected to differ from `BETTER_AUTH_URL`.
 
 ## 7. Implementation Notes (current build)
 
 - **Stack installed:** `better-auth@1.7.30` in both apps. Server: Express 5 on `PORT=8000`, `basePath=/api/v1/auth`, mounted via `toNodeHandler` **before** `express.json()` (`app.all("/api/v1/auth/*splat", …)`), credentialed CORS restricted to `CLIENT_URL`. Adapter: `mongodbAdapter(db, { client })` reusing the single native-driver `MongoClient` in `config/db.ts` (no second connection, no Mongoose).
-- **Server config:** `src/modules/auth/auth.ts` — email/password (`minPasswordLength:6`) plus Google OAuth when both server credentials are set, `user.modelName="users"`, additional fields (`role, phone, district, address, farmName, isVerified`), and the `databaseHooks.user.create.before` sanitiser (operator kept only if exact; admin/junk ⇒ user; `isVerified` always false; operator without farmName ⇒ 400).
-- **Env names in use:** server `.env` → `BETTER_AUTH_SECRET`, `BETTER_AUTH_URL`, `CLIENT_URL` (+ Mongo/port); client `.env.local` → `NEXT_PUBLIC_BETTER_AUTH_URL` only (secret never client-side).
+- **Server config:** `src/modules/auth/auth.ts` — email/password (`minPasswordLength:6`) plus Google OAuth; production startup requires both OAuth credentials and valid HTTPS origins, `user.modelName="users"`, additional fields (`role, phone, district, address, farmName, isVerified`), and the `databaseHooks.user.create.before` sanitiser (operator kept only if exact; admin/junk ⇒ user; `isVerified` always false; operator without farmName ⇒ 400).
+- **Env names in use:** server `.env` → `BETTER_AUTH_SECRET`, `BETTER_AUTH_URL`, `CLIENT_URL`, `GOOGLE_OAUTH_CLIENT_ID`, `GOOGLE_OAUTH_CLIENT_SECRET` (+ Mongo/port); client `.env.local` → `NEXT_PUBLIC_BETTER_AUTH_URL` and `API_ORIGIN` (the latter server-only; no secrets client-side).
 - **Client:** `src/lib/auth/auth-client.ts` (`createAuthClient` with `basePath=/api/v1/auth` + `inferAdditionalFields`), `auth-utils.ts` (role mapping, safe returnTo), navbar session bridge `components/auth/AuthNav.tsx`, guard `components/auth/ProtectedRoute.tsx` (UX only), and register/login forms wired to `signUp.email` / `signIn.email`.
 - **Verified manually (17 Dec 2026):** sign-up → session → sign-in → sign-out; duplicate email 422 `USER_ALREADY_EXISTS_USE_ANOTHER_EMAIL`; wrong password 401 `INVALID_EMAIL_OR_PASSWORD`; `role:"admin"` payload stored as `user`; operator without farmName 400. Test users were removed from MongoDB afterwards.
 

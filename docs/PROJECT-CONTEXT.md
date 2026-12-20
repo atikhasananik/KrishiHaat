@@ -31,7 +31,7 @@ Versions in scaffolds today: Next 16.5.2, React 19, Express 5.3, `mongodb` ^7.10
 - **API:** REST/JSON under **`/api/v1`** (owner decision 2026-12-17 — matches scaffold mount). Envelope `{success,message,data|errors}`; status conventions in API-SPEC §1. BetterAuth mounts at `/api/v1/auth`.
 - **Data boundaries:** routes → controllers → services → models only. No DB calls in routes/controllers; no HTTP concepts in services.
 - **Client guards/routes are UX only** — never the security boundary (Next Proxy is optimistic-only if used at all).
-- **One public origin (ADR-009):** in production the browser talks only to the Next.js client; `/api/v1/*` is rewritten to the Express app via `API_PROXY_TARGET`, so `BETTER_AUTH_URL` = `CLIENT_URL` = the client origin and Better Auth cookies are first-party. Server-side reads (`lib/api/server.ts`, `src/proxy.ts`) reach Express directly through the server-only `API_ORIGIN`. Local dev is unchanged (no proxy target ⇒ direct `http://localhost:8000`).
+- **Production auth routing (ADR-013 supersedes ADR-009):** browser auth and API calls go directly to Express. Client `NEXT_PUBLIC_BETTER_AUTH_URL` and server `BETTER_AUTH_URL` use the Express HTTPS origin; server `CLIENT_URL` is the exact frontend origin used by `trustedOrigins` and credentialed CORS; client `API_ORIGIN` may explicitly point to Express for server-side reads and Proxy lookups (otherwise the public auth origin is used). Google callback is `<Express origin>/api/v1/auth/callback/google`. The optional Next rewrite remains available but is not the active production path. Keep Better Auth's cookie defaults until the actual frontend/API site relationship has been confirmed.
 
 ## 4. Application Roles
 

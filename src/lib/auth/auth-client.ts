@@ -1,15 +1,48 @@
 import { createAuthClient } from "better-auth/react";
 import { inferAdditionalFields, jwtClient } from "better-auth/client/plugins";
 
-const authBaseURL =
-  process.env.NEXT_PUBLIC_BETTER_AUTH_URL ??
-  (process.env.NODE_ENV === "development" ? "http://localhost:8000" : undefined);
+const configuredAuthBaseURL = process.env.NEXT_PUBLIC_BETTER_AUTH_URL?.trim();
+
+if (process.env.NODE_ENV === "production" && !configuredAuthBaseURL) {
+  throw new Error(
+    "NEXT_PUBLIC_BETTER_AUTH_URL must point to the Express server in production.",
+  );
+}
+
+export const authBaseURL = (
+  configuredAuthBaseURL ??
+  (process.env.NODE_ENV === "development" ? "http://localhost:8000" : "")
+).replace(/\/+$/, "");
+
+if (process.env.NODE_ENV === "production") {
+  let authURL: URL;
+  try {
+    authURL = new URL(authBaseURL);
+  } catch {
+    throw new Error(
+      "NEXT_PUBLIC_BETTER_AUTH_URL must be an HTTPS Express origin without a path.",
+    );
+  }
+  const isLocalHttpBuild =
+    process.env.VERCEL !== "1" &&
+    authURL.protocol === "http:" &&
+    (authURL.hostname === "localhost" || authURL.hostname === "127.0.0.1");
+  if (
+    (authURL.protocol !== "https:" && !isLocalHttpBuild) ||
+    authURL.pathname !== "/" ||
+    authURL.search ||
+    authURL.hash
+  ) {
+    throw new Error(
+      "NEXT_PUBLIC_BETTER_AUTH_URL must be an HTTPS Express origin without a path.",
+    );
+  }
+}
 
 /**
  * Centralized Better Auth client (AUTHENTICATION.md §1/§4).
- * Uses the Express origin in local development and the same-origin API
- * rewrite in production. Credentials (session cookie) are sent by
- * better-fetch. Never import server secrets here.
+ * Uses the Express origin in local development and production. Better Auth's
+ * client sends credentials with requests. Never import server secrets here.
  */
 export const authClient = createAuthClient({
   baseURL: authBaseURL,
