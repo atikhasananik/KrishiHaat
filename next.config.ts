@@ -1,5 +1,32 @@
 import type { NextConfig } from "next";
 
+const isVercelProduction = process.env.VERCEL_ENV === "production";
+const configuredApiProxyTarget = process.env.API_PROXY_TARGET?.trim();
+const apiProxyTarget = configuredApiProxyTarget?.replace(/\/+$/, "");
+
+if (isVercelProduction && !apiProxyTarget) {
+  throw new Error(
+    "API_PROXY_TARGET must be set to the Express HTTPS origin in Vercel production.",
+  );
+}
+
+if (apiProxyTarget) {
+  let targetURL: URL;
+  try {
+    targetURL = new URL(apiProxyTarget);
+  } catch {
+    throw new Error("API_PROXY_TARGET must be a valid HTTPS origin.");
+  }
+  if (
+    targetURL.protocol !== "https:" ||
+    targetURL.origin !== apiProxyTarget ||
+    targetURL.search ||
+    targetURL.hash
+  ) {
+    throw new Error("API_PROXY_TARGET must be a valid HTTPS origin.");
+  }
+}
+
 const nextConfig: NextConfig = {
   experimental: {
     agentFeedback: true,
@@ -13,16 +40,15 @@ const nextConfig: NextConfig = {
       },
     },
   },
-  // Optional same-origin API proxy (ADR-009, superseded for the current
-  // production topology by ADR-013). Direct backend URLs remain authoritative
-  // for Better Auth and API clients unless callers use a relative API path.
+  // Production browser auth/API traffic stays on the client origin so Better
+  // Auth's state and session cookies remain first-party. Local development
+  // leaves API_PROXY_TARGET unset and calls Express directly.
   async rewrites() {
-    const target = process.env.API_PROXY_TARGET?.replace(/\/+$/, "");
-    if (!target) return [];
+    if (!apiProxyTarget) return [];
     return [
       {
         source: "/api/v1/:path*",
-        destination: `${target}/api/v1/:path*`,
+        destination: `${apiProxyTarget}/api/v1/:path*`,
       },
     ];
   },

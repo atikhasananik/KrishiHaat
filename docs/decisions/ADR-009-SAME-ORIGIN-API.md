@@ -2,11 +2,11 @@
 
 ## Status
 
-**Superseded by ADR-013** (owner-confirmed 20 Dec 2026). This remains the historical decision for the same-origin proxy approach; current production auth routing is direct to Express. Google OAuth was briefly removed by ADR-011 and restored by ADR-012.
+**Superseded by ADR-013, then re-adopted by ADR-014**. This remains the original decision and implementation rationale for the same-origin proxy approach. Current production routing is defined by ADR-014.
 
 | Field | Value |
 |---|---|
-| Status | **Superseded by ADR-013** |
+| Status | **Superseded by ADR-013; routing re-adopted by ADR-014** |
 | Date | 20 Dec 2026 |
 | Amends | ADR-001 (two deployables stay; the browser-facing URL becomes the client) · C40 in `DESIGN-DIRECTION.md` §27 |
 | Related | ADR-003 (BetterAuth + JWT), ADR-007 (AI chat) |

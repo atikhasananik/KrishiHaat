@@ -201,17 +201,17 @@ flowchart TD
         EXPRESS[Express server<br/>build via tsconfig.build or tsx runtime]
     end
     ATLAS[(MongoDB Atlas<br/>replica set assumed — verify)]
-    NEXT -->|NEXT_PUBLIC_API_URL<br/>cookie + Bearer| EXPRESS
+    NEXT -->|same-origin /api/v1/* rewrite<br/>cookie + Bearer| EXPRESS
     EXPRESS --> ATLAS
     EXPRESS -->|create Checkout Session| STRIPE[Stripe Checkout]
     STRIPE -->|signed webhook| EXPRESS
     EXPRESS -->|GEMINI_API_KEY server env| GM[Gemini]
-    GOOGLE[Google OAuth] -->|callback| EXPRESS
-    NEXT -->|NEXT_PUBLIC_BETTER_AUTH_URL<br/>= Express origin| EXPRESS
+    GOOGLE[Google OAuth] -->|callback to client origin<br/>then rewrite| NEXT
+    NEXT -->|API_PROXY_TARGET<br/>Express origin| EXPRESS
 ```
 
-- **Environments:** each host dashboard carries env *names* mirrored from local `.env` files (NFR-021); production `BETTER_AUTH_SECRET`, `MONGODB_URI`, Stripe credentials, `GEMINI_API_KEY` exist **only** on the server host.
-- **Cross-origin auth:** client and API are different origins — CORS allowlist = client origin (credentials-aware), BetterAuth `trustedOrigins` includes it, cookie `Secure` in prod (F-19/F-24). Exact cookie attributes finalised in AUTHENTICATION §5.
+- **Environments:** each host dashboard carries env *names* mirrored from local `.env` files (NFR-021); production `BETTER_AUTH_SECRET`, `MONGODB_URI`, Stripe credentials, and provider secrets exist **only** on the server host.
+- **Auth/API routing (ADR-014):** browser requests stay on the client origin and Next rewrites `/api/v1/*` to Express. `BETTER_AUTH_URL` and `CLIENT_URL` equal the frontend origin; `API_PROXY_TARGET` and server-only `API_ORIGIN` point to Express. BetterAuth state/session cookies remain host-only, Secure, HttpOnly, SameSite=Lax first-party cookies.
 - **Build risk carried from scaffold:** server `start` must run emitted JS or `tsx` — `noEmit` conflict resolved via separate build config (F-10, AC-072).
 - **No microservices, no queue:** single Express process, Mongo transactions optional (F-29). Scaling beyond demo scope is out of scope.
 

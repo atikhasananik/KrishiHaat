@@ -22,7 +22,7 @@ export function GoogleLoginButton() {
       const { data, error: authError } = await signIn.social({
         provider: "google",
         callbackURL: `${window.location.origin}${callbackPath}`,
-        errorCallbackURL: `${window.location.origin}/login?error=google`,
+        errorCallbackURL: `${window.location.origin}/login`,
         disableRedirect: true,
       });
 

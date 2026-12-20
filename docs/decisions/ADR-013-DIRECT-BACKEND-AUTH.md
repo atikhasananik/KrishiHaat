@@ -2,11 +2,11 @@
 
 ## Status
 
-**Accepted** (owner-confirmed 20 Dec 2026)
+**Superseded by ADR-014** (owner-confirmed 20 Dec 2026)
 
 | Field | Value |
 |---|---|
-| Status | **Accepted** |
+| Status | **Superseded by ADR-014** |
 | Date | 20 Dec 2026 |
 | Supersedes | ADR-009 production same-origin proxy routing |
 | Related | ADR-003 (BetterAuth + JWT), ADR-012 (Google OAuth) |

@@ -1,6 +1,9 @@
 import { authBaseURL, authClient } from "@/lib/auth/auth-client";
 
-/** Express REST origin. The client never touches MongoDB directly. */
+/**
+ * Browser-facing REST base: direct Express locally, same-origin rewrite in
+ * production. The client never touches MongoDB directly.
+ */
 export const API_BASE_URL = `${authBaseURL}/api/v1`;
 
 /** Normalised failure from the API envelope. */
