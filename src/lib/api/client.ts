@@ -1,11 +1,7 @@
-import { authClient } from "@/lib/auth/auth-client";
-
-const SERVER_ORIGIN = (
-  process.env.NEXT_PUBLIC_BETTER_AUTH_URL ?? "http://localhost:8000"
-).replace(/\/+$/, "");
+import { authBaseURL, authClient } from "@/lib/auth/auth-client";
 
 /** Express REST origin. The client never touches MongoDB directly. */
-export const API_BASE_URL = `${SERVER_ORIGIN}/api/v1`;
+export const API_BASE_URL = `${authBaseURL}/api/v1`;
 
 /** Normalised failure from the API envelope. */
 export class ApiError extends Error {
@@ -31,6 +27,13 @@ interface CachedToken {
 
 // In memory only: a JWT is never written to localStorage (AUTHENTICATION §4).
 let cachedToken: CachedToken | null = null;
+// Single-flight: concurrent callers (dashboard fires stats+orders+crops at
+// once, right after the login redirect) share one token request instead of
+// racing several authClient.token() calls in the post-login window.
+let tokenRequest: Promise<string> | null = null;
+// Bumped on clear (sign-out / 401): an in-flight fetch started before the
+// clear must not repopulate the cache afterwards.
+let tokenGeneration = 0;
 
 function readExpiry(token: string): number | null {
   try {
@@ -46,6 +49,29 @@ function readExpiry(token: string): number | null {
   }
 }
 
+function fetchToken(): Promise<string> {
+  if (!tokenRequest) {
+    const generation = tokenGeneration;
+    tokenRequest = (async () => {
+      const { data, error } = await authClient.token();
+      const token = data?.token;
+      if (error || !token) {
+        throw new ApiError(401, "Your session expired. Please sign in again.");
+      }
+      if (generation === tokenGeneration) {
+        cachedToken = {
+          token,
+          expiresAt: readExpiry(token) ?? Date.now() + 10 * 60_000,
+        };
+      }
+      return token;
+    })().finally(() => {
+      tokenRequest = null;
+    });
+  }
+  return tokenRequest;
+}
+
 async function getToken(force = false): Promise<string> {
   if (
     !force &&
@@ -54,22 +80,25 @@ async function getToken(force = false): Promise<string> {
   ) {
     return cachedToken.token;
   }
-
-  const { data, error } = await authClient.token();
-  const token = data?.token;
-  if (error || !token) {
-    throw new ApiError(401, "Your session expired. Please sign in again.");
-  }
-
-  cachedToken = {
-    token,
-    expiresAt: readExpiry(token) ?? Date.now() + 10 * 60_000,
-  };
-  return token;
+  return fetchToken();
 }
 
 export function clearApiToken() {
   cachedToken = null;
+  tokenGeneration += 1;
+}
+
+/**
+ * Fetch and cache a fresh JWT now (best-effort). Called right after login
+ * so the dashboard's first parallel fetches reuse the primed cache
+ * instead of racing the token endpoint in the redirect window.
+ */
+export async function primeApiToken(): Promise<void> {
+  try {
+    await getToken(true);
+  } catch {
+    /* dashboard fetches will retry through the normal 401 path */
+  }
 }
 
 /**

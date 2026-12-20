@@ -17,7 +17,7 @@ KrishiHaat is a **two-application system** (no microservices):
 - **Client** — Next.js 16 App Router + TypeScript + Tailwind v4 + Motion, organised feature-first. Renders public pages and three role dashboards; talks to the server over HTTPS/REST; never holds server secrets (Gemini/Stripe/JWT signing keys).
 - **Server** — separate Express 5 + TypeScript application, feature-modular (crop, batch, order, payment, user, ai, auth). Owns *all* business rules, authorisation, payment orchestration and AI calls. BetterAuth (MongoDB adapter + JWT plugin) is hosted **inside this server**.
 - **Data** — one MongoDB database (Atlas), 5 application collections (`users, crops, batches, orders, payments`) + BetterAuth-owned auth collections (`session, account, verification, jwks` — not counted in the 5).
-- **External** — Stripe Checkout (sole payment provider; signature-verified webhooks, ADR-010), Google Gemini (server-side only), Google OAuth (via BetterAuth), ImgBB-class image host.
+- **External** — Stripe Checkout (sole payment provider; signature-verified webhooks, ADR-010), Google OAuth (BetterAuth; ADR-012), Google Gemini (server-side only), ImgBB-class image host.
 
 ```mermaid
 flowchart LR
@@ -36,10 +36,9 @@ flowchart LR
     DB[(MongoDB Atlas<br/>5 app collections)]
     STRIPE[Stripe Checkout]
     GM[Google Gemini]
-    GO[Google OAuth]
     IMG[ImgBB]
     PUB -->|REST JSON<br/>public GETs| MOD
-    AUTHUI -->|BetterAuth client| BA
+    AUTHUI -->|BetterAuth client<br/>credentials included| BA
     DASH -->|REST + Bearer JWT| MW
     AIPG -->|POST /api/v1/ai/chat + JWT| MW
     MW --> MOD
@@ -49,7 +48,6 @@ flowchart LR
     MOD -->|create hosted session| STRIPE
     STRIPE -->|browser redirect +<br/>signed webhook| WH
     MOD -->|server-only calls| GM
-    BA --> GO
     DASH -.->|image URLs only| IMG
     PUB -.-> IMG
 ```
@@ -69,7 +67,7 @@ flowchart LR
 
 | Module | Responsibility (owns) |
 |---|---|
-| `auth` | BetterAuth instance (Mongo adapter, Google, JWT plugin), `additionalFields`, role-sanitising hooks; mounts `/api/v1/auth/*` handler. See `AUTHENTICATION.md`. |
+| `auth` | BetterAuth instance (Mongo adapter, email/password, JWT plugin), `additionalFields`, role-sanitising hooks; mounts `/api/v1/auth/*` handler. See `AUTHENTICATION.md`. |
 | `middlewares` | `verifyToken` (JWKS), `verifyUser/Operator/Admin` (+`isVerified`), error handler, CORS, JSON and raw-webhook parsers. Security enforcement point (F-40). |
 | `crop` | Crop CRUD + activate/deactivate + delete-guard (BR-029). |
 | `batch` | Batch CRUD, status state machine + order cascades, buyer list, public search/filter/sort/paginate, operator stats aggregation. |
@@ -97,7 +95,7 @@ sequenceDiagram
     participant C as Next.js client
     participant BA as BetterAuth (Express)
     participant DB as MongoDB
-    U->>C: Register / Login (email or Google)
+    U->>C: Register / Login (email/password)
     C->>BA: signUp / signIn (via auth client)
     BA->>DB: create user (hook: sanitise role, isVerified=false) + session
     BA-->>C: session cookie (session_token)
@@ -209,7 +207,7 @@ flowchart TD
     STRIPE -->|signed webhook| EXPRESS
     EXPRESS -->|GEMINI_API_KEY server env| GM[Gemini]
     GOOGLE[Google OAuth] -->|callback| EXPRESS
-    NEXT -->|BETTER_AUTH_URL / trustedOrigins<br/>= API & client origins| EXPRESS
+    NEXT -->|NEXT_PUBLIC_BETTER_AUTH_URL<br/>= Express origin| EXPRESS
 ```
 
 - **Environments:** each host dashboard carries env *names* mirrored from local `.env` files (NFR-021); production `BETTER_AUTH_SECRET`, `MONGODB_URI`, Stripe credentials, `GEMINI_API_KEY` exist **only** on the server host.

@@ -1,5 +1,6 @@
 import { apiFetch, queryString } from "./client";
 import type { CropCategory } from "./crops";
+import type { BatchStatus } from "./batches";
 
 export const ORDER_STATUSES = [
   "pending",
@@ -47,8 +48,14 @@ export interface CreateOrderInput {
   deliveryAddress: string;
 }
 
+/** Stripe Checkout hand-off returned by order creation / payment retry. */
+export interface CheckoutResult {
+  gatewayUrl: string;
+  sessionId: string;
+}
+
 export function createOrder(input: CreateOrderInput) {
-  return apiFetch<{ order: Order; gatewayUrl: string }>("/orders", {
+  return apiFetch<{ order: Order } & CheckoutResult>("/orders", {
     method: "POST",
     body: JSON.stringify(input),
   });
@@ -58,8 +65,13 @@ export function listMyOrders(status?: OrderStatus) {
   return apiFetch<Order[]>(`/orders/my${queryString({ status })}`);
 }
 
+/** One own order, owner-scoped server-side by token email (404 if not owned). */
+export function getMyOrder(id: string) {
+  return apiFetch<Order>(`/orders/${id}`);
+}
+
 export function payOrder(id: string) {
-  return apiFetch<{ gatewayUrl: string }>(`/orders/${id}/pay`, {
+  return apiFetch<CheckoutResult>(`/orders/${id}/pay`, {
     method: "POST",
   });
 }
@@ -72,7 +84,22 @@ export interface BatchOrderSummary {
 }
 
 export function listBatchOrders(batchId: string) {
-  return apiFetch<{ summary: BatchOrderSummary; orders: Order[] }>(
-    `/batches/${batchId}/orders`,
+  return apiFetch<{
+    batchStatus: BatchStatus;
+    summary: BatchOrderSummary;
+    orders: Order[];
+  }>(`/batches/${batchId}/orders`);
+}
+
+/** Deliver exactly one order (operator of a dispatched harvest only). */
+export function deliverOrder(id: string) {
+  return apiFetch<Order>(`/orders/${id}/deliver`, { method: "PATCH" });
+}
+
+/** Deliver every eligible order of one dispatched harvest. */
+export function deliverAllOrders(batchId: string) {
+  return apiFetch<{ batchId: string; updatedCount: number }>(
+    "/orders/deliver-all",
+    { method: "PATCH", body: JSON.stringify({ batchId }) },
   );
 }

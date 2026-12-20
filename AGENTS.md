@@ -74,7 +74,8 @@ Node is v24. Run both apps to exercise anything real: `npm run dev` here (3000) 
 - **Toasts:** `sonner` (`src/components/ui/sonner.tsx`). Never `alert()`/`confirm()`.
 - **Legacy URL redirects** in `next.config.ts` (`/dashboard/*/harvests` → `*batches`, `add-batch`) — when renaming a route, update nav, redirects, and docs together.
 - **`src/assates/`** is the misspelled originals folder for hero photos; optimized derivatives live in `public/images/**`. It is not served and must not be imported.
-- **Env:** client reads only `NEXT_PUBLIC_*` from `.env.local` (today just `NEXT_PUBLIC_BETTER_AUTH_URL`). All secrets live in `../KrishiHaat-Server/.env` (`PORT, CLIENT_URL, BETTER_AUTH_URL, BETTER_AUTH_SECRET, GOOGLE_OAUTH_*, SUPER_ADMIN_EMAIL, MONGODB_URER_NAME/PASSWORD, SSL_*, IMGBB_API_KEY, GROQ_API_KEY/MODEL`). `.env*` is git-ignored — never commit, log, or print a secret, token, or password.
+- **Env:** client reads public `NEXT_PUBLIC_*` from `.env.local`, including `NEXT_PUBLIC_BETTER_AUTH_URL` (Express origin). All secrets live in `../KrishiHaat-Server/.env` (`PORT, CLIENT_URL, BETTER_AUTH_URL, BETTER_AUTH_SECRET, GOOGLE_OAUTH_CLIENT_ID/SECRET, SUPER_ADMIN_EMAIL, MONGODB_URER_NAME/PASSWORD, SSL_*, IMGBB_API_KEY, GROQ_API_KEY/MODEL`). `.env*` is git-ignored — never commit, log, or print a secret, token, or password.
+- **Production auth routing (ADR-013):** browser auth and API calls go directly to Express. Set client `NEXT_PUBLIC_BETTER_AUTH_URL` and server `BETTER_AUTH_URL` to the Express HTTPS origin (origin only, no `/api/v1/auth` suffix); set server `CLIENT_URL` to the exact frontend origin for trusted origins and credentialed CORS. Set client `API_ORIGIN` to Express for server-side reads and Proxy lookups (it otherwise falls back to `NEXT_PUBLIC_BETTER_AUTH_URL`). Google callback URI is `<Express origin>/api/v1/auth/callback/google` in production and `http://localhost:8000/api/v1/auth/callback/google` locally. The `API_PROXY_TARGET` rewrite remains optional, not the current production auth path.
 
 ## Where things live
 
@@ -130,5 +131,5 @@ Component files are kebab-case; component exports PascalCase. Keep new UI inside
 | How it's built | `docs/04-architecture/` (ARCHITECTURE, API-SPEC, AUTHENTICATION, AUTHORIZATION, DATABASE, INDEXES-AND-QUERIES, FOLDER-STRUCTURE) |
 | Money/stock flows | `docs/05-business-workflows/` (ORDER-LIFECYCLE, INVENTORY-MANAGEMENT, PAYMENT-FLOW — read together) |
 | UI / tests / planning / standards | `docs/07-design/` · `docs/08-testing/` · `docs/09-planning/` · `docs/11-engineering/` |
-| Why decisions were made | ADR-001 two deployables · ADR-002 native Mongo driver · ADR-003 BetterAuth+JWT · ADR-004 SSLCommerz validation · ADR-005 env super admin · ADR-006 Groq for Krishi AI · ADR-007 login-only persisted AI chat · ADR-008 Lenis+GSAP scroll layer |
+| Why decisions were made | ADR-001 two deployables · ADR-002 native Mongo driver · ADR-003 BetterAuth+JWT · ADR-004 SSLCommerz validation · ADR-005 env super admin · ADR-006 Groq for Krishi AI · ADR-007 login-only persisted AI chat · ADR-008 Lenis+GSAP scroll layer · ADR-009 same-origin API proxy (production auth) |
 | Endpoint contracts / server behaviour | `docs/04-architecture/API-SPEC.md` + `../KrishiHaat-Server/README.md` |

@@ -3,13 +3,8 @@
 import * as React from "react";
 import { Loader2 } from "lucide-react";
 import { signIn } from "@/lib/auth/auth-client";
+import { isSafeReturnTo } from "@/lib/auth/auth-utils";
 
-/**
- * Google "G" glyph in its official four brand colours (lucide-react
- * ships no brand icons; inlined so no new dependency is needed).
- * Calls Better Auth's social sign-in; only functional when the Google
- * provider is configured on the server.
- */
 export function GoogleLoginButton() {
   const [loading, setLoading] = React.useState(false);
   const [error, setError] = React.useState<string | null>(null);
@@ -18,16 +13,39 @@ export function GoogleLoginButton() {
     if (loading) return;
     setLoading(true);
     setError(null);
-    const { error: authError } = await signIn.social({
-      provider: "google",
-      callbackURL: `${window.location.origin}/dashboard`,
-    });
-    setLoading(false);
-    if (authError) {
-      setError(
-        authError.message ??
-          "Google sign-in isn't available right now. Please try again.",
+
+    try {
+      const returnTo = new URLSearchParams(window.location.search).get(
+        "returnTo",
       );
+      const callbackPath = isSafeReturnTo(returnTo) ? returnTo : "/dashboard";
+      const { data, error: authError } = await signIn.social({
+        provider: "google",
+        callbackURL: `${window.location.origin}${callbackPath}`,
+        errorCallbackURL: `${window.location.origin}/login?error=google`,
+        disableRedirect: true,
+      });
+
+      if (authError) {
+        setError(authError.message ?? "Google sign-in couldn't be started.");
+        setLoading(false);
+        return;
+      }
+
+      if (data?.url) {
+        window.location.assign(data.url);
+        return;
+      }
+
+      setError("Google sign-in couldn't be started. Please try again.");
+      setLoading(false);
+    } catch (error) {
+      setError(
+        error instanceof Error
+          ? error.message
+          : "Google sign-in failed. Please try again.",
+      );
+      setLoading(false);
     }
   };
 

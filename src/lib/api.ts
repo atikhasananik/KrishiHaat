@@ -3,7 +3,13 @@
  * Domain modules live in ./api/* so imports stay `@/lib/api` everywhere;
  * the fetch/token core is ./api/client. Do not scatter direct fetch calls.
  */
-export { API_BASE_URL, ApiError, apiFetch, clearApiToken } from "./api/client";
+export {
+  API_BASE_URL,
+  ApiError,
+  apiFetch,
+  clearApiToken,
+  primeApiToken,
+} from "./api/client";
 export * from "./api/crops";
 export * from "./api/batches";
 export * from "./api/users";

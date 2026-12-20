@@ -197,11 +197,7 @@ export default function OperatorHarvestsPage() {
     try {
       await transitionBatchStatus(batch._id, status);
       toast.success(
-        status === "dispatched"
-          ? "Marked as dispatched"
-          : status === "delivered"
-            ? "Marked as delivered"
-            : "Harvest cancelled",
+        status === "dispatched" ? "Marked as dispatched" : "Harvest cancelled",
       );
       refresh();
     } catch (statusError) {

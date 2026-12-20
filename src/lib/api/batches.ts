@@ -124,8 +124,8 @@ export function listAdminBatches(status?: string) {
 }
 
 export function transitionBatchStatus(id: string, status: BatchStatus) {
-  return apiFetch<{ batch: Batch; cascadedOrders: number }>(
-    `/batches/${id}/status`,
-    { method: "PATCH", body: JSON.stringify({ status }) },
-  );
+  return apiFetch<{ batch: Batch }>(`/batches/${id}/status`, {
+    method: "PATCH",
+    body: JSON.stringify({ status }),
+  });
 }

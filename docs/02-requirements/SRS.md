@@ -65,7 +65,7 @@ Next.js App Router; TypeScript (both tiers); Tailwind CSS; Motion (framer-motion
 | Admin (`admin`) | Human | Crop CRUD, user/verification management, monitoring, analytics (US-005/006/019) |
 | Stripe Checkout | External system | Hosted payment page + signed server webhook (§10) |
 | Google Gemini | External system | Server-invoked inference (§11) |
-| BetterAuth | Library/service component | Registration/login/Google, sessions, JWT issuance (§6) |
+| BetterAuth | Library/service component | Registration/email-password login, sessions, JWT issuance (§6) |
 | MongoDB | External system | Persistence + aggregation (§8) |
 | ImgBB (or chosen host) | External system | Profile/crop/batch image URLs |
 
@@ -162,7 +162,7 @@ Next.js App Router; TypeScript (both tiers); Tailwind CSS; Motion (framer-motion
 | FR-044 | Password rule (≥6 chars, ≥1 uppercase, ≥1 lowercase) shall be enforced with inline field errors on register; the server shall not accept registrations violating it. *(Server enforcement: [D] at build — brief mandates client display; mirror server-side for safety.)* | M/D | US-001 AC-001.2 + direct API test. |
 | FR-045 | Server shall sanitise registration role: input ∉ {`user`,`operator`} ⇒ stored `user`; `isVerified` defaults false; `role` defaults `user`. | M | US-001 AC-001.4; DB check. |
 | FR-046 | Email/password login shall validate input, establish session/JWT, and toast on wrong credentials without creating a session. | M | US-003 AC-003.1/003.2. |
-| FR-047 | Google login shall be offered via BetterAuth and shall create first-time accounts with role `user`. | M | US-003 AC-003.4 (test Google account). |
+| FR-047 | The login page shall support Google sign-in via BetterAuth; Google signups shall default to role `user`. OAuth secrets shall remain server-side. | M | AC-008 |
 | FR-048 | Post-login redirect shall go to the originally requested protected page when one was recorded, otherwise the role's dashboard home. | M | US-003 AC-003.3. |
 | FR-049 | Already-authenticated visits to `/login`/`/register` shall redirect to the user's dashboard. | M | US-020 context test. |
 | FR-050 | BetterAuth shall run **server-side** with the MongoDB adapter; additional fields: `role, phone, district, address, farmName, isVerified`. | M | Auth config + DB fields inspection. |
@@ -312,7 +312,7 @@ All rules below are enforced **server-side**; client enforcement (where stated i
 | OD-3 | Unverify-operator effect on existing batches (PRD §8.3 note) | Blocks new writes only; existing batches untouched. |
 | OD-4 | **Native driver vs brief's Mongoose wording (FR-065)** — confirm examiner acceptance | Proceed native per owner instruction; record in ADR-002 + README. |
 | OD-5 | Existing empty `modules/dashboard` dir: keep as stats module or fold into user/batch services (NFR-001) | Fold unless stats endpoints justify it. |
-| OD-6 | External credentials/hosts: MongoDB, Stripe account, Gemini, Google OAuth, ImgBB, server host (ASSIGNMENT-ANALYSIS §23) | Blockers for FR-047/074/081 and NFR-018 acceptance runs. Verify supported merchant country and BDT eligibility. |
+| OD-6 | External credentials/hosts: MongoDB, Stripe account, Gemini, Google OAuth client, ImgBB, server host (ASSIGNMENT-ANALYSIS §23) | Blockers for FR-074/081 and NFR-018 acceptance runs. Verify supported merchant country and BDT eligibility. |
 | OD-7 | Performance budgets NFR-010 | **[R]** — adopt only by owner decision. |
 
 ## Appendix C — Definitions

@@ -14,20 +14,32 @@ import {
  * Session data is never trusted from the cookie alone: when a session
  * cookie is present we ask the Better Auth server (get-session) and
  * only trust its validated user + role.
+ *
+ * The proxy's session check is only for navigation UX; if the API lookup
+ * is unavailable, the client guard and Express authorization remain in
+ * control rather than redirecting a valid session to login.
  */
 
+// Query the Express app directly for session-based navigation checks.
 const AUTH_BASE_URL = (
-  process.env.BETTER_AUTH_URL ??
-  process.env.NEXT_PUBLIC_BETTER_AUTH_URL ??
-  "http://localhost:8000"
+  process.env.API_ORIGIN ||
+  process.env.NEXT_PUBLIC_BETTER_AUTH_URL ||
+  (process.env.NODE_ENV === "development" ? "http://localhost:8000" : "")
 ).replace(/\/+$/, "");
+
+if (!AUTH_BASE_URL && process.env.NODE_ENV === "production") {
+  console.warn(
+    "[proxy] API_ORIGIN is unset; server-side dashboard role redirects are disabled.",
+  );
+}
 
 const ROLE_SEGMENTS: readonly AppRole[] = ["user", "operator", "admin"];
 
 /** Verify the forwarded session cookie against Better Auth. */
 async function resolveSessionRole(
   cookieHeader: string | null,
-): Promise<AppRole | null> {
+): Promise<AppRole | null | "unavailable"> {
+  if (!AUTH_BASE_URL) return "unavailable";
   if (!cookieHeader || !cookieHeader.includes("session_token")) return null;
 
   try {
@@ -35,15 +47,16 @@ async function resolveSessionRole(
       headers: { cookie: cookieHeader },
       signal: AbortSignal.timeout(5000),
     });
-    if (!response.ok) return null;
+    if (!response.ok) return "unavailable";
 
-    const payload = (await response.json().catch(() => null)) as {
+    const payload = (await response.json().catch(() => undefined)) as {
       user?: { role?: string | null } | null;
-    } | null;
+    } | undefined;
+    if (!payload) return "unavailable";
     if (!payload?.user) return null;
     return normalizeAppRole(payload.user.role);
   } catch {
-    return null;
+    return "unavailable";
   }
 }
 
@@ -77,11 +90,23 @@ export async function proxy(request: NextRequest) {
   const isDashboard =
     pathname === "/dashboard" || pathname.startsWith("/dashboard/");
   const isAuthPage = pathname === "/login" || pathname === "/register";
+  const cookieHeader = request.headers.get("cookie");
 
-  const role = await resolveSessionRole(request.headers.get("cookie"));
+  // No session cookie reaches this domain (cross-site deployment, or a
+  // genuinely logged-out visitor on a same-site setup where the client
+  // guard will bounce). Fail open: never block here on absence alone —
+  // `ProtectedRoute` owns the logged-out redirect client-side, and the
+  // API rejects unauthenticated calls regardless.
+  if (!cookieHeader?.includes("session_token")) {
+    return NextResponse.next();
+  }
 
-  // Unauthenticated: protected routes bounce to login (destination kept),
-  // auth pages render normally. Missing/invalid session ⇒ logged out.
+  const role = await resolveSessionRole(cookieHeader);
+  if (role === "unavailable") {
+    return NextResponse.next();
+  }
+
+  // Cookie present but not a valid session: treat as logged out.
   if (!role) {
     if (isDashboard) {
       const login = new URL("/login", request.url);

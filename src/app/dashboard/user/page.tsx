@@ -30,6 +30,7 @@ export default function BuyerDashboardPage() {
   const reduceMotion = useReducedMotion() ?? false;
 
   const [stats, setStats] = useState<UserStats | null>(null);
+  const [statsError, setStatsError] = useState<string | null>(null);
   const [allOrders, setAllOrders] = useState<Order[] | null>(null);
   const [crops, setCrops] = useState<Crop[] | null>(null);
   const [reloadKey, setReloadKey] = useState(0);
@@ -45,10 +46,14 @@ export default function BuyerDashboardPage() {
         ]);
         if (!cancelled) {
           setStats(nextStats);
+          setStatsError(null);
           setAllOrders(orders);
         }
       } catch {
-        if (!cancelled) setAllOrders([]);
+        if (!cancelled) {
+          setStatsError("Your order numbers could not be loaded.");
+          setAllOrders([]);
+        }
       }
       try {
         const activeCrops = await listActiveCrops();
@@ -135,6 +140,18 @@ export default function BuyerDashboardPage() {
               },
             ]}
           />
+        ) : statsError ? (
+          <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-line bg-white px-5 py-4">
+            <p className="text-sm text-muted-foreground">{statsError}</p>
+            <Button
+              variant="outline"
+              onClick={() => setReloadKey((key) => key + 1)}
+              className="h-8 gap-1.5 text-xs"
+            >
+              <RefreshCw aria-hidden className="size-3.5" />
+              Retry
+            </Button>
+          </div>
         ) : (
           <Skeleton aria-busy="true" className="h-[122px] w-full rounded-2xl" />
         )}
@@ -208,6 +225,20 @@ export default function BuyerDashboardPage() {
                 <Skeleton className="ml-auto h-5 w-20 rounded-full" />
               </div>
             ))}
+          </div>
+        ) : recent.length === 0 && statsError ? (
+          <div className="flex flex-wrap items-center justify-between gap-3 px-5 py-4 md:px-6">
+            <p className="text-sm text-muted-foreground">
+              Recent orders could not be loaded.
+            </p>
+            <Button
+              variant="outline"
+              onClick={() => setReloadKey((key) => key + 1)}
+              className="h-8 gap-1.5 text-xs"
+            >
+              <RefreshCw aria-hidden className="size-3.5" />
+              Retry
+            </Button>
           </div>
         ) : recent.length === 0 ? (
           <EmptyState
@@ -309,7 +340,7 @@ export default function BuyerDashboardPage() {
         />
       </div>
 
-      {recent !== null && stats === null ? (
+      {!statsError && recent !== null && stats === null ? (
         <Button
           variant="ghost"
           onClick={() => setReloadKey((key) => key + 1)}

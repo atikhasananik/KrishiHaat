@@ -35,7 +35,7 @@
 
 ## M2 — Authentication & Profiles
 - **Objective:** Real accounts for all roles with sanitised signup and JWT-ready APIs.
-- **Features:** BetterAuth server (Mongo adapter, `users` modelName, Google env-wired), additionalFields + sanitising hook (`role`/`isVerified` server-owned, F-16/17), `minPasswordLength:6` override (F-20), JWT plugin + client (`authClient.token()`), `/login` `/register` `/dashboard/profile`, guards with return-to + reload safety, `verifyToken` + role middlewares, `PATCH /users/me`.
+- **Features:** BetterAuth server (Mongo adapter, `users` modelName, email/password + Google OAuth; Google credentials server-only per ADR-012), additionalFields + sanitising hook (`role`/`isVerified` server-owned, F-16/17), `minPasswordLength:6` override (F-20), JWT plugin + client (`authClient.token()`), `/login` `/register` `/dashboard/profile`, guards with return-to + reload safety, `verifyToken` + role middlewares, `PATCH /users/me`.
 - **Dependencies:** M1. **Deliverables:** auth flows E2E, middleware matrix endpoints stub-guarded.
 - **Acceptance:** AC-001…013, AC-015/016; TC-010/011/012 module-level.
 - **Testing:** Vitest integration for hook sanitisation + 401/403 matrix; Playwright login/reload flows.

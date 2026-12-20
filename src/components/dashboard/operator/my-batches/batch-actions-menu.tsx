@@ -1,6 +1,5 @@
 import Link from "next/link";
 import {
-  CheckCircle2,
   ClipboardList,
   MoreHorizontal,
   Pencil,
@@ -52,15 +51,14 @@ export function BatchActionsMenu({
                               View orders
                             </DropdownMenuItem>
                             {batch.status === "open" ? (
-                              <DropdownMenuItem onClick={() => void onStatusChange(batch, "dispatched")}>
+                              <DropdownMenuItem
+                                disabled={batch.soldKg === 0}
+                                onClick={() => void onStatusChange(batch, "dispatched")}
+                              >
                                 <Truck aria-hidden />
-                                Mark dispatched
-                              </DropdownMenuItem>
-                            ) : null}
-                            {batch.status === "dispatched" ? (
-                              <DropdownMenuItem onClick={() => void onStatusChange(batch, "delivered")}>
-                                <CheckCircle2 aria-hidden />
-                                Mark delivered
+                                {batch.soldKg === 0
+                                  ? "No orders available for dispatch"
+                                  : "Mark dispatched"}
                               </DropdownMenuItem>
                             ) : null}
                             {batch.status === "open" ? (

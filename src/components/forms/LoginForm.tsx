@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { signIn, useSession } from "@/lib/auth/auth-client";
+import { primeApiToken } from "@/lib/api";
 import { isSafeReturnTo } from "@/lib/auth/auth-utils";
 import {
   normalizeDashboardRole,
@@ -40,6 +41,29 @@ export function LoginForm() {
       : ROLE_HOME[normalizeDashboardRole(session.user.role)];
     router.replace(target);
   }, [isPending, session, router]);
+
+  React.useEffect(() => {
+    const error = new URLSearchParams(window.location.search).get("error");
+    if (!error || formError) return;
+
+    const retry = "Please try Google sign-in again.";
+    const messages: Record<string, string> = {
+      state_mismatch: `That Google sign-in expired or was already used. ${retry}`,
+      invalid_code: `Google returned an expired sign-in code. ${retry}`,
+      no_code: `Google sign-in did not finish. ${retry}`,
+      access_denied: "You cancelled Google sign-in.",
+      unable_to_get_user_info: `We couldn't read your Google profile. ${retry}`,
+      email_not_verified:
+        "Your Google account's email must be verified before signing in.",
+      account_already_linked_to_different_user:
+        "That Google account is linked to a different KrishiHaat account.",
+      oauth_provider_not_found:
+        "Google sign-in is not configured on the server. Use email and password or contact support.",
+      google: `Google sign-in failed. ${retry}`,
+    };
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    setFormError(messages[error] ?? `Google sign-in failed (${error}). ${retry}`);
+  }, [formError]);
 
   const handleSubmit = async () => {
     if (submitting) return;
@@ -79,6 +103,9 @@ export function LoginForm() {
     // Refresh the shared session store with the new cookie before leaving,
     // so guards/navbar never see the stale logged-out session.
     await refetch();
+    // Prime the JWT cache now (best-effort): the dashboard's first parallel
+    // fetches then reuse it instead of racing the token endpoint.
+    await primeApiToken();
     // Land directly on the role home from the sign-in response; going via
     // /dashboard would race the cached (logged-out) session store.
     const roleHome = ROLE_HOME[normalizeDashboardRole(data?.user?.role)];

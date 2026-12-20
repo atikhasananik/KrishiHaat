@@ -13,6 +13,19 @@ const nextConfig: NextConfig = {
       },
     },
   },
+  // Optional same-origin API proxy (ADR-009, superseded for the current
+  // production topology by ADR-013). Direct backend URLs remain authoritative
+  // for Better Auth and API clients unless callers use a relative API path.
+  async rewrites() {
+    const target = process.env.API_PROXY_TARGET?.replace(/\/+$/, "");
+    if (!target) return [];
+    return [
+      {
+        source: "/api/v1/:path*",
+        destination: `${target}/api/v1/:path*`,
+      },
+    ];
+  },
   async redirects() {
     return [
       {

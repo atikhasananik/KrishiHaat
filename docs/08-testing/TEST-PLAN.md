@@ -67,7 +67,7 @@ Preconditions/steps/expected for TC-001…074 are normative in `ACCEPTANCE-CRITE
 | TC-005 | Operator registration + farmName (AC-005) | E2E | P1 |
 | TC-006 | Login redirect (AC-006) | E2E | P1 |
 | TC-007 | Wrong credentials generic (AC-007) | E2E+Integration | P1 |
-| TC-008 | Google login default user (AC-008) | E2E (staging) | P1 |
+| TC-008 | Google sign-in and role default (AC-008) | E2E | P1 |
 | TC-009 | Return-to after login (AC-009) | E2E | P1 |
 | TC-010 | Guards + reload safety (AC-010) | E2E | **P0** |
 | TC-011 | JWT bearer + 401 (AC-011) | Integration+Security | **P0** |
