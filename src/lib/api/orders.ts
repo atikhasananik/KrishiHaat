@@ -104,3 +104,43 @@ export function deliverAllOrders(batchId: string) {
     { method: "PATCH", body: JSON.stringify({ batchId }) },
   );
 }
+
+/** One own payment receipt — only paid orders can produce one. */
+export interface ReceiptItem {
+  productName: string;
+  quantity: number;
+  unit: string;
+  unitPrice: number;
+  subtotal: number;
+}
+
+export interface OrderReceipt {
+  receiptNumber: string;
+  orderId: string;
+  orderDate: string;
+  paymentDate: string | null;
+  paymentStatus: "paid";
+  paymentMethod: string;
+  transactionId: string;
+  orderStatus: string;
+  buyer: {
+    name: string;
+    email: string;
+    phone: string;
+  };
+  delivery: {
+    address: string;
+    district: string;
+  };
+  farmName: string;
+  batchTitle: string;
+  items: ReceiptItem[];
+  subtotal: number;
+  deliveryCharge: number;
+  totalAmount: number;
+  currency: string;
+}
+
+export function getOrderReceipt(orderId: string) {
+  return apiFetch<OrderReceipt>(`/orders/${orderId}/receipt`);
+}

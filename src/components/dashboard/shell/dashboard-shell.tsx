@@ -40,33 +40,40 @@ export function DashboardShell({ children }: { children: React.ReactNode }) {
       <SidebarProvider style={shellVars} className="bg-cream">
         <a
           href="#main"
+          data-print-hide
           className="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-50 focus:rounded-md focus:bg-white focus:px-3 focus:py-2 focus:text-sm focus:font-medium focus:text-brand-900 focus:ring-2 focus:ring-brand-700"
         >
           Skip to content
         </a>
-        <DashboardSidebar
-          role={role}
-          isVerifiedOperator={!!session?.user.isVerified}
-          onSignOut={handleSignOut}
-        />
+        <div data-print-hide>
+          <DashboardSidebar
+            role={role}
+            isVerifiedOperator={!!session?.user.isVerified}
+            onSignOut={handleSignOut}
+          />
+        </div>
         <SidebarInset className="min-w-0 bg-cream">
           {user ? (
-            <DashboardHeader
-              user={user}
-              role={role}
-              onSignOut={handleSignOut}
-            />
+            <div data-print-hide>
+              <DashboardHeader
+                user={user}
+                role={role}
+                onSignOut={handleSignOut}
+              />
+            </div>
           ) : (
             <div className="h-16 shrink-0 border-b border-line bg-white" />
           )}
           <main
             id="main"
-            className="flex-1 px-4 py-6 md:px-6 lg:px-8 lg:py-8"
+            className="flex-1 px-4 py-6 md:px-6 lg:px-8 lg:py-8 print:p-0 print:m-0 print:bg-transparent"
           >
             {children}
           </main>
+          <div data-print-hide>
+            <Toaster position="bottom-right" />
+          </div>
         </SidebarInset>
-        <Toaster position="bottom-right" />
       </SidebarProvider>
     </TooltipProvider>
   );

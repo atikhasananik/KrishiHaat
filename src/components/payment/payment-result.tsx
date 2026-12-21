@@ -6,6 +6,7 @@ import {
   CheckCircle2,
   Loader2,
   RefreshCw,
+  ReceiptText,
   TriangleAlert,
   XCircle,
 } from "lucide-react";
@@ -464,6 +465,17 @@ export function PaymentResult({ outcome }: { outcome: Outcome }) {
         >
           View my orders
         </Button>
+        {isPaid && order ? (
+          <Button
+            className="h-10 px-4"
+            render={
+              <Link href={`/dashboard/user/orders/${order._id}/receipt`} />
+            }
+          >
+            <ReceiptText className="size-4 mr-2" />
+            Print receipt
+          </Button>
+        ) : null}
         {order?.batchId ? (
           <Button render={<Link href={`/batches/${order.batchId}`} />} variant="outline" className="h-10 px-4">
             Back to batch

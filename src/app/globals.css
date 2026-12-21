@@ -156,3 +156,43 @@
     @apply font-sans;
   }
 }
+
+/* Print layout for payment receipts — hides dashboard shell and fits A4. */
+@media print {
+  @page {
+    size: A4;
+    margin: 10mm;
+  }
+
+  /* Hide everything that isn't the receipt sheet during print. */
+  [data-print-hide] {
+    display: none !important;
+  }
+
+  html,
+  body {
+    background: white !important;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+
+  .receipt-sheet {
+    border: none !important;
+    box-shadow: none !important;
+    max-width: none !important;
+    margin: 0 !important;
+    width: 100% !important;
+    padding: 0 !important;
+  }
+
+  /* Keep table rows and summary blocks on one page. */
+  .receipt-sheet tr {
+    break-inside: avoid;
+  }
+  .receipt-sheet section {
+    break-inside: avoid;
+  }
+  .receipt-sheet thead {
+    display: table-header-group;
+  }
+}
