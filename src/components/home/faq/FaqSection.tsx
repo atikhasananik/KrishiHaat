@@ -11,7 +11,7 @@ import { FaqAccordion } from "./FaqAccordion";
  */
 function FaqContactCTA() {
   return (
-    <div className="mt-8 rounded-2xl bg-cream p-6 ring-1 ring-line">
+    <div className="mt-8 rounded-2xl bg-background p-6 ring-1 ring-line">
       <h3 className="text-lg font-semibold text-brand-900">
         Still have questions?
       </h3>
@@ -22,7 +22,7 @@ function FaqContactCTA() {
       </p>
       <Button
         render={<Link href="/batches" />}
-        className="mt-5 h-11 bg-leaf px-6 text-[15px] font-semibold text-ink hover:bg-leaf/90"
+        className="mt-5 h-11 bg-leaf px-6 text-[15px] font-semibold text-brand-950 hover:bg-leaf/90"
       >
         Browse Harvests
       </Button>
@@ -38,7 +38,7 @@ function FaqContactCTA() {
  */
 export function FaqSection() {
   return (
-    <section aria-labelledby="faq-heading" className="bg-white">
+    <section aria-labelledby="faq-heading" className="bg-card">
       <div className="mx-auto w-full max-w-7xl px-4 py-16 md:px-6 lg:py-24 xl:px-8">
         <div className="grid gap-12 lg:grid-cols-12 lg:gap-16">
           <div className="lg:col-span-5 lg:sticky lg:top-24 lg:self-start">

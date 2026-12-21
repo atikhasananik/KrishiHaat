@@ -14,13 +14,13 @@ import { FarmRating } from "@/components/batches/farm-rating";
 
 export function OpenHarvestBatchCard({ batch }: { batch: Batch }) {
   return (
-    <Card className="h-full gap-0 rounded-2xl bg-white p-0 ring-1 ring-line transition-shadow duration-200 hover:shadow-md motion-reduce:transition-none">
+    <Card className="h-full gap-0 rounded-2xl bg-card p-0 ring-1 ring-line transition-shadow duration-200 hover:shadow-md motion-reduce:transition-none">
       <div className="relative aspect-[4/3] overflow-hidden bg-sand">
         <OpenHarvestBatchImage
           src={batch.image}
           alt={`${batch.cropName} harvest from ${batch.farmName}`}
         />
-        <Badge className="absolute top-3 left-3 border border-white/80 bg-white/95 text-brand-900">
+        <Badge className="absolute top-3 left-3 border border-line bg-card/95 text-brand-900">
           {batch.category}
         </Badge>
       </div>
@@ -89,7 +89,7 @@ export function OpenHarvestBatchCard({ batch }: { batch: Batch }) {
         <Button
           variant="default"
           render={<Link href={`/batches/${batch._id}`} />}
-          className="mt-5 h-11 w-full bg-brand-900 text-[15px] font-semibold text-white hover:bg-brand-950"
+          className="mt-5 h-11 w-full bg-primary text-[15px] font-semibold text-white hover:bg-brand-950"
         >
           View Details
         </Button>

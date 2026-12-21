@@ -37,7 +37,7 @@ export default function RouteError({
   }, [error]);
 
   return (
-    <main className="relative flex min-h-dvh flex-col items-center justify-center overflow-hidden bg-cream px-4 py-16 text-center">
+    <main className="relative flex min-h-dvh flex-col items-center justify-center overflow-hidden bg-background px-4 py-16 text-center">
       <div
         aria-hidden
         className="pointer-events-none absolute -top-24 -right-24 size-72 rounded-full bg-brand-100/70 blur-3xl"
@@ -67,7 +67,7 @@ export default function RouteError({
         <div className="mt-8 flex w-full flex-col items-center justify-center gap-3 sm:w-auto sm:flex-row">
           <Button
             onClick={() => retry()}
-            className="h-11 w-full gap-2 bg-brand-900 px-6 text-[15px] text-white hover:bg-brand-950 sm:w-auto"
+            className="h-11 w-full gap-2 bg-primary px-6 text-[15px] text-white hover:bg-brand-950 sm:w-auto"
           >
             <RefreshCw aria-hidden className="size-4" />
             Try Again

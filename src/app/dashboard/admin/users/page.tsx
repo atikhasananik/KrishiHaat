@@ -266,7 +266,7 @@ function AdminUsersContent() {
             onChange={(event) => setSearchInput(event.target.value)}
             placeholder="Search by name or email"
             aria-label="Search users by name or email"
-            className="h-10 border-line bg-white pl-9"
+            className="h-10 border-line bg-card pl-9"
           />
         </div>
         <Select
@@ -287,7 +287,7 @@ function AdminUsersContent() {
             });
           }}
         >
-          <SelectTrigger className="h-10 w-full bg-white sm:w-48" aria-label="Sort users">
+          <SelectTrigger className="h-10 w-full bg-card sm:w-48" aria-label="Sort users">
             <SelectValue />
           </SelectTrigger>
           <SelectContent>
@@ -315,8 +315,8 @@ function AdminUsersContent() {
               className={cn(
                 "h-8 rounded-full border px-3 text-xs font-medium transition-colors focus-visible:ring-2 focus-visible:ring-brand-700 focus-visible:outline-none",
                 active
-                  ? "border-brand-900 bg-brand-900 text-white"
-                  : "border-line bg-white text-muted-foreground hover:border-brand-700/40 hover:text-brand-900",
+                  ? "border-primary bg-primary text-white"
+                  : "border-line bg-card text-muted-foreground hover:border-brand-700/40 hover:text-brand-900",
               )}
             >
               {filter.label}
@@ -341,7 +341,7 @@ function AdminUsersContent() {
         </p>
       ) : null}
 
-      <div className="mt-4 overflow-hidden rounded-2xl border border-line bg-white">
+      <div className="mt-4 overflow-hidden rounded-2xl border border-line bg-card">
         {loading ? (
           <div aria-busy="true" aria-label="Loading users" className="p-4 lg:p-5">
             <div className="grid gap-3 lg:hidden" aria-hidden="true">
@@ -368,8 +368,8 @@ function AdminUsersContent() {
           </div>
         ) : error ? (
           <div className="flex flex-col items-center px-6 py-12 text-center">
-            <span className="flex size-12 items-center justify-center rounded-full bg-[#fdecea]">
-              <TriangleAlert aria-hidden className="size-5 text-[#b3261e]" strokeWidth={1.7} />
+            <span className="flex size-12 items-center justify-center rounded-full bg-destructive-soft">
+              <TriangleAlert aria-hidden className="size-5 text-destructive" strokeWidth={1.7} />
             </span>
             <h2 className="font-display mt-4 text-base font-semibold text-brand-900">
               Users didn&rsquo;t load

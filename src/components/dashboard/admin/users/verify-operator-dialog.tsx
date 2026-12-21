@@ -45,7 +45,7 @@ export function VerifyOperatorDialog({
                   event.preventDefault();
                   void onConfirm();
                 }}
-                className={cn("gap-1.5", target.isVerified && "bg-destructive text-white hover:bg-destructive/90")}
+                className={cn("gap-1.5", target.isVerified && "bg-destructive text-destructive-foreground hover:bg-destructive/90")}
               >
                 {verifying ? (
                   <>

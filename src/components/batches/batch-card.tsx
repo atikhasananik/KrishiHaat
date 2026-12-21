@@ -10,18 +10,18 @@ import type { BatchCardData } from "@/lib/api";
 /** Signature harvest card (DESIGN-DIRECTION §9) fed by the real API. */
 export function BatchCard({ batch }: { batch: BatchCardData }) {
   return (
-    <article className="group flex h-full flex-col overflow-hidden rounded-2xl border border-line bg-white transition-[transform,box-shadow] duration-150 hover:-translate-y-0.5 hover:shadow-sm motion-reduce:transition-none motion-reduce:hover:translate-y-0">
+    <article className="group flex h-full flex-col overflow-hidden rounded-2xl border border-line bg-card transition-[transform,box-shadow] duration-150 hover:-translate-y-0.5 hover:shadow-sm motion-reduce:transition-none motion-reduce:hover:translate-y-0">
       <div className="relative aspect-[4/3] overflow-hidden bg-sand">
         <RemoteImage
           src={batch.image}
           alt={`${batch.cropName} harvest from ${batch.farmName}`}
           className="size-full transition-transform duration-500 group-hover:scale-[1.02] motion-reduce:transition-none"
         />
-        <span className="absolute top-3 left-3 rounded-full bg-white/95 px-2.5 py-1 text-[11px] font-medium text-brand-900">
+        <span className="absolute top-3 left-3 rounded-full bg-card/95 px-2.5 py-1 text-[11px] font-medium text-brand-900">
           {batch.category}
         </span>
         {batch.soldOut ? (
-          <span className="absolute top-3 right-3 rounded-full bg-ink px-2.5 py-1 text-[11px] font-medium text-cream">
+          <span className="absolute top-3 right-3 rounded-full bg-brand-950 px-2.5 py-1 text-[11px] font-medium text-cream">
             Sold Out
           </span>
         ) : null}

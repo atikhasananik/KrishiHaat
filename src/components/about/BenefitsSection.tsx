@@ -54,7 +54,7 @@ const BENEFITS: {
 
 export function BenefitsSection() {
   return (
-    <section aria-labelledby="benefits-heading" className="bg-cream">
+    <section aria-labelledby="benefits-heading" className="bg-background">
       <div className="mx-auto w-full max-w-7xl px-4 py-16 md:px-6 lg:py-24 xl:px-8">
         <Reveal>
           <SectionHeading

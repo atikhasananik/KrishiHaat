@@ -20,7 +20,7 @@ export default function NewHarvestPage() {
           title="Add harvest"
           description="Publish an upcoming harvest for buyers to pre-order."
         />
-        <div className="mt-6 rounded-2xl border border-harvest/35 bg-harvest/10 p-5 text-sm text-[#5c4700]">
+        <div className="mt-6 rounded-2xl border border-harvest/35 bg-harvest/10 p-5 text-sm text-warning">
           <p className="flex items-center gap-2 font-semibold">
             <ShieldAlert aria-hidden className="size-4" />
             Verification pending
@@ -55,7 +55,7 @@ export default function NewHarvestPage() {
           </Button>
         }
       />
-      <div className="mt-6 rounded-2xl border border-line bg-white p-5 md:p-6">
+      <div className="mt-6 rounded-2xl border border-line bg-card p-5 md:p-6">
         <BatchForm
           onCancel={() => router.push("/dashboard/operator/my-batches")}
           onSaved={() => router.push("/dashboard/operator/my-batches")}

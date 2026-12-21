@@ -117,7 +117,7 @@ export function DashboardSidebar({
                         <span
                           className={cn(
                             "flex size-6 shrink-0 items-center justify-center rounded-md",
-                            active && "bg-white/70",
+                            active && "bg-card/70",
                           )}
                         >
                           <Icon aria-hidden className="size-4" />

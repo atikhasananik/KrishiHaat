@@ -15,7 +15,7 @@ export function ProfileCompletenessCard({
   const complete = remaining.length === 0;
 
   return (
-    <div className="rounded-2xl border border-line bg-white p-5 md:p-6">
+    <div className="rounded-2xl border border-line bg-card p-5 md:p-6">
       <h2 className="text-sm font-semibold text-ink">Profile readiness</h2>
       <p className="mt-1 text-xs leading-relaxed text-muted-foreground">
         {complete

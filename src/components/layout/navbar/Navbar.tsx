@@ -1,6 +1,7 @@
 import { DesktopNavigation } from "./DesktopNavigation";
 import { AuthNav } from "@/components/auth/AuthNav";
 import { NavbarLogo } from "./NavbarLogo";
+import { ThemeToggle } from "./ThemeToggle";
 
 /**
  * Public navbar (DESIGN-DIRECTION §7, WIREFRAMES §2.1).
@@ -9,10 +10,10 @@ import { NavbarLogo } from "./NavbarLogo";
  */
 export function Navbar() {
   return (
-    <header className="sticky top-0 z-50 border-b border-border bg-cream text-ink">
+    <header className="sticky top-0 z-50 border-b border-border bg-background text-ink">
       <a
         href="#main"
-        className="sr-only focus:not-sr-only focus:absolute focus:top-2 focus:left-4 focus:z-50 focus:inline-flex focus:h-11 focus:items-center focus:rounded-lg focus:bg-brand-900 focus:px-4 focus:text-sm focus:font-medium focus:text-white"
+        className="sr-only focus:not-sr-only focus:absolute focus:top-2 focus:left-4 focus:z-50 focus:inline-flex focus:h-11 focus:items-center focus:rounded-lg focus:bg-primary focus:px-4 focus:text-sm focus:font-medium focus:text-white"
       >
         Skip to content
       </a>
@@ -20,6 +21,7 @@ export function Navbar() {
         <NavbarLogo />
         <DesktopNavigation className="hidden flex-1 items-center justify-center md:flex" />
         <div className="ml-auto flex items-center gap-1">
+          <ThemeToggle />
           <AuthNav />
         </div>
       </div>

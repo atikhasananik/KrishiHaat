@@ -4,7 +4,7 @@ import { NavbarLogo } from "@/components/layout/navbar/NavbarLogo";
 
 export function ReceiptDocument({ receipt }: { receipt: OrderReceipt }) {
   return (
-    <section className="receipt-sheet max-w-sm mx-auto p-0 bg-white border border-line shadow-2xl overflow-hidden">
+    <section className="receipt-sheet receipt-paper max-w-sm mx-auto p-0 bg-card border border-line shadow-2xl overflow-hidden">
       {/* Header */}
       <header className="bg-brand-950 px-6 py-6 text-white">
         <div className="mb-3">

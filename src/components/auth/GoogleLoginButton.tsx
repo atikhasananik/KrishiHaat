@@ -56,7 +56,7 @@ export function GoogleLoginButton() {
         onClick={handleGoogle}
         disabled={loading}
         aria-label="Continue with Google"
-        className="inline-flex h-11 w-full cursor-pointer items-center justify-center gap-2.5 rounded-md border border-line bg-white px-4 text-sm font-medium text-ink transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-700/70 disabled:cursor-not-allowed disabled:opacity-60"
+        className="inline-flex h-11 w-full cursor-pointer items-center justify-center gap-2.5 rounded-md border border-line bg-card px-4 text-sm font-medium text-ink transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-700/70 disabled:cursor-not-allowed disabled:opacity-60"
       >
         {loading ? (
           <Loader2

@@ -73,11 +73,11 @@ export function HeroContent({
           name="search"
           type="search"
           placeholder="Search harvests…"
-          className="h-12 min-w-0 flex-1 rounded-lg border border-white/50 bg-white/95 px-4 text-base text-ink placeholder:text-muted-foreground focus:border-white focus:ring-2 focus:ring-white/60 focus:outline-none"
+          className="h-12 min-w-0 flex-1 rounded-lg border border-white/50 bg-card/95 px-4 text-base text-ink placeholder:text-muted-foreground focus:border-white focus:ring-2 focus:ring-white/60 focus:outline-none"
         />
         <Button
           type="submit"
-          className="h-12 shrink-0 bg-leaf px-5 text-base text-ink hover:bg-leaf/90"
+          className="h-12 shrink-0 bg-leaf px-5 text-base text-brand-950 hover:bg-leaf/90"
         >
           <Search aria-hidden className="size-4" />
           Search
@@ -87,7 +87,7 @@ export function HeroContent({
       <div className="mt-4 flex gap-2.5 sm:gap-3 lg:mt-6">
         <Button
           render={<Link href="/batches" />}
-          className="h-11 bg-leaf px-3 text-[13px] text-ink hover:bg-leaf/90 sm:h-12 sm:px-6 sm:text-base"
+          className="h-11 bg-leaf px-3 text-[13px] text-brand-950 hover:bg-leaf/90 sm:h-12 sm:px-6 sm:text-base"
         >
           Browse Harvests
         </Button>

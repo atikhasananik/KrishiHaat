@@ -57,7 +57,7 @@ export function MobileNavigation({
       </SheetTrigger>
       <SheetContent
         side="right"
-        className="w-[85vw] max-w-xs bg-cream p-0 text-ink"
+        className="w-[85vw] max-w-xs bg-background p-0 text-ink"
       >
         <SheetTitle className="sr-only">Menu</SheetTitle>
         <SheetDescription className="sr-only">

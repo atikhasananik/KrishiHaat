@@ -19,15 +19,17 @@ function CropsSkeleton() {
     <div
       aria-busy="true"
       aria-label="Loading seasonal crops"
-      className="mt-10 grid gap-6 sm:grid-cols-2 lg:mt-12 lg:grid-cols-3"
+      className="mt-10 grid grid-cols-2 gap-3 md:grid-cols-3 lg:mt-12 lg:grid-cols-4 lg:gap-4"
     >
-      {[0, 1, 2].map((item) => (
-        <div key={item} className="overflow-hidden rounded-2xl bg-white ring-1 ring-line">
-          <Skeleton className="aspect-[4/3] w-full rounded-none" />
-          <div className="space-y-2 p-5">
-            <Skeleton className="h-3 w-20" />
-            <Skeleton className="h-5 w-32" />
-            <Skeleton className="h-4 w-28" />
+      {Array.from({ length: 8 }, (_, item) => (
+        <div
+          key={item}
+          className="overflow-hidden rounded-2xl border border-line bg-card"
+        >
+          <Skeleton className="h-24 w-full rounded-none sm:h-28" />
+          <div className="space-y-1.5 px-3.5 py-3">
+            <Skeleton className="h-4 w-24" />
+            <Skeleton className="h-3 w-32" />
           </div>
         </div>
       ))}
@@ -58,7 +60,7 @@ async function CropsGrid() {
   }
 
   return (
-    <ul className="mt-10 grid gap-6 sm:grid-cols-2 lg:mt-12 lg:grid-cols-3">
+    <ul className="mt-10 grid grid-cols-2 gap-3 md:grid-cols-3 lg:mt-12 lg:grid-cols-4 lg:gap-4">
       {crops.map((crop, i) => (
         <CropCard key={crop.id} crop={crop} index={i} />
       ))}
@@ -68,7 +70,7 @@ async function CropsGrid() {
 
 export function CropsInSeasonSection() {
   return (
-    <section aria-labelledby="crops-in-season-heading" className="bg-cream">
+    <section aria-labelledby="crops-in-season-heading" className="bg-background">
       <div className="mx-auto w-full max-w-7xl px-4 py-16 md:px-6 lg:py-24 xl:px-8">
         <div className="flex flex-wrap items-end justify-between gap-6">
           <div className="min-w-0 max-w-2xl">

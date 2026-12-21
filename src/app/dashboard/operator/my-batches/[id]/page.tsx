@@ -198,9 +198,9 @@ export default function BatchOrdersPage({
       />
 
       {error ? (
-        <div className="mt-6 flex flex-col items-center rounded-2xl border border-line bg-white px-6 py-12 text-center">
-          <span className="flex size-12 items-center justify-center rounded-full bg-[#fdecea]">
-            <TriangleAlert aria-hidden className="size-5 text-[#b3261e]" strokeWidth={1.7} />
+        <div className="mt-6 flex flex-col items-center rounded-2xl border border-line bg-card px-6 py-12 text-center">
+          <span className="flex size-12 items-center justify-center rounded-full bg-destructive-soft">
+            <TriangleAlert aria-hidden className="size-5 text-destructive" strokeWidth={1.7} />
           </span>
           <h2 className="font-display mt-4 text-base font-semibold text-brand-900">
             Orders didn&rsquo;t load
@@ -231,13 +231,13 @@ export default function BatchOrdersPage({
           </div>
 
           {!canDeliver && eligibleCount > 0 ? (
-            <p className="mt-5 flex items-center gap-2 rounded-2xl border border-line bg-white px-5 py-3 text-sm text-muted-foreground">
+            <p className="mt-5 flex items-center gap-2 rounded-2xl border border-line bg-card px-5 py-3 text-sm text-muted-foreground">
               <Truck aria-hidden className="size-4 shrink-0 text-brand-700" />
               Dispatch this harvest from My harvests to enable deliveries.
             </p>
           ) : null}
 
-          <div className="mt-5 overflow-hidden rounded-2xl border border-line bg-white">
+          <div className="mt-5 overflow-hidden rounded-2xl border border-line bg-card">
             {data.orders.length === 0 ? (
               <EmptyState
                 icon={ClipboardList}

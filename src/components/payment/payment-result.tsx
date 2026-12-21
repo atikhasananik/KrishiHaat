@@ -372,7 +372,7 @@ export function PaymentResult({ outcome }: { outcome: Outcome }) {
       {!loaded ? (
         <Skeleton className="mt-8 h-32 w-full rounded-2xl" aria-label="Loading your order" />
       ) : order ? (
-        <div className="mt-8 w-full rounded-2xl border border-line bg-white p-5 text-left">
+        <div className="mt-8 w-full rounded-2xl border border-line bg-card p-5 text-left">
           <div className="flex items-center justify-between gap-2">
             <p className="truncate text-sm font-semibold text-ink">{order.batchTitle}</p>
             <StatusBadge status={order.status} />

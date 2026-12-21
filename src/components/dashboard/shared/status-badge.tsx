@@ -17,17 +17,17 @@ const STATUS_STYLES: Record<string, string> = {
   active: "bg-brand-100 text-brand-900",
   verified: "bg-brand-100 text-brand-900",
   // Waiting
-  pending: "bg-sand text-[#7a5a00]",
-  unpaid: "bg-sand text-[#7a5a00]",
+  pending: "bg-warning-soft text-warning",
+  unpaid: "bg-warning-soft text-warning",
   // In transit
-  dispatched: "bg-[#e3ecfa] text-[#1d4e89]",
+  dispatched: "bg-info-soft text-info",
   // Terminal failure
-  cancelled: "bg-[#fdecea] text-[#b3261e]",
-  failed: "bg-[#fdecea] text-[#b3261e]",
-  inactive: "bg-[#fdecea] text-[#b3261e]",
-  unverified: "bg-sand text-[#7a5a00]",
+  cancelled: "bg-destructive-soft text-destructive",
+  failed: "bg-destructive-soft text-destructive",
+  inactive: "bg-destructive-soft text-destructive",
+  unverified: "bg-warning-soft text-warning",
   // Distinct refund state (never confused with failed)
-  refund_pending: "bg-[#f0e5fa] text-[#5b21b6]",
+  refund_pending: "bg-refund-soft text-refund",
 };
 
 export function StatusBadge({

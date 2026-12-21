@@ -22,7 +22,7 @@ export function ClosingCtaSection() {
             <Button
               size="lg"
               render={<Link href="/batches" />}
-              className="min-h-11 bg-cream px-5 text-brand-900 hover:bg-white"
+              className="min-h-11 bg-background px-5 text-brand-900 hover:bg-card"
             >
               Explore harvests
             </Button>

@@ -55,8 +55,8 @@ export async function BatchDetails({ id }: { id: string }) {
   } catch (loadError) {
     return (
       <div className="mx-auto flex max-w-lg flex-col items-center px-4 py-20 text-center">
-        <span className="flex size-12 items-center justify-center rounded-full bg-[#fdecea]">
-          <TriangleAlert aria-hidden className="size-5 text-[#b3261e]" strokeWidth={1.7} />
+        <span className="flex size-12 items-center justify-center rounded-full bg-destructive-soft">
+          <TriangleAlert aria-hidden className="size-5 text-destructive" strokeWidth={1.7} />
         </span>
         <h1 className="font-display mt-4 text-xl font-semibold text-brand-900">
           This harvest isn&rsquo;t available
@@ -121,7 +121,7 @@ export async function BatchDetails({ id }: { id: string }) {
         </div>
 
         <div className="lg:sticky lg:top-24">
-          <div className="rounded-2xl border border-line bg-white p-5 md:p-6">
+          <div className="rounded-2xl border border-line bg-card p-5 md:p-6">
             <div className="flex flex-wrap items-center gap-2">
               <span className="rounded-full bg-brand-100 px-2.5 py-1 text-[11px] font-medium text-brand-900">
                 {batch.category}
@@ -171,7 +171,7 @@ export async function BatchDetails({ id }: { id: string }) {
               })}
             </dl>
 
-            <div className="mt-5 flex items-center gap-3 rounded-xl bg-cream px-3 py-3">
+            <div className="mt-5 flex items-center gap-3 rounded-xl bg-background px-3 py-3">
               <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-brand-100">
                 <Sprout aria-hidden className="size-4 text-brand-900" />
               </span>

@@ -25,7 +25,7 @@ export function BuyerTestimonialsSection({
   return (
     <section
       aria-labelledby="buyer-testimonials-heading"
-      className="bg-cream"
+      className="bg-background"
     >
       <div className="mx-auto w-full max-w-7xl px-4 py-16 md:px-6 lg:py-24 xl:px-8">
         <div className="max-w-2xl">
@@ -65,7 +65,7 @@ export function BuyerTestimonialsSection({
             </div>
           </div>
         ) : (
-          <div className="relative mt-10 overflow-hidden rounded-2xl bg-white px-6 py-12 text-center ring-1 ring-line lg:mt-12 lg:py-16">
+          <div className="relative mt-10 overflow-hidden rounded-2xl bg-card px-6 py-12 text-center ring-1 ring-line lg:mt-12 lg:py-16">
             <Quote
               aria-hidden
               className="mx-auto size-12 rotate-180 fill-leaf/25 text-leaf/25"
@@ -79,7 +79,7 @@ export function BuyerTestimonialsSection({
             </p>
             <Button
               render={<Link href="/batches" />}
-              className="mt-6 h-11 bg-leaf px-6 text-[15px] font-semibold text-ink hover:bg-leaf/90"
+              className="mt-6 h-11 bg-leaf px-6 text-[15px] font-semibold text-brand-950 hover:bg-leaf/90"
             >
               Browse Harvests
             </Button>

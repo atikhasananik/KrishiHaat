@@ -17,7 +17,7 @@ export default function NotFound() {
   return (
     <main
       id="main"
-      className="relative flex min-h-dvh flex-col overflow-hidden bg-cream"
+      className="relative flex min-h-dvh flex-col overflow-hidden bg-background"
     >
       {/* Soft field-horizon decoration */}
       <div
@@ -53,7 +53,7 @@ export default function NotFound() {
         <div className="mt-8 flex w-full flex-col items-center justify-center gap-3 sm:w-auto sm:flex-row">
           <Button
             render={<Link href="/" />}
-            className="h-11 w-full gap-2 bg-brand-900 px-6 text-[15px] text-white hover:bg-brand-950 sm:w-auto"
+            className="h-11 w-full gap-2 bg-primary px-6 text-[15px] text-white hover:bg-brand-950 sm:w-auto"
           >
             <ArrowLeft aria-hidden className="size-4" />
             Back to Home

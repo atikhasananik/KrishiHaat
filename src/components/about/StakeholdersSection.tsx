@@ -44,7 +44,7 @@ const STAKEHOLDERS = [
 
 export function StakeholdersSection() {
   return (
-    <section aria-labelledby="stakeholders-heading" className="bg-white">
+    <section aria-labelledby="stakeholders-heading" className="bg-card">
       <div className="mx-auto w-full max-w-7xl px-4 py-16 md:px-6 lg:py-24 xl:px-8">
         <Reveal>
           <SectionHeading
@@ -58,7 +58,7 @@ export function StakeholdersSection() {
           {STAKEHOLDERS.map(
             ({ title, description, Icon, responsibilities }, index) => (
               <Reveal key={title} delay={index * 0.05} className="h-full">
-                <Card className="h-full rounded-2xl bg-cream ring-line/80">
+                <Card className="h-full rounded-2xl bg-background ring-line/80">
                   <CardContent className="flex h-full flex-col p-6 sm:p-7">
                     <div className="flex size-11 items-center justify-center rounded-full bg-sand text-brand-900">
                       <Icon aria-hidden className="size-5" strokeWidth={1.8} />

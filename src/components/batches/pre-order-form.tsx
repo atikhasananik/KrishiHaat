@@ -62,7 +62,7 @@ export function PreOrderForm({ batch }: { batch: Batch }) {
 
   if (role !== "user") {
     return (
-      <p className="mt-5 rounded-xl bg-cream px-3 py-3 text-center text-xs leading-relaxed text-muted-foreground">
+      <p className="mt-5 rounded-xl bg-background px-3 py-3 text-center text-xs leading-relaxed text-muted-foreground">
         Only buyer accounts can place pre-orders. You are signed in as an{" "}
         {role === "operator" ? "operator" : "admin"}.
       </p>
@@ -71,7 +71,7 @@ export function PreOrderForm({ batch }: { batch: Batch }) {
 
   if (batch.status !== "open" || batch.soldOut) {
     return (
-      <p className="mt-5 rounded-xl bg-cream px-3 py-3 text-center text-xs leading-relaxed text-muted-foreground">
+      <p className="mt-5 rounded-xl bg-background px-3 py-3 text-center text-xs leading-relaxed text-muted-foreground">
         This harvest is {batch.soldOut ? "sold out" : batch.status} and can no
         longer be pre-ordered.
       </p>
@@ -167,7 +167,7 @@ export function PreOrderForm({ batch }: { batch: Batch }) {
         onChange={(event) => setAddress(event.target.value)}
       />
 
-      <div className="flex items-center justify-between rounded-xl bg-cream px-3 py-2.5 text-sm">
+      <div className="flex items-center justify-between rounded-xl bg-background px-3 py-2.5 text-sm">
         <span className="text-muted-foreground">Total to pay</span>
         <span className="font-semibold text-brand-900 tabular-nums">{formatBdt(total)}</span>
       </div>

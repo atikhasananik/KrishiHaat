@@ -12,11 +12,11 @@ export function KrishiAiWelcome() {
     <div className="flex flex-col items-center text-center">
       <span
         aria-hidden
-        className="mb-4 flex size-11 items-center justify-center rounded-full bg-brand-900 text-cream"
+        className="mb-4 flex size-11 items-center justify-center rounded-full bg-primary text-cream"
       >
         <Wheat className="size-5" />
       </span>
-      <h1 className="font-display text-[26px] leading-tight font-semibold text-brand-950 sm:text-[32px]">
+      <h1 className="font-display text-[26px] leading-tight font-semibold text-foreground sm:text-[32px]">
         How can I help your harvest today?
       </h1>
       <p className="mt-2.5 max-w-md text-sm leading-6 text-muted-foreground sm:text-[15px]">

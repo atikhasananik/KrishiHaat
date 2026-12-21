@@ -163,14 +163,14 @@ export function KrishiAiAssistantPage() {
   const gateShellClass = "flex min-h-0 flex-1 items-center justify-center px-4";
   const loginGate = (
     <div className={gateShellClass}>
-      <div className="w-full max-w-md rounded-2xl border border-line bg-white p-6 text-center sm:p-8">
+      <div className="w-full max-w-md rounded-2xl border border-line bg-card p-6 text-center sm:p-8">
         <span
           aria-hidden
-          className="mx-auto flex size-12 items-center justify-center rounded-full bg-brand-900 text-cream"
+          className="mx-auto flex size-12 items-center justify-center rounded-full bg-primary text-cream"
         >
           <Wheat className="size-6" />
         </span>
-        <h2 className="font-display mt-4 text-xl font-semibold text-brand-950">
+        <h2 className="font-display mt-4 text-xl font-semibold text-foreground">
           Log in to chat with Krishi AI
         </h2>
         <p className="mt-2 text-sm leading-6 text-muted-foreground">
@@ -179,7 +179,7 @@ export function KrishiAiAssistantPage() {
         </p>
         <Button
           render={<Link href="/login?returnTo=/ai-assistant" />}
-          className="mt-5 h-11 w-full bg-brand-900 text-white hover:bg-brand-950 focus-visible:ring-brand-700"
+          className="mt-5 h-11 w-full bg-primary text-white hover:bg-brand-950 focus-visible:ring-brand-700"
         >
           Log in
         </Button>
@@ -189,14 +189,14 @@ export function KrishiAiAssistantPage() {
 
   const adminNotice = (
     <div className={gateShellClass}>
-      <div className="w-full max-w-md rounded-2xl border border-line bg-white p-6 text-center sm:p-8">
+      <div className="w-full max-w-md rounded-2xl border border-line bg-card p-6 text-center sm:p-8">
         <span
           aria-hidden
-          className="mx-auto flex size-12 items-center justify-center rounded-full bg-brand-900 text-cream"
+          className="mx-auto flex size-12 items-center justify-center rounded-full bg-primary text-cream"
         >
           <Wheat className="size-6" />
         </span>
-        <h2 className="font-display mt-4 text-xl font-semibold text-brand-950">
+        <h2 className="font-display mt-4 text-xl font-semibold text-foreground">
           Krishi AI is for buyers and farmers
         </h2>
         <p className="mt-2 text-sm leading-6 text-muted-foreground">
@@ -223,7 +223,7 @@ export function KrishiAiAssistantPage() {
   );
 
   return (
-    <div className="flex h-[calc(100dvh-4rem)] min-h-0 w-full bg-cream text-ink">
+    <div className="flex h-[calc(100dvh-4rem)] min-h-0 w-full bg-background text-ink">
       {/* Desktop history sidebar (always visible at lg+; the drawer
           handles narrower screens). */}
       {canChat ? (
@@ -232,7 +232,7 @@ export function KrishiAiAssistantPage() {
           animate={{ opacity: 1, x: 0 }}
           transition={{ duration: reduceMotion ? 0.12 : 0.22, ease: "easeOut" }}
           aria-label="Conversation history"
-          className="hidden w-[272px] shrink-0 flex-col border-r border-line bg-white lg:flex"
+          className="hidden w-[272px] shrink-0 flex-col border-r border-line bg-card lg:flex"
         >
           {historyList()}
         </motion.aside>
@@ -263,7 +263,7 @@ export function KrishiAiAssistantPage() {
             </Button>
           ) : null}
 
-          <p className="font-display ml-1 text-[15px] font-semibold text-brand-950">
+          <p className="font-display ml-1 text-[15px] font-semibold text-foreground">
             Krishi AI
           </p>
 
@@ -276,7 +276,7 @@ export function KrishiAiAssistantPage() {
                 size="icon"
                 onClick={clearActiveConversation}
                 aria-label="Clear current conversation"
-                className="size-9 shrink-0 text-muted-foreground hover:bg-[#fdecea] hover:text-[#b3261e] focus-visible:ring-brand-700"
+                className="size-9 shrink-0 text-muted-foreground hover:bg-destructive-soft hover:text-destructive focus-visible:ring-brand-700"
               >
                 <Trash2 aria-hidden className="size-[18px]" />
               </Button>
@@ -314,7 +314,7 @@ export function KrishiAiAssistantPage() {
                       key={suggestion.label}
                       type="button"
                       onClick={() => handleSuggestionSelect(suggestion.prompt)}
-                      className="flex min-h-11 items-center gap-3 rounded-2xl border border-line bg-white px-4 py-3 text-left text-[15px] font-medium text-ink transition-colors duration-150 hover:border-brand-700 focus-visible:ring-2 focus-visible:ring-brand-700 focus-visible:outline-none"
+                      className="flex min-h-11 items-center gap-3 rounded-2xl border border-line bg-card px-4 py-3 text-left text-[15px] font-medium text-ink transition-colors duration-150 hover:border-brand-700 focus-visible:ring-2 focus-visible:ring-brand-700 focus-visible:outline-none"
                     >
                       <span
                         aria-hidden
@@ -350,7 +350,7 @@ export function KrishiAiAssistantPage() {
           id="krishi-ai-history-drawer"
           side="left"
           showCloseButton={false}
-          className="w-[85vw] max-w-xs bg-white p-0"
+          className="w-[85vw] max-w-xs bg-card p-0"
         >
           <SheetTitle className="sr-only">Conversation history</SheetTitle>
           <SheetDescription className="sr-only">

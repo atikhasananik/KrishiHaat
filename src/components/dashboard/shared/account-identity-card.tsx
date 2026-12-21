@@ -20,7 +20,7 @@ export function AccountIdentityCard({
   footer?: React.ReactNode;
 }) {
   return (
-    <div className="rounded-2xl border border-line bg-white p-5 md:p-6">
+    <div className="rounded-2xl border border-line bg-card p-5 md:p-6">
       <div className="flex items-center gap-3">
         <Avatar className="size-11">
           {user.image ? <AvatarImage src={user.image} alt="" /> : null}

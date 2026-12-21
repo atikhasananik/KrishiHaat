@@ -125,7 +125,7 @@ export default function AdminDashboardPage() {
 
       <div className="mt-6">
         {statsError ? (
-          <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-line bg-white px-5 py-4">
+          <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-line bg-card px-5 py-4">
             <p className="text-sm text-muted-foreground">{statsError}</p>
             <Button
               variant="outline"
@@ -168,7 +168,7 @@ export default function AdminDashboardPage() {
         )}
       </div>
 
-      <div className="mt-5 rounded-2xl border border-line bg-white p-5 md:p-6">
+      <div className="mt-5 rounded-2xl border border-line bg-card p-5 md:p-6">
         <h2 className="text-sm font-semibold text-ink">Revenue by crop category</h2>
         <p className="mt-0.5 text-xs text-muted-foreground">
           Validated payments grouped by the crop sold.
@@ -205,7 +205,7 @@ export default function AdminDashboardPage() {
         )}
       </div>
 
-      <div className="mt-5 overflow-hidden rounded-2xl border border-line bg-white">
+      <div className="mt-5 overflow-hidden rounded-2xl border border-line bg-card">
         <div className="flex items-center justify-between border-b border-line px-5 py-4 md:px-6">
           <div>
             <h2 className="text-sm font-semibold text-ink">Recent users</h2>
@@ -263,7 +263,7 @@ export default function AdminDashboardPage() {
       </div>
 
       <div className="mt-5 grid gap-5 lg:grid-cols-[1fr_1.6fr]">
-        <div className="flex flex-col justify-between rounded-2xl border border-line bg-white p-5 md:p-6">
+        <div className="flex flex-col justify-between rounded-2xl border border-line bg-card p-5 md:p-6">
           <div>
             <div className="flex items-center gap-2">
               <span className="flex size-8 items-center justify-center rounded-lg bg-brand-100">
@@ -307,7 +307,7 @@ export default function AdminDashboardPage() {
               <Link
                 key={link.href}
                 href={link.href}
-                className="group flex flex-col justify-between rounded-2xl border border-line bg-white p-5 transition-colors hover:border-brand-700/40 focus-visible:ring-2 focus-visible:ring-brand-700 focus-visible:outline-none"
+                className="group flex flex-col justify-between rounded-2xl border border-line bg-card p-5 transition-colors hover:border-brand-700/40 focus-visible:ring-2 focus-visible:ring-brand-700 focus-visible:outline-none"
               >
                 <span className="flex size-9 items-center justify-center rounded-lg bg-brand-100">
                   <Icon aria-hidden className="size-4 text-brand-900" />

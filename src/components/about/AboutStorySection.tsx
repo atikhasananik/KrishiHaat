@@ -3,7 +3,7 @@ import { Reveal } from "./Reveal";
 
 export function AboutStorySection() {
   return (
-    <section aria-labelledby="about-story-heading" className="bg-white">
+    <section aria-labelledby="about-story-heading" className="bg-card">
       <div className="mx-auto grid w-full max-w-7xl items-center gap-10 px-4 py-16 md:px-6 lg:grid-cols-2 lg:gap-16 lg:py-24 xl:px-8">
         <Reveal>
           <figure className="group relative aspect-[4/3] overflow-hidden rounded-2xl ring-1 ring-brand-900/10">

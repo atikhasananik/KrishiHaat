@@ -11,9 +11,9 @@ export default function Loading() {
       role="status"
       aria-live="polite"
       aria-busy="true"
-      className="flex min-h-dvh flex-col items-center justify-center gap-5 bg-cream px-4"
+      className="flex min-h-dvh flex-col items-center justify-center gap-5 bg-background px-4"
     >
-      <div className="relative flex size-16 items-center justify-center rounded-2xl bg-brand-900">
+      <div className="relative flex size-16 items-center justify-center rounded-2xl bg-primary">
         <Sprout
           aria-hidden
           className="size-8 text-cream"
