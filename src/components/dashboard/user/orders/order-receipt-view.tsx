@@ -142,7 +142,7 @@ export function OrderReceiptView({
           </Button>
         </div>
       ) : (
-        <div className="max-w-2xl">
+        <div className="max-w-2xl mx-auto print:max-w-none print:w-full">
           <ReceiptDocument receipt={state.receipt} />
           <div data-print-hide className="mt-8 flex items-center justify-between gap-3">
             <Button

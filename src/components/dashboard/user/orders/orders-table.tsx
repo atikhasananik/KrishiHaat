@@ -101,7 +101,7 @@ export function OrdersTable({
                           ) : (
                             <Link
                               href={`/batches/${order.batchId}`}
-                              className="text-xs font-medium text-brand-700 hover:underline hover:underline-offset-4"
+                              className="text-xs font-medium text-brand-700 px-3 hover:underline hover:underline-offset-4"
                             >
                               View harvest
                             </Link>
