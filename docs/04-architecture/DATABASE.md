@@ -194,6 +194,7 @@ erDiagram
 | `stripeCheckoutSessionId`, `stripePaymentIntentId` | string | — | — | Unique Checkout Session; Payment Intent when available |
 | `stripeEventIds` | string[] | — | `[]` | Signed webhook event IDs used for idempotent processing |
 | `stripeReviewRequired`, `stripeReviewReason` | boolean/string | — | — | Set when a signed paid event mismatches the saved order; never auto-confirms |
+| `paidAt` | date | — | — | Set once at the `PENDING → VALID` transition; printed as the receipt payment date (legacy VALID rows fall back to `updatedAt`) |
 | `buyerEmail`, `operatorEmail`, `cropName` | string | ✔ | copied | History/scoping without joins |
 | `createdAt`, `updatedAt` | date | auto | now | Attempt and latest update timestamps |
 

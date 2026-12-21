@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { BadgeCheck, Loader2 } from "lucide-react";
+import { BadgeCheck, Loader2, ReceiptText } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
   Table,
@@ -68,35 +68,59 @@ export function OrdersTable({
                       <TableCell><StatusBadge status={order.status} /></TableCell>
                       <TableCell>{paymentBadge(order)}</TableCell>
                       <TableCell className="pr-5 text-right">
-                        {order.status === "delivered" &&
-                        order.paymentStatus === "paid" ? (
-                          order.reviewed ? (
-                            <span className="inline-flex items-center gap-1 text-xs font-medium text-brand-700">
-                              <BadgeCheck aria-hidden className="size-4" />
-                              Reviewed
-                            </span>
-                          ) : (
+                        <div className="flex items-center gap-1.5 flex-wrap">
+                          {order.status === "delivered" &&
+                          order.paymentStatus === "paid" ? (
+                            order.reviewed ? (
+                              <span className="inline-flex items-center gap-1 text-xs font-medium text-brand-700">
+                                <BadgeCheck aria-hidden className="size-4" />
+                                Reviewed
+                              </span>
+                            ) : (
+                              <Button
+                                size="sm"
+                                variant="outline"
+                                className="h-7 text-[11px]"
+                                onClick={() => onReview(order)}
+                              >
+                                Write a review
+                              </Button>
+                            )
+                          ) : order.status === "pending" ? (
                             <Button
                               size="sm"
-                              variant="outline"
                               className="h-7 text-[11px]"
-                              onClick={() => onReview(order)}
+                              disabled={payingId === order._id}
+                              onClick={() => void onPay(order)}
                             >
-                              Write a review
+                              {payingId === order._id ? (
+                                <Loader2 aria-hidden className="animate-spin motion-reduce:animate-none" />
+                              ) : null}
+                              Pay now
                             </Button>
-                          )
-                        ) : order.status === "pending" ? (
-                          <Button size="sm" className="h-7 text-[11px]" disabled={payingId === order._id} onClick={() => void onPay(order)}>
-                            {payingId === order._id ? (
-                              <Loader2 aria-hidden className="animate-spin motion-reduce:animate-none" />
-                            ) : null}
-                            Pay now
-                          </Button>
-                        ) : (
-                          <Link href={`/batches/${order.batchId}`} className="text-xs font-medium text-brand-700 hover:underline hover:underline-offset-4">
-                            View harvest
-                          </Link>
-                        )}
+                          ) : (
+                            <Link
+                              href={`/batches/${order.batchId}`}
+                              className="text-xs font-medium text-brand-700 hover:underline hover:underline-offset-4"
+                            >
+                              View harvest
+                            </Link>
+                          )}
+                          {order.paymentStatus === "paid" && (
+                            <Button
+                              size="sm"
+                              className="h-7 text-[11px]"
+                              render={
+                                <Link
+                                  href={`/dashboard/user/orders/${order._id}/receipt`}
+                                />
+                              }
+                            >
+                              <ReceiptText className="size-3.5 mr-1" />
+                              Print Receipt
+                            </Button>
+                          )}
+                        </div>
                       </TableCell>
                     </TableRow>
                   ))}
@@ -150,6 +174,20 @@ export function OrdersTable({
                         Pay now
                       </Button>
                     ) : null}
+                    {order.paymentStatus === "paid" && (
+                      <Button
+                        size="sm"
+                        className="ml-auto h-7 text-[11px]"
+                        render={
+                          <Link
+                            href={`/dashboard/user/orders/${order._id}/receipt`}
+                          />
+                        }
+                      >
+                        <ReceiptText className="size-3.5 mr-1" />
+                        Print Receipt
+                      </Button>
+                    )}
                   </div>
                 </li>
               ))}
