@@ -141,7 +141,7 @@ export default function BuyerDashboardPage() {
             ]}
           />
         ) : statsError ? (
-          <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-line bg-white px-5 py-4">
+          <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-line bg-card px-5 py-4">
             <p className="text-sm text-muted-foreground">{statsError}</p>
             <Button
               variant="outline"
@@ -169,7 +169,7 @@ export default function BuyerDashboardPage() {
             {upcoming.map((order) => (
               <li
                 key={order._id}
-                className="rounded-2xl border border-line bg-white p-4"
+                className="rounded-2xl border border-line bg-card p-4"
               >
                 <div className="flex items-start gap-3">
                   <RemoteImage
@@ -199,7 +199,7 @@ export default function BuyerDashboardPage() {
         </section>
       ) : null}
 
-      <div className="mt-5 rounded-2xl border border-line bg-white">
+      <div className="mt-5 rounded-2xl border border-line bg-card">
         <div className="flex items-center justify-between border-b border-line px-5 py-4 md:px-6">
           <div>
             <h2 className="text-sm font-semibold text-ink">Recent orders</h2>
@@ -299,7 +299,7 @@ export default function BuyerDashboardPage() {
               <li key={crop._id}>
                 <Link
                   href={`/batches?category=${encodeURIComponent(crop.category)}`}
-                  className="group block overflow-hidden rounded-2xl border border-line bg-white transition-colors hover:border-brand-700/40 focus-visible:ring-2 focus-visible:ring-brand-700 focus-visible:outline-none"
+                  className="group block overflow-hidden rounded-2xl border border-line bg-card transition-colors hover:border-brand-700/40 focus-visible:ring-2 focus-visible:ring-brand-700 focus-visible:outline-none"
                 >
                   <RemoteImage
                     src={crop.image}

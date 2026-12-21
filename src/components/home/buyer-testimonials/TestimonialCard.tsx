@@ -26,7 +26,7 @@ export function TestimonialCard({
         delay: reduceMotion ? 0 : index * 0.06,
         ease: "easeOut",
       }}
-      className="group flex h-full flex-col rounded-2xl bg-white p-6 ring-1 ring-line transition-shadow duration-300 hover:shadow-lg"
+      className="group flex h-full flex-col rounded-2xl bg-card p-6 ring-1 ring-line transition-shadow duration-300 hover:shadow-lg"
     >
       <blockquote className="flex-1">
         <p className="text-[15px] leading-relaxed text-foreground/85">

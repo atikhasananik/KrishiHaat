@@ -2,22 +2,24 @@
 
 | Field | Value |
 |---|---|
-| Version | 1.0 — 17 Dec 2026 · **Plan only — no components implemented by this task** |
-| Tokens | DESIGN-DIRECTION.md (colours §2, type §3, spacing §4, breakpoints §6); page layouts in `WIREFRAMES.md` |
+| Version | 1.1 — 21 Dec 2026 · Added `ThemeProvider` + `ThemeToggle` (Light/Dark/System theming; DESIGN-DIRECTION v1.25/C47). 1.0 — 17 Dec 2026 · **Plan only — no components implemented by this task** |
+| Tokens | DESIGN-DIRECTION.md (colours §2 + v1.25 semantic dark tokens, type §3, spacing §4, breakpoints §6); page layouts in `WIREFRAMES.md` |
 | Stack note | Server Components by default; Client Components only where marked. Icons: one consistent stroke set (leaf, calendar, pin, scale/kg, shield-check, wallet, truck, alert, check, x, chevrons), 20px grid. **[Recommendation]** settle the icon package at build (e.g. lucide) and verify availability then; do not hand-draw a second style. |
 
 ## 1. Layout Components
 
 | Component | Type | Props / states | Used on | Responsive / a11y |
 |---|---|---|---|---|
-| `Navbar` (+ `DesktopNavigation`, `MobileNavigation`, `NavbarActions`, `NavbarLogo`, `UserMenu`, `nav-links.ts`) | Client (dropdown, drawer state) | `user?` (name, image, role) | All public pages | Sticky; hamburger <md; active-link underline; skip-link target `#main` |
+| `Navbar` (+ `DesktopNavigation`, `MobileNavigation`, `NavbarActions`, `NavbarLogo`, `UserMenu`, `ThemeToggle`, `nav-links.ts`) | Client (dropdown, drawer state) | `user?` (name, image, role) | All public pages | Sticky; hamburger <md; active-link underline; skip-link target `#main`; theme toggle beside auth actions (bg-background) |
+| `ThemeProvider` | Client | children | Root layout (once) | `next-themes` Light/Dark/System provider: default System, `storageKey="krishihaat-theme"`, `.dark` class on `<html>`, live OS following, persisted across reload/navigation, no flash/hydration mismatch, transitions disabled on change |
+| `ThemeToggle` | Client | className? | Public Navbar, DashboardHeader | Accessible Trigger (44px) + DropdownMenuRadioGroup with Light (Sun) / Dark (Moon) / System (Monitor); `aria-label="Theme: {mode}. Change color theme"`, `aria-checked` radio state, Enter/Escape/arrows, mounted guard avoids hydration mismatch; trigger reflects active icon |
 | `AvatarDropdown` (+ `UserMenu`, `AuthNav` session bridge) | Client | user? (name, email, image, role), onLogout | Navbar, Topbar | `aria-haspopup=menu`, Esc close, focus return; role badge inside; avatar+truncated-name trigger; initials fallback; real Better Auth session data only |
 | `Footer` (+ `FooterBrand`, `FooterNavigation`, `FooterSocialLinks`, `footer-links.ts`, `social-links.ts`, `SocialIcons`; `NavbarLogo tone="onDark"`) | Server | `FOOTER_COLUMNS` (homepage anchors real today + PAGE-INVENTORY planned routes); `SOCIAL_LINKS` (placeholder hrefs until real URLs — C21) | All pages (root layout) | brand-950, brand column wider; 2-col tablet, stacked mobile; semantic footer/nav lists, 44px targets; current brand SVGs (lucide has none); contact/newsletter deferred until real (C20) |
 | `BackToTopButton` | Client (scroll listener, motion fade) | — (appears >600px scroll) | All pages (root layout, beside Footer) | Floating leaf circular button; smooth scroll, instant under reduced motion (§22) |
 | `AuthBrandPanel` | Server | eyebrow?, heading, description, points, imageSrc?, imageAlt? | P-06, P-07 | Shared left branding panel (~42%, hidden <lg); farmer-sunrise photograph with subtle Deep Forest Green overlay |
 | `AuthSplitLayout` | Server | left, right | P-06, P-07 | Shared shell: container max-w-7xl, grid lg:grid-cols-2 lg:gap-16, "Back to Home" link at top-left of form column |
 | `DashboardSidebar` | Client | role, collapsed, onToggle | P-11 shell | Off-canvas <lg w/ scrim; icon rail collapsed; `aria-current=page` |
-| `Topbar` | Client/Server mix | title, user | Dashboards | Sticky 64px; avatar menu same component as Navbar |
+| `Topbar` (`DashboardHeader`) | Client/Server mix | title, user, role, onSignOut | Dashboards | Sticky 64px; avatar menu same component as Navbar; includes `ThemeToggle` before UserMenu; bg-card |
 | `HeroSection` (+ `HeroBackgroundSlider`, `HeroForegroundImage`, `HeroContent`, `HeroSliderControls`, `slides.ts`) | Client (slider state/interval; copy rotates per slide per C14, search/CTAs static) | slides config (single source incl. kicker/heading/subtext) | Home (P-01) | v1.4 slider per DESIGN §8/§22 C13/C14: one active-index drives bg+fg+text, 6s autoplay pauses on hover/focus/toggle, reduced-motion disables autoplay+crossfade; controls keyboard-operable with labelled buttons |
 | `HowItWorksSection` (+ `ProcessStep`, `steps.ts` data) | Client (`whileInView` reveals) | Home steps array; `ProcessStep` reused with About-specific copy from `about-process-steps.ts` | Home (P-01), About (P-02) | Sand band, connected journey: desktop dashed connector behind icons / mobile vertical timeline; semantic `<ol>`, icons aria-hidden, reduced-motion safe; homepage copy stays unchanged |
 | About page sections (`AboutHero`, `AboutStorySection`, `MissionVisionSection`, `AboutProcessSection`, `StakeholdersSection`, `BenefitsSection`, `ClosingCtaSection`) + `SectionHeading`, `Reveal`, `about-process-steps.ts` | Sections server-rendered; `Reveal` and connected process use Motion client components | Static project-grounded copy; About-specific four-step data reuses `ProcessStep` | About (P-02) | Editorial photo-led hero, documented middleman problem, mission/vision, mobile-aware process timeline, stakeholder cards, unboxed benefit list, closing CTAs; verified local photography; reduced-motion-aware reveals; no fabricated metrics |

@@ -22,25 +22,25 @@ export function KrishiAiMarkdown({ content }: { content: string }) {
           ),
           h1: ({ node: _node, className, ...props }) => (
             <h1
-              className={cn("font-display mt-5 mb-2 text-xl font-semibold text-brand-950", className)}
+              className={cn("font-display mt-5 mb-2 text-xl font-semibold text-foreground", className)}
               {...props}
             />
           ),
           h2: ({ node: _node, className, ...props }) => (
             <h2
-              className={cn("font-display mt-5 mb-2 text-lg font-semibold text-brand-950", className)}
+              className={cn("font-display mt-5 mb-2 text-lg font-semibold text-foreground", className)}
               {...props}
             />
           ),
           h3: ({ node: _node, className, ...props }) => (
             <h3
-              className={cn("font-display mt-4 mb-1.5 text-base font-semibold text-brand-950", className)}
+              className={cn("font-display mt-4 mb-1.5 text-base font-semibold text-foreground", className)}
               {...props}
             />
           ),
           h4: ({ node: _node, className, ...props }) => (
             <h4
-              className={cn("mt-4 mb-1.5 text-[15px] font-semibold text-brand-950", className)}
+              className={cn("mt-4 mb-1.5 text-[15px] font-semibold text-foreground", className)}
               {...props}
             />
           ),
@@ -111,7 +111,7 @@ export function KrishiAiMarkdown({ content }: { content: string }) {
             />
           ),
           table: ({ node: _node, className, ...props }) => (
-            <div className="my-3 overflow-x-auto rounded-xl border border-line bg-white">
+            <div className="my-3 overflow-x-auto rounded-xl border border-line bg-card">
               <table className={cn("w-full border-collapse text-sm", className)} {...props} />
             </div>
           ),

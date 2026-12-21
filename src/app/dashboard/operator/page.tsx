@@ -71,7 +71,7 @@ export default function OperatorDashboardPage() {
       />
 
       {!verified ? (
-        <div className="mt-5 flex items-start gap-3 rounded-2xl border border-harvest/35 bg-harvest/10 px-4 py-3.5 text-sm text-[#5c4700]">
+        <div className="mt-5 flex items-start gap-3 rounded-2xl border border-harvest/35 bg-harvest/10 px-4 py-3.5 text-sm text-warning">
           <ShieldAlert aria-hidden className="mt-0.5 size-4 shrink-0" />
           <p className="leading-relaxed">
             <span className="font-semibold">Verification pending.</span> An
@@ -83,7 +83,7 @@ export default function OperatorDashboardPage() {
 
       <div className="mt-6">
         {statsError ? (
-          <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-line bg-white px-5 py-4">
+          <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-line bg-card px-5 py-4">
             <p className="text-sm text-muted-foreground">{statsError}</p>
             <Button
               variant="outline"
@@ -148,7 +148,7 @@ export default function OperatorDashboardPage() {
                   Verified
                 </Badge>
               ) : (
-                <Badge variant="secondary" className="bg-sand text-[#7a5a00]">
+                <Badge variant="secondary" className="bg-warning-soft text-warning">
                   Pending review
                 </Badge>
               ),
@@ -167,7 +167,7 @@ export default function OperatorDashboardPage() {
         />
       </div>
 
-      <div className="mt-5 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-line bg-white px-5 py-4">
+      <div className="mt-5 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-line bg-card px-5 py-4">
         <div>
           <h2 className="text-sm font-semibold text-ink">Harvest listings</h2>
           <p className="mt-0.5 text-xs text-muted-foreground">

@@ -24,7 +24,7 @@ function CropsSkeleton() {
       {Array.from({ length: 8 }, (_, item) => (
         <div
           key={item}
-          className="overflow-hidden rounded-2xl border border-line bg-white"
+          className="overflow-hidden rounded-2xl border border-line bg-card"
         >
           <Skeleton className="h-24 w-full rounded-none sm:h-28" />
           <div className="space-y-1.5 px-3.5 py-3">
@@ -70,7 +70,7 @@ async function CropsGrid() {
 
 export function CropsInSeasonSection() {
   return (
-    <section aria-labelledby="crops-in-season-heading" className="bg-cream">
+    <section aria-labelledby="crops-in-season-heading" className="bg-background">
       <div className="mx-auto w-full max-w-7xl px-4 py-16 md:px-6 lg:py-24 xl:px-8">
         <div className="flex flex-wrap items-end justify-between gap-6">
           <div className="min-w-0 max-w-2xl">

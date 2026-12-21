@@ -21,7 +21,7 @@ export function FeaturedTestimonial({
       whileInView={{ opacity: 1, y: 0 }}
       viewport={{ once: true, amount: 0.4 }}
       transition={{ duration: reduceMotion ? 0 : 0.5, ease: "easeOut" }}
-      className="relative flex h-full flex-col overflow-hidden rounded-2xl bg-white p-8 ring-1 ring-line transition-shadow duration-300 hover:shadow-lg lg:p-10"
+      className="relative flex h-full flex-col overflow-hidden rounded-2xl bg-card p-8 ring-1 ring-line transition-shadow duration-300 hover:shadow-lg lg:p-10"
     >
       <Quote
         aria-hidden

@@ -37,11 +37,11 @@ export function DashboardShell({ children }: { children: React.ReactNode }) {
 
   return (
     <TooltipProvider>
-      <SidebarProvider style={shellVars} className="bg-cream">
+      <SidebarProvider style={shellVars} className="bg-background">
         <a
           href="#main"
           data-print-hide
-          className="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-50 focus:rounded-md focus:bg-white focus:px-3 focus:py-2 focus:text-sm focus:font-medium focus:text-brand-900 focus:ring-2 focus:ring-brand-700"
+          className="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-50 focus:rounded-md focus:bg-card focus:px-3 focus:py-2 focus:text-sm focus:font-medium focus:text-brand-900 focus:ring-2 focus:ring-brand-700"
         >
           Skip to content
         </a>
@@ -52,7 +52,7 @@ export function DashboardShell({ children }: { children: React.ReactNode }) {
             onSignOut={handleSignOut}
           />
         </div>
-        <SidebarInset className="min-w-0 bg-cream">
+        <SidebarInset className="min-w-0 bg-background">
           {user ? (
             <div data-print-hide>
               <DashboardHeader
@@ -62,7 +62,7 @@ export function DashboardShell({ children }: { children: React.ReactNode }) {
               />
             </div>
           ) : (
-            <div className="h-16 shrink-0 border-b border-line bg-white" />
+            <div className="h-16 shrink-0 border-b border-line bg-card" />
           )}
           <main
             id="main"

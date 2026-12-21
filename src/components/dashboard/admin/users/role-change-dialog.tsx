@@ -81,7 +81,7 @@ export function RoleChangeDialog({
                   "gap-1.5",
                   target.role === "admin" &&
                     pendingRole !== "admin" &&
-                    "bg-destructive text-white hover:bg-destructive/90",
+                    "bg-destructive text-destructive-foreground hover:bg-destructive/90",
                 )}
               >
                 {changing ? (

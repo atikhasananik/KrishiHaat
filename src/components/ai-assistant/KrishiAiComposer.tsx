@@ -45,7 +45,7 @@ export function KrishiAiComposer({
           event.preventDefault();
           if (canSend) onSend();
         }}
-        className="flex items-end gap-1.5 rounded-[26px] border border-line bg-white py-1.5 pr-1.5 pl-3 shadow-[0_2px_12px_rgba(11,46,31,0.06)] transition-colors duration-150 focus-within:border-brand-700/60"
+        className="flex items-end gap-1.5 rounded-[26px] border border-line bg-card py-1.5 pr-1.5 pl-3 shadow-[0_2px_12px_rgba(11,46,31,0.06)] transition-colors duration-150 focus-within:border-brand-700/60"
       >
         <label htmlFor="krishi-ai-composer" className="sr-only">
           Message Krishi AI
@@ -72,7 +72,7 @@ export function KrishiAiComposer({
           size="icon-lg"
           disabled={!canSend}
           aria-label="Send message"
-          className="size-9 shrink-0 rounded-full bg-brand-900 text-white hover:bg-brand-950 focus-visible:ring-2 focus-visible:ring-brand-700 focus-visible:ring-offset-0 disabled:bg-brand-900"
+          className="size-9 shrink-0 rounded-full bg-primary text-white hover:bg-brand-950 focus-visible:ring-2 focus-visible:ring-brand-700 focus-visible:ring-offset-0 disabled:bg-primary"
         >
           <SendHorizonal aria-hidden className="size-4.5" />
         </Button>
@@ -89,7 +89,7 @@ export function KrishiAiComposer({
             className={cn(
               "ml-2 tabular-nums",
               value.length >= MAX_CHAT_MESSAGE_LENGTH
-                ? "font-medium text-[#b3261e]"
+                ? "font-medium text-destructive"
                 : undefined,
             )}
           >

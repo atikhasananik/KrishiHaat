@@ -44,7 +44,7 @@ export default function RegisterPage() {
             marketplace.
           </p>
 
-          <div className="mt-8 rounded-2xl border border-line bg-white p-6 shadow-sm sm:p-8">
+          <div className="mt-8 rounded-2xl border border-line bg-card p-6 shadow-sm sm:p-8">
             <RegisterForm />
           </div>
 

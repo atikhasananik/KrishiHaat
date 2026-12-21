@@ -28,7 +28,7 @@ export function StatLedger({
     <section
       aria-label={label}
       className={cn(
-        "overflow-hidden rounded-2xl border border-line bg-white",
+        "overflow-hidden rounded-2xl border border-line bg-card",
         className,
       )}
     >
@@ -36,7 +36,7 @@ export function StatLedger({
         {items.map((item) => {
           const Icon = item.icon;
           return (
-            <div key={item.label} className="bg-white p-5 md:p-6">
+            <div key={item.label} className="bg-card p-5 md:p-6">
               <dt className="flex items-center gap-1.5 text-xs font-medium text-muted-foreground">
                 {Icon ? <Icon aria-hidden className="size-3.5" /> : null}
                 {item.label}

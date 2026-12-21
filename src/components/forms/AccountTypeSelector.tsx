@@ -52,7 +52,7 @@ export function AccountTypeSelector({
                 "flex cursor-pointer items-start gap-3 rounded-md border p-4 transition-colors",
                 selected
                   ? "border-brand-700 bg-brand-100/60 ring-2 ring-brand-700/40"
-                  : "border-line bg-white hover:border-brand-700/50",
+                  : "border-line bg-card hover:border-brand-700/50",
               )}
             >
               <input

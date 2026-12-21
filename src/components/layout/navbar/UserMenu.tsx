@@ -41,7 +41,7 @@ export function RoleBadge({
 }) {
   if (superAdmin) {
     return (
-      <Badge className="gap-1 bg-brand-900 font-medium text-white hover:bg-brand-900">
+      <Badge className="gap-1 bg-primary font-medium text-white hover:bg-primary">
         <Crown aria-hidden className="size-3" />
         Super admin
       </Badge>
@@ -53,7 +53,7 @@ export function RoleBadge({
       className={cn(
         "font-medium",
         role === "operator" && "bg-brand-100 text-brand-900 hover:bg-brand-100",
-        role === "admin" && "bg-harvest/15 text-[#7a5a00] hover:bg-harvest/15",
+        role === "admin" && "bg-harvest/15 text-warning hover:bg-harvest/15",
         role === "user" && "bg-sand text-ink hover:bg-sand",
       )}
     >

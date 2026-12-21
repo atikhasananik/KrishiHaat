@@ -39,7 +39,7 @@ export function ProcessStep({
       </p>
 
       <div className="relative z-10 shrink-0 lg:order-2">
-        <div className="flex size-14 items-center justify-center rounded-full bg-white ring-1 ring-line transition-transform duration-200 lg:size-16 lg:group-hover:-translate-y-0.5">
+        <div className="flex size-14 items-center justify-center rounded-full bg-card ring-1 ring-line transition-transform duration-200 lg:size-16 lg:group-hover:-translate-y-0.5">
           <Icon
             aria-hidden
             className="size-6 text-brand-900 lg:size-7"

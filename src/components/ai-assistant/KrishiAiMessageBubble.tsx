@@ -36,8 +36,8 @@ export function KrishiAiMessageBubble({ message, onRetry }: KrishiAiMessageBubbl
           {message.content}
         </p>
       ) : isError ? (
-        <div className="rounded-2xl bg-[#fdecea] px-4 py-3">
-          <p className="text-[15px] leading-6 break-words whitespace-pre-wrap text-[#7a1f1a]">
+        <div className="rounded-2xl bg-destructive-soft px-4 py-3">
+          <p className="text-[15px] leading-6 break-words whitespace-pre-wrap text-destructive">
             {message.content}
           </p>
           {onRetry ? (
@@ -46,7 +46,7 @@ export function KrishiAiMessageBubble({ message, onRetry }: KrishiAiMessageBubbl
               variant="ghost"
               size="sm"
               onClick={() => onRetry(message.id)}
-              className="-ml-2 mt-1.5 h-8 px-2 text-[#b3261e] hover:bg-white/60 hover:text-[#b3261e] focus-visible:ring-[#b3261e]"
+              className="-ml-2 mt-1.5 h-8 px-2 text-destructive hover:bg-destructive/10 hover:text-destructive focus-visible:ring-destructive"
             >
               <RotateCcw aria-hidden className="size-3.5" />
               Try again

@@ -7,6 +7,7 @@ import {
   UserMenu,
   type NavbarUser,
 } from "@/components/layout/navbar/UserMenu";
+import { ThemeToggle } from "@/components/layout/navbar/ThemeToggle";
 import {
   findActiveNavItem,
   type DashboardRole,
@@ -30,7 +31,7 @@ export function DashboardHeader({
   const title = findActiveNavItem(pathname, role)?.label ?? "Dashboard";
 
   return (
-    <header className="sticky top-0 z-20 flex h-16 shrink-0 items-center gap-3 border-b border-line bg-white px-4 md:px-6">
+    <header className="sticky top-0 z-20 flex h-16 shrink-0 items-center gap-3 border-b border-line bg-card px-4 md:px-6">
       <SidebarTrigger className="-ml-1 text-brand-900" />
       <Separator orientation="vertical" className="hidden h-5! sm:block" />
       <span className="font-display hidden max-w-44 truncate text-base font-semibold text-brand-900 sm:block">
@@ -40,6 +41,7 @@ export function DashboardHeader({
         <DashboardBreadcrumb role={role} />
       </div>
       <div className="ml-auto flex items-center gap-2">
+        <ThemeToggle className="text-ink" />
         <UserMenu
           user={user}
           onLogout={onSignOut}

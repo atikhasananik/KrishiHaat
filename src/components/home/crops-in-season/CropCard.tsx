@@ -28,7 +28,7 @@ export function CropCard({
     >
       <Link
         href={crop.href}
-        className="group block h-full overflow-hidden rounded-2xl border border-line bg-white transition-colors hover:border-brand-700/40 focus-visible:ring-2 focus-visible:ring-brand-700 focus-visible:outline-none"
+        className="group block h-full overflow-hidden rounded-2xl border border-line bg-card transition-colors hover:border-brand-700/40 focus-visible:ring-2 focus-visible:ring-brand-700 focus-visible:outline-none"
       >
         <div className="relative h-24 w-full overflow-hidden bg-sand sm:h-28">
           <Image

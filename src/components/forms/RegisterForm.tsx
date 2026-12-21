@@ -146,7 +146,7 @@ export function RegisterForm() {
           id="profileImage"
           type="file"
           accept="image/*"
-          className="h-11 w-full rounded-md border border-line bg-white px-3 text-sm text-muted-foreground file:mr-3 file:rounded-md file:border-0 file:bg-transparent file:text-sm file:font-medium"
+          className="h-11 w-full rounded-md border border-line bg-card px-3 text-sm text-muted-foreground file:mr-3 file:rounded-md file:border-0 file:bg-transparent file:text-sm file:font-medium"
           onChange={(e) => set("profileImage", e.target.files?.[0] ?? null)}
         />
       </FormField>

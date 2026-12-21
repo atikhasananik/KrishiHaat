@@ -85,7 +85,7 @@ export default function OperatorPaymentsPage() {
         description="Stripe Checkout attempts buyers made for your harvests."
         actions={
           result ? (
-            <div className="rounded-xl border border-line bg-white px-4 py-2.5 text-right">
+            <div className="rounded-xl border border-line bg-card px-4 py-2.5 text-right">
               <p className="text-[11px] font-medium text-muted-foreground">Total valid revenue</p>
               <p className="font-display text-lg leading-none font-semibold text-brand-900 tabular-nums">
                 {formatBdt(result.totalValidRevenue)}
@@ -107,8 +107,8 @@ export default function OperatorPaymentsPage() {
               className={cn(
                 "h-8 rounded-full border px-3 text-xs font-medium transition-colors focus-visible:ring-2 focus-visible:ring-brand-700 focus-visible:outline-none",
                 active
-                  ? "border-brand-900 bg-brand-900 text-white"
-                  : "border-line bg-white text-muted-foreground hover:border-brand-700/40 hover:text-brand-900",
+                  ? "border-primary bg-primary text-white"
+                  : "border-line bg-card text-muted-foreground hover:border-brand-700/40 hover:text-brand-900",
               )}
             >
               {filter.label}
@@ -117,7 +117,7 @@ export default function OperatorPaymentsPage() {
         })}
       </div>
 
-      <div className="mt-4 overflow-hidden rounded-2xl border border-line bg-white">
+      <div className="mt-4 overflow-hidden rounded-2xl border border-line bg-card">
         {loading ? (
           <div aria-busy="true" aria-label="Loading payments" className="p-4 md:p-5">
             <div className="grid gap-3 md:hidden" aria-hidden="true">
@@ -141,8 +141,8 @@ export default function OperatorPaymentsPage() {
           </div>
         ) : error ? (
           <div className="flex flex-col items-center px-6 py-12 text-center">
-            <span className="flex size-12 items-center justify-center rounded-full bg-[#fdecea]">
-              <TriangleAlert aria-hidden className="size-5 text-[#b3261e]" strokeWidth={1.7} />
+            <span className="flex size-12 items-center justify-center rounded-full bg-destructive-soft">
+              <TriangleAlert aria-hidden className="size-5 text-destructive" strokeWidth={1.7} />
             </span>
             <h2 className="font-display mt-4 text-base font-semibold text-brand-900">
               Payments didn&rsquo;t load

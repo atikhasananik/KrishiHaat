@@ -174,7 +174,7 @@ export function BatchesBrowser() {
             onChange={(event) => setSearchInput(event.target.value)}
             placeholder="Search by harvest, crop or farm"
             aria-label="Search harvests"
-            className="h-11 rounded-lg border-line bg-white pl-9 text-sm"
+            className="h-11 rounded-lg border-line bg-card pl-9 text-sm"
           />
         </div>
 
@@ -186,8 +186,8 @@ export function BatchesBrowser() {
             className={cn(
               "h-8 rounded-full border px-3 text-xs font-medium transition-colors focus-visible:ring-2 focus-visible:ring-brand-700 focus-visible:outline-none",
               !category
-                ? "border-brand-900 bg-brand-900 text-white"
-                : "border-line bg-white text-muted-foreground hover:border-brand-700/40 hover:text-brand-900",
+                ? "border-primary bg-primary text-white"
+                : "border-line bg-card text-muted-foreground hover:border-brand-700/40 hover:text-brand-900",
             )}
           >
             All crops
@@ -206,8 +206,8 @@ export function BatchesBrowser() {
               className={cn(
                 "h-8 rounded-full border px-3 text-xs font-medium transition-colors focus-visible:ring-2 focus-visible:ring-brand-700 focus-visible:outline-none",
                 category === option
-                  ? "border-brand-900 bg-brand-900 text-white"
-                  : "border-line bg-white text-muted-foreground hover:border-brand-700/40 hover:text-brand-900",
+                  ? "border-primary bg-primary text-white"
+                  : "border-line bg-card text-muted-foreground hover:border-brand-700/40 hover:text-brand-900",
               )}
             >
               {option}
@@ -225,7 +225,7 @@ export function BatchesBrowser() {
               })
             }
           >
-            <SelectTrigger className="h-9 w-44 bg-white" aria-label="Filter by district">
+            <SelectTrigger className="h-9 w-44 bg-card" aria-label="Filter by district">
               <SelectValue placeholder="All districts" />
             </SelectTrigger>
             <SelectContent>
@@ -244,7 +244,7 @@ export function BatchesBrowser() {
               updateParams({ sort: value === "latest" ? null : value, page: null })
             }
           >
-            <SelectTrigger className="h-9 w-44 bg-white" aria-label="Sort harvests">
+            <SelectTrigger className="h-9 w-44 bg-card" aria-label="Sort harvests">
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
@@ -273,9 +273,9 @@ export function BatchesBrowser() {
       </div>
 
       {error ? (
-        <div className="mt-8 flex flex-col items-center rounded-2xl border border-line bg-white px-6 py-12 text-center">
-          <span className="flex size-12 items-center justify-center rounded-full bg-[#fdecea]">
-            <TriangleAlert aria-hidden className="size-5 text-[#b3261e]" strokeWidth={1.7} />
+        <div className="mt-8 flex flex-col items-center rounded-2xl border border-line bg-card px-6 py-12 text-center">
+          <span className="flex size-12 items-center justify-center rounded-full bg-destructive-soft">
+            <TriangleAlert aria-hidden className="size-5 text-destructive" strokeWidth={1.7} />
           </span>
           <h2 className="font-display mt-4 text-base font-semibold text-brand-900">
             Harvests didn&rsquo;t load
@@ -293,7 +293,7 @@ export function BatchesBrowser() {
           className="mt-6 grid gap-6 sm:grid-cols-2 lg:grid-cols-3"
         >
           {[0, 1, 2, 3, 4, 5].map((item) => (
-            <div key={item} className="overflow-hidden rounded-2xl border border-line bg-white">
+            <div key={item} className="overflow-hidden rounded-2xl border border-line bg-card">
               <Skeleton className="aspect-[4/3] w-full rounded-none" />
               <div className="space-y-2 p-5">
                 <Skeleton className="h-3 w-24" />
@@ -306,7 +306,7 @@ export function BatchesBrowser() {
           ))}
         </div>
       ) : data.batches.length === 0 ? (
-        <div className="mt-8 rounded-2xl border border-line bg-white">
+        <div className="mt-8 rounded-2xl border border-line bg-card">
           <EmptyState
             icon={PackageSearch}
             title="No open harvests match"

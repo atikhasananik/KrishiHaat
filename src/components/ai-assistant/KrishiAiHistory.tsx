@@ -62,9 +62,9 @@ export function KrishiAiHistory({
   };
 
   return (
-    <div className="flex h-full min-h-0 flex-col bg-white">
+    <div className="flex h-full min-h-0 flex-col bg-card">
       <div className="flex items-center justify-between px-4 pt-4 pb-3">
-        <h3 className="font-display text-base font-semibold text-brand-950">Chats</h3>
+        <h3 className="font-display text-base font-semibold text-foreground">Chats</h3>
         <div className="flex items-center gap-1">
           <Button
             type="button"
@@ -95,9 +95,9 @@ export function KrishiAiHistory({
       {historyLoadError ? (
         <div
           role="alert"
-          className="mx-3 mt-3 rounded-xl border border-line bg-[#fdecea] p-3"
+          className="mx-3 mt-3 rounded-xl border border-line bg-destructive-soft p-3"
         >
-          <p className="text-sm leading-5 text-[#7a1f1a]">
+          <p className="text-sm leading-5 text-destructive">
             Saved chats couldn’t load. You can still start a chat or try again.
           </p>
           <Button
@@ -106,7 +106,7 @@ export function KrishiAiHistory({
             size="sm"
             onClick={onRetryLoad}
             disabled={isLoadingHistory}
-            className="mt-1 h-8 gap-1.5 px-2 text-brand-900 hover:bg-white focus-visible:ring-brand-700"
+            className="mt-1 h-8 gap-1.5 px-2 text-brand-900 hover:bg-background focus-visible:ring-brand-700"
           >
             <RefreshCw aria-hidden className="size-3.5" />
             {isLoadingHistory ? "Loading…" : "Try again"}
@@ -135,7 +135,7 @@ export function KrishiAiHistory({
                     <div
                       className={cn(
                         "group flex items-center gap-1 rounded-lg px-2 transition-colors duration-150",
-                        isActive ? "bg-brand-100" : "hover:bg-cream",
+                        isActive ? "bg-brand-100" : "hover:bg-background",
                       )}
                     >
                       <button
@@ -165,7 +165,7 @@ export function KrishiAiHistory({
                         size="icon-sm"
                         onClick={() => setPendingDeleteId(conversation.id)}
                         aria-label={`Delete conversation: ${conversation.title}`}
-                        className="shrink-0 text-muted-foreground hover:bg-[#fdecea] hover:text-[#b3261e] focus-visible:ring-brand-700"
+                        className="shrink-0 text-muted-foreground hover:bg-destructive-soft hover:text-destructive focus-visible:ring-brand-700"
                       >
                         <Trash2 aria-hidden className="size-4" />
                       </Button>
@@ -199,7 +199,7 @@ export function KrishiAiHistory({
             <AlertDialogCancel>Cancel</AlertDialogCancel>
             <AlertDialogAction
               onClick={confirmDelete}
-              className="bg-[#b3261e] text-white hover:bg-[#b3261e]/90"
+              className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
             >
               Delete
             </AlertDialogAction>

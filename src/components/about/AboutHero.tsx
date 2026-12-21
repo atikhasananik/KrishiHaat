@@ -5,7 +5,7 @@ import { Reveal } from "./Reveal";
 
 export function AboutHero() {
   return (
-    <section aria-labelledby="about-title" className="bg-cream">
+    <section aria-labelledby="about-title" className="bg-background">
       <div className="mx-auto grid w-full max-w-7xl items-center gap-10 px-4 py-14 sm:py-16 md:px-6 lg:grid-cols-[0.92fr_1.08fr] lg:gap-16 lg:py-24 xl:px-8">
         <Reveal>
           <p className="text-sm font-semibold text-brand-700">

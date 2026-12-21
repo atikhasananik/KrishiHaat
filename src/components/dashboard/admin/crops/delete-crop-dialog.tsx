@@ -41,7 +41,7 @@ export function DeleteCropDialog({
     <AlertDialog open onOpenChange={(open) => !open && onClose()}>
       <AlertDialogContent>
         <AlertDialogHeader>
-          <AlertDialogMedia className="bg-[#fdecea] text-[#b3261e]">
+          <AlertDialogMedia className="bg-destructive-soft text-destructive">
             <Trash2 aria-hidden />
           </AlertDialogMedia>
           <AlertDialogTitle>Delete “{crop.name}”?</AlertDialogTitle>

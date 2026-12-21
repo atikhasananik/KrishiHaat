@@ -99,7 +99,7 @@ export default function AdminCropsPage() {
         }
       />
 
-      <div className="mt-6 overflow-hidden rounded-2xl border border-line bg-white">
+      <div className="mt-6 overflow-hidden rounded-2xl border border-line bg-card">
         {loading ? (
           <div aria-busy="true" aria-label="Loading crops" className="p-4 md:p-5">
             <div className="grid gap-3 md:hidden" aria-hidden="true">
@@ -127,10 +127,10 @@ export default function AdminCropsPage() {
           </div>
         ) : error ? (
           <div className="flex flex-col items-center px-6 py-12 text-center">
-            <span className="flex size-12 items-center justify-center rounded-full bg-[#fdecea]">
+            <span className="flex size-12 items-center justify-center rounded-full bg-destructive-soft">
               <TriangleAlert
                 aria-hidden
-                className="size-5 text-[#b3261e]"
+                className="size-5 text-destructive"
                 strokeWidth={1.7}
               />
             </span>

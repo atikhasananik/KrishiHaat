@@ -19,7 +19,7 @@ function OpenHarvestBatchesSkeleton() {
       {Array.from({ length: 6 }, (_, index) => (
         <div
           key={index}
-          className="flex h-full flex-col overflow-hidden rounded-2xl bg-white ring-1 ring-line"
+          className="flex h-full flex-col overflow-hidden rounded-2xl bg-card ring-1 ring-line"
         >
           <Skeleton className="aspect-[4/3] w-full rounded-none" />
           <div className="flex flex-1 flex-col gap-3 p-5">
@@ -50,7 +50,7 @@ async function OpenHarvestBatchesGrid() {
     return (
       <div
         role="alert"
-        className="mt-10 flex flex-col items-center rounded-2xl border border-line bg-white px-6 py-10 text-center lg:mt-12"
+        className="mt-10 flex flex-col items-center rounded-2xl border border-line bg-card px-6 py-10 text-center lg:mt-12"
       >
         <p className="font-semibold text-ink">
           Open harvests could not be loaded.
@@ -65,7 +65,7 @@ async function OpenHarvestBatchesGrid() {
 
   if (result.batches.length === 0) {
     return (
-      <div className="mt-10 rounded-2xl border border-line bg-white px-6 py-12 text-center lg:mt-12">
+      <div className="mt-10 rounded-2xl border border-line bg-card px-6 py-12 text-center lg:mt-12">
         <Sprout
           aria-hidden
           className="mx-auto size-8 text-brand-700"
@@ -99,7 +99,7 @@ export function OpenHarvestBatchesSection() {
   return (
     <section
       aria-labelledby="open-harvest-batches-heading"
-      className="bg-cream"
+      className="bg-background"
     >
       <div className="mx-auto w-full max-w-7xl px-4 py-16 md:px-6 lg:py-24 xl:px-8">
         <div className="flex flex-wrap items-end justify-between gap-6">

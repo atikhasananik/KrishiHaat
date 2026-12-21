@@ -189,7 +189,7 @@ export function ImageUploadField({
             alt="Image preview"
             className="aspect-[16/9] w-full bg-sand object-cover"
           />
-          <div className="flex flex-wrap items-center gap-2 bg-white px-3 py-2.5">
+          <div className="flex flex-wrap items-center gap-2 bg-card px-3 py-2.5">
             {status === "done" ? (
               <span className="inline-flex items-center gap-1.5 text-xs font-medium text-brand-700">
                 <CheckCircle2 aria-hidden className="size-4" />
@@ -260,7 +260,7 @@ export function ImageUploadField({
             acceptFile(event.dataTransfer.files?.[0]);
           }}
           className={cn(
-            "flex w-full flex-col items-center justify-center gap-2 rounded-xl border border-dashed bg-white px-4 py-8 text-center transition-colors focus-visible:ring-2 focus-visible:ring-brand-700 focus-visible:outline-none",
+            "flex w-full flex-col items-center justify-center gap-2 rounded-xl border border-dashed bg-card px-4 py-8 text-center transition-colors focus-visible:ring-2 focus-visible:ring-brand-700 focus-visible:outline-none",
             dragOver
               ? "border-brand-700 bg-brand-100/50"
               : "border-line hover:border-brand-700/50",

@@ -241,7 +241,7 @@ export default function OperatorHarvestsPage() {
       />
 
       {!verified ? (
-        <div className="mt-5 flex items-start gap-3 rounded-2xl border border-harvest/35 bg-harvest/10 px-4 py-3.5 text-sm text-[#5c4700]">
+        <div className="mt-5 flex items-start gap-3 rounded-2xl border border-harvest/35 bg-harvest/10 px-4 py-3.5 text-sm text-warning">
           <ShieldAlert aria-hidden className="mt-0.5 size-4 shrink-0" />
           <p className="leading-relaxed">
             <span className="font-semibold">Verification pending.</span> An
@@ -250,7 +250,7 @@ export default function OperatorHarvestsPage() {
         </div>
       ) : null}
 
-      <div className="mt-6 space-y-3 rounded-2xl border border-line bg-white p-3 md:p-4">
+      <div className="mt-6 space-y-3 rounded-2xl border border-line bg-card p-3 md:p-4">
         <div className="relative">
           <Search
             aria-hidden
@@ -261,7 +261,7 @@ export default function OperatorHarvestsPage() {
             onChange={(event) => setSearchInput(event.target.value)}
             placeholder="Search harvest or crop"
             aria-label="Search your harvests"
-            className="h-10 rounded-lg border-line bg-white pl-9 text-sm"
+            className="h-10 rounded-lg border-line bg-card pl-9 text-sm"
           />
         </div>
 
@@ -275,7 +275,7 @@ export default function OperatorHarvestsPage() {
               })
             }
           >
-            <SelectTrigger className="h-9 w-36 bg-white" aria-label="Filter by status">
+            <SelectTrigger className="h-9 w-36 bg-card" aria-label="Filter by status">
               <SelectValue placeholder="All statuses" />
             </SelectTrigger>
             <SelectContent>
@@ -297,7 +297,7 @@ export default function OperatorHarvestsPage() {
               })
             }
           >
-            <SelectTrigger className="h-9 w-40 bg-white" aria-label="Filter by category">
+            <SelectTrigger className="h-9 w-40 bg-card" aria-label="Filter by category">
               <SelectValue placeholder="All categories" />
             </SelectTrigger>
             <SelectContent>
@@ -324,7 +324,7 @@ export default function OperatorHarvestsPage() {
               });
             }}
           >
-            <SelectTrigger className="h-9 w-44 bg-white" aria-label="Sort harvests">
+            <SelectTrigger className="h-9 w-44 bg-card" aria-label="Sort harvests">
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
@@ -352,7 +352,7 @@ export default function OperatorHarvestsPage() {
         </div>
       </div>
 
-      <div className="mt-6 overflow-hidden rounded-2xl border border-line bg-white">
+      <div className="mt-6 overflow-hidden rounded-2xl border border-line bg-card">
         {loading ? (
           <div aria-busy="true" aria-label="Loading harvests" className="p-4 md:p-5">
             <div className="grid gap-3 md:hidden" aria-hidden="true">
@@ -379,8 +379,8 @@ export default function OperatorHarvestsPage() {
           </div>
         ) : error ? (
           <div className="flex flex-col items-center px-6 py-12 text-center">
-            <span className="flex size-12 items-center justify-center rounded-full bg-[#fdecea]">
-              <TriangleAlert aria-hidden className="size-5 text-[#b3261e]" strokeWidth={1.7} />
+            <span className="flex size-12 items-center justify-center rounded-full bg-destructive-soft">
+              <TriangleAlert aria-hidden className="size-5 text-destructive" strokeWidth={1.7} />
             </span>
             <h2 className="font-display mt-4 text-base font-semibold text-brand-900">
               Your harvests didn&rsquo;t load
