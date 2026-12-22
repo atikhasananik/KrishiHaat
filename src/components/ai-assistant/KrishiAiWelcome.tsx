@@ -17,11 +17,12 @@ export function KrishiAiWelcome() {
         <Wheat className="size-5" />
       </span>
       <h1 className="font-display text-[26px] leading-tight font-semibold text-foreground sm:text-[32px]">
-        How can I help your harvest today?
+        Hi, I&apos;m Krishi AI 🌱
       </h1>
       <p className="mt-2.5 max-w-md text-sm leading-6 text-muted-foreground sm:text-[15px]">
-        Ask me about crops, farming practices, harvest planning, or finding the
-        right harvest batches on KrishiHaat.
+        Your friendly assistant at KrishiHaat — I can help you discover fresh
+        harvests, explore available crops, compare prices, or understand how
+        our marketplace works. Ask me anything, in English or Bengali.
       </p>
     </div>
   );

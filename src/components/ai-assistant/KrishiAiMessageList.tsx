@@ -9,6 +9,7 @@ interface KrishiAiMessageListProps {
   messages: ChatMessage[];
   isResponding: boolean;
   onRetry: (messageId: string) => void;
+  onSuggestion?: (prompt: string) => void;
 }
 
 /**
@@ -26,6 +27,7 @@ export function KrishiAiMessageList({
   messages,
   isResponding,
   onRetry,
+  onSuggestion,
 }: KrishiAiMessageListProps) {
   const scrollRef = React.useRef<HTMLDivElement>(null);
   const stickToBottomRef = React.useRef(true);
@@ -72,7 +74,7 @@ export function KrishiAiMessageList({
     >
       <div className="mx-auto flex w-full max-w-3xl flex-col gap-6 px-4 py-6 sm:px-6">
         {messages.map((message) => (
-          <KrishiAiMessageBubble key={message.id} message={message} onRetry={onRetry} />
+          <KrishiAiMessageBubble key={message.id} message={message} onRetry={onRetry} onSuggestion={onSuggestion} />
         ))}
         {isResponding ? <KrishiAiTypingIndicator /> : null}
       </div>

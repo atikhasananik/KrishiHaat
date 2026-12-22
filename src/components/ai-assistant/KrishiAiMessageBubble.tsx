@@ -1,5 +1,7 @@
 "use client";
 
+import Image from "next/image";
+import Link from "next/link";
 import { motion, useReducedMotion } from "motion/react";
 import { RotateCcw } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -11,6 +13,7 @@ import { KrishiAiMarkdown } from "./KrishiAiMarkdown";
 interface KrishiAiMessageBubbleProps {
   message: ChatMessage;
   onRetry?: (messageId: string) => void;
+  onSuggestion?: (prompt: string) => void;
 }
 
 /**
@@ -18,7 +21,7 @@ interface KrishiAiMessageBubbleProps {
  * bubble on the right; the assistant's reply is plain text across the
  * column (no bubble, no avatar). Error replies get an inline retry.
  */
-export function KrishiAiMessageBubble({ message, onRetry }: KrishiAiMessageBubbleProps) {
+export function KrishiAiMessageBubble({ message, onRetry, onSuggestion }: KrishiAiMessageBubbleProps) {
   const reduceMotion = useReducedMotion() ?? false;
   const isUser = message.role === "user";
   const isError = message.status === "error";
@@ -69,6 +72,56 @@ export function KrishiAiMessageBubble({ message, onRetry }: KrishiAiMessageBubbl
                 ))}
               </div>
             </section>
+          ) : null}
+          {message.crops?.length ? (
+            <section aria-label={isBangla ? "উপলব্ধ ফসল" : "Available crops"}>
+              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                {message.crops.map((crop) => (
+                  <Link
+                    key={crop.name}
+                    href={`/batches?search=${encodeURIComponent(crop.name)}`}
+                    className="group overflow-hidden rounded-2xl border border-line bg-card transition-colors hover:border-brand-700 focus-visible:ring-2 focus-visible:ring-brand-700 focus-visible:outline-none"
+                  >
+                    <div className="relative aspect-[16/7] bg-sand">
+                      <Image
+                        src={crop.image}
+                        alt={crop.name}
+                        fill
+                        sizes="(min-width: 640px) 320px, 90vw"
+                        className="object-cover"
+                      />
+                    </div>
+                    <div className="space-y-1 px-4 py-3">
+                      <p className="text-[15px] font-semibold text-ink group-hover:text-brand-900">
+                        {crop.name}
+                        <span className="ml-2 text-xs font-normal text-muted-foreground">
+                          {crop.category}
+                        </span>
+                      </p>
+                      <p className="text-sm text-muted-foreground">
+                        {isBangla
+                          ? `${crop.batchCount}টি খোলা ব্যাচ • ${crop.totalAvailableKg} কেজি মজুত • ৳${crop.cheapestPricePerKg}/কেজি থেকে`
+                          : `${crop.batchCount} open batch${crop.batchCount === 1 ? "" : "es"} • ${crop.totalAvailableKg} kg available • from ৳${crop.cheapestPricePerKg}/kg`}
+                      </p>
+                    </div>
+                  </Link>
+                ))}
+              </div>
+            </section>
+          ) : null}
+          {message.suggestions?.length && onSuggestion ? (
+            <div className="flex flex-wrap gap-2" role="group" aria-label={isBangla ? "পরামর্শ" : "Suggestions"}>
+              {message.suggestions.map((suggestion) => (
+                <button
+                  key={suggestion}
+                  type="button"
+                  onClick={() => onSuggestion(suggestion)}
+                  className="min-h-9 rounded-full border border-line bg-card px-3.5 py-1.5 text-sm text-ink transition-colors hover:border-brand-700 focus-visible:ring-2 focus-visible:ring-brand-700 focus-visible:outline-none"
+                >
+                  {suggestion}
+                </button>
+              ))}
+            </div>
           ) : null}
         </div>
       )}

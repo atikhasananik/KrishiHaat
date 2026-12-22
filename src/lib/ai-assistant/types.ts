@@ -10,7 +10,26 @@
 import type { BatchCardData } from "@/lib/api";
 
 export type ChatRole = "user" | "assistant";
-export type ChatIntent = "product_search" | "general_agriculture";
+export type ChatIntent =
+  | "product_search"
+  | "crop_search"
+  | "farm_search"
+  | "marketplace_discovery"
+  | "general_agriculture"
+  | "platform_help"
+  | "general_conversation"
+  | "identity"
+  | "unclear";
+
+/** One crop with live open-batch availability (mirrors server AiCropResult). */
+export interface AiCropResult {
+  name: string;
+  category: string;
+  image: string;
+  batchCount: number;
+  totalAvailableKg: number;
+  cheapestPricePerKg: number;
+}
 
 export interface AiBatchResult extends BatchCardData {
   status: "open";
@@ -28,6 +47,9 @@ export interface ChatMessage {
   status?: ChatMessageStatus;
   intent?: ChatIntent;
   batches?: AiBatchResult[];
+  crops?: AiCropResult[];
+  suggestions?: string[];
+  totalAvailableKg?: number;
 }
 
 export interface Conversation {
@@ -49,6 +71,9 @@ export interface SendChatResult {
   reply: string;
   intent: ChatIntent;
   batches: AiBatchResult[];
+  crops?: AiCropResult[];
+  suggestions?: string[];
+  totalAvailableKg?: number;
 }
 
 /** Wire shape of a persisted conversation from `GET /ai/conversations`. */
@@ -58,6 +83,9 @@ export interface ServerConversationMessage {
   createdAt: string;
   intent?: ChatIntent;
   batches?: AiBatchResult[];
+  crops?: AiCropResult[];
+  suggestions?: string[];
+  totalAvailableKg?: number;
 }
 
 export interface ServerConversation {
@@ -83,6 +111,22 @@ export function createId(): string {
 export function deriveConversationTitle(text: string): string {
   const trimmed = text.trim().replace(/\s+/g, " ");
   return trimmed.length > 42 ? `${trimmed.slice(0, 42)}…` : trimmed || "New conversation";
+}
+
+export function isAiCropResult(value: unknown): value is AiCropResult {
+  if (typeof value !== "object" || value === null || Array.isArray(value)) {
+    return false;
+  }
+  const crop = value as Record<string, unknown>;
+  return (
+    typeof crop.name === "string" &&
+    crop.name.length > 0 &&
+    typeof crop.category === "string" &&
+    typeof crop.image === "string" &&
+    Number.isFinite(crop.batchCount) &&
+    Number.isFinite(crop.totalAvailableKg) &&
+    Number.isFinite(crop.cheapestPricePerKg)
+  );
 }
 
 export function isAiBatchResult(value: unknown): value is AiBatchResult {

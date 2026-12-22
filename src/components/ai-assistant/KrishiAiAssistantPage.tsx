@@ -335,6 +335,7 @@ export function KrishiAiAssistantPage() {
               messages={activeMessages}
               isResponding={isResponding}
               onRetry={retryMessage}
+              onSuggestion={handleSuggestionSelect}
             />
 
             <div className="shrink-0 px-3 pt-1 pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:px-6">

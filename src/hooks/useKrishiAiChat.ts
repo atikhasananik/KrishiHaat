@@ -183,6 +183,11 @@ export function useKrishiAiChat({ service = groqChatService }: UseKrishiAiChatOp
           timestamp: new Date().toISOString(),
           intent: result.intent,
           batches: result.batches,
+          ...(result.crops ? { crops: result.crops } : {}),
+          ...(result.suggestions ? { suggestions: result.suggestions } : {}),
+          ...(result.totalAvailableKg !== undefined
+            ? { totalAvailableKg: result.totalAvailableKg }
+            : {}),
         });
       } catch (error) {
         if (seq !== requestSeqRef.current) return;
