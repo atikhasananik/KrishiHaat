@@ -130,7 +130,7 @@ export function ProfileForm() {
         <div className="sm:col-span-2">
           <RegisterInput
             id="profileAddress"
-            label="Delivery address"
+            label={role === "operator" ? "Farm address" : "Delivery address"}
             autoComplete="street-address"
             placeholder="House, road, area"
             value={values.address}
