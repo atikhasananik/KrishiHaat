@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { ArrowRight, Inbox, RefreshCw } from "lucide-react";
+import { ArrowRight, CheckCheck, Inbox, RefreshCw, Trash2 } from "lucide-react";
 import type { Notification } from "@/lib/api";
 import {
   DropdownMenuContent,
@@ -22,21 +22,28 @@ function isSafeInternalPath(link: string | null): link is string {
  * The bell's popup panel: recent notifications with unread treatment,
  * loading/empty/error states, per-item activation (mark read + navigate),
  * and an optional "View all" footer link. Data and polling live in
- * NotificationBell; this component is presentational.
+ * NotificationProvider (via useNotifications); this component is
+ * presentational.
  */
 export function NotificationDropdown({
   items,
+  unreadCount,
   loading,
   error,
   onRetry,
   onActivate,
+  onMarkAllRead,
+  onDelete,
   viewAllHref,
 }: {
   items: Notification[] | null;
+  unreadCount: number;
   loading: boolean;
   error: string | null;
   onRetry: () => void;
   onActivate: (notification: Notification) => void;
+  onMarkAllRead: () => void;
+  onDelete: (notification: Notification) => void;
   viewAllHref?: string;
 }) {
   return (
@@ -45,12 +52,24 @@ export function NotificationDropdown({
       sideOffset={8}
       className="w-[22rem] max-w-[calc(100vw-2rem)] p-2"
     >
-      {/* Base UI's GroupLabel requires a Menu.Group ancestor. */}
-      <DropdownMenuGroup>
-        <DropdownMenuLabel className="px-2.5 py-1.5 text-sm font-semibold text-ink">
-          Notifications
-        </DropdownMenuLabel>
-      </DropdownMenuGroup>
+      <div className="flex items-center justify-between px-2.5 py-1.5">
+        {/* Base UI's GroupLabel requires a Menu.Group ancestor. */}
+        <DropdownMenuGroup>
+          <DropdownMenuLabel className="p-0 text-sm font-semibold text-ink">
+            Notifications
+          </DropdownMenuLabel>
+        </DropdownMenuGroup>
+        {unreadCount > 0 ? (
+          <button
+            type="button"
+            onClick={onMarkAllRead}
+            className="flex items-center gap-1 rounded-md px-1.5 py-1 text-xs font-medium text-brand-900 transition-colors hover:bg-brand-100/70 focus-visible:ring-2 focus-visible:ring-brand-700 focus-visible:outline-none"
+          >
+            <CheckCheck aria-hidden className="size-3.5" />
+            Mark all read
+          </button>
+        ) : null}
+      </div>
       <DropdownMenuSeparator className="bg-line" />
 
       <div className="max-h-[60vh] overflow-y-auto">
@@ -101,16 +120,39 @@ export function NotificationDropdown({
               return (
                 <div key={notification._id}>
                   <DropdownMenuItem
-                    render={
-                      href ? <Link href={href} /> : <button type="button" />
-                    }
+                    render={<div className="flex items-center gap-1" />}
                     onClick={() => onActivate(notification)}
                     className="cursor-pointer p-0 focus:bg-accent"
                   >
-                    <NotificationItem
-                      notification={notification}
-                      className="w-full"
-                    />
+                    {href ? (
+                      <Link href={href} className="min-w-0 flex-1">
+                        <NotificationItem
+                          notification={notification}
+                          className="w-full"
+                        />
+                      </Link>
+                    ) : (
+                      <button
+                        type="button"
+                        className="min-w-0 flex-1 text-left"
+                      >
+                        <NotificationItem
+                          notification={notification}
+                          className="w-full"
+                        />
+                      </button>
+                    )}
+                    <button
+                      type="button"
+                      aria-label={`Delete notification: ${notification.title}`}
+                      onClick={(event) => {
+                        event.stopPropagation();
+                        onDelete(notification);
+                      }}
+                      className="mr-1.5 flex size-7 shrink-0 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-destructive/10 hover:text-destructive focus-visible:ring-2 focus-visible:ring-brand-700 focus-visible:outline-none"
+                    >
+                      <Trash2 aria-hidden className="size-3.5" />
+                    </button>
                   </DropdownMenuItem>
                 </div>
               );

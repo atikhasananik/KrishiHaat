@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { DM_Sans, Sora } from "next/font/google";
+import { NotificationProvider } from "@/components/notifications/notification-provider";
 import { SmoothScrollProvider } from "@/components/providers/SmoothScrollProvider";
 import { ThemeProvider } from "@/components/providers/ThemeProvider";
 import {
@@ -58,7 +59,9 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         className={`${dmSans.variable} ${sora.variable} flex min-h-full flex-col font-sans antialiased`}
       >
         <ThemeProvider>
-          <SmoothScrollProvider>{children}</SmoothScrollProvider>
+          <NotificationProvider>
+            <SmoothScrollProvider>{children}</SmoothScrollProvider>
+          </NotificationProvider>
         </ThemeProvider>
       </body>
     </html>
