@@ -169,6 +169,7 @@
     "users": "Users",
     "batches": "Batches",
     "transactions": "Transactions",
+    "profile": "Profile",
     "details": "Details",
     "roleDashboard": "{role} dashboard",
     "backHome": "Back to home",
