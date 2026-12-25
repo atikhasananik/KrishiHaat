@@ -1,14 +1,13 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { useTranslations } from "next-intl";
 import Link from "next/link";
 import {
   ArrowRight,
   Heart,
   ImageOff,
-  Loader2,
   RefreshCw,
-  Trash2,
   TriangleAlert,
 } from "lucide-react";
 import { toast } from "sonner";
@@ -44,6 +43,7 @@ async function fetchAllEntries(): Promise<WishlistEntry[]> {
 }
 
 export default function WishlistPage() {
+  const t = useTranslations("dashboard");
   const [entries, setEntries] = useState<WishlistEntry[] | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [reloadKey, setReloadKey] = useState(0);
@@ -91,7 +91,7 @@ export default function WishlistPage() {
     setRemovingId(entry.batchId);
     try {
       await remove(entry.batchId);
-      toast.success("Removed from your wishlist.");
+      toast.success(t("removedWishlist"));
     } catch (removeError) {
       toast.error(
         removeError instanceof ApiError
@@ -106,11 +106,11 @@ export default function WishlistPage() {
   return (
     <div className="mx-auto w-full max-w-6xl">
       <DashboardPageHeader
-        title="Wishlist"
-        description="Harvests you saved for later, with their live availability."
+        title={t("wishlist")}
+        description={t("wishlistDescription")}
         actions={
           <Button render={<Link href="/batches" />} className="h-9 gap-1.5 text-[13px]">
-            Explore harvests
+            {t("exploreHarvests")}
             <ArrowRight aria-hidden className="size-3.5" />
           </Button>
         }
@@ -120,7 +120,7 @@ export default function WishlistPage() {
         {loading ? (
           <div
             aria-busy="true"
-            aria-label="Loading wishlist"
+            aria-label={t("loadingWishlist")}
             className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3"
           >
             {[0, 1, 2].map((row) => (
@@ -152,18 +152,18 @@ export default function WishlistPage() {
               className="mt-5 h-9 gap-1.5 text-[13px]"
             >
               <RefreshCw aria-hidden className="size-3.5" />
-              Try again
+              {t("tryAgain")}
             </Button>
           </div>
         ) : visible && visible.length === 0 ? (
           <div className="rounded-2xl border border-line bg-card">
             <EmptyState
               icon={Heart}
-              title="No saved harvests yet"
-              description="Tap the heart on any harvest to save it here and keep track of fresh produce you want to pre-order later."
+              title={t("noSavedHarvests")}
+              description={t("noSavedHarvestsDescription")}
               action={
                 <Button render={<Link href="/batches" />} className="h-9 gap-1.5 text-[13px]">
-                  Explore harvest batches
+                  {t("exploreHarvestBatches")}
                   <ArrowRight aria-hidden className="size-3.5" />
                 </Button>
               }

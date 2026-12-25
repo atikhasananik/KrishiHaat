@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { useTranslations } from "next-intl";
 import { ArrowRight, CheckCheck, Inbox, RefreshCw, Trash2 } from "lucide-react";
 import type { Notification } from "@/lib/api";
 import {
@@ -46,6 +47,7 @@ export function NotificationDropdown({
   onDelete: (notification: Notification) => void;
   viewAllHref?: string;
 }) {
+  const t = useTranslations("notifications");
   return (
     <DropdownMenuContent
       align="end"
@@ -56,7 +58,7 @@ export function NotificationDropdown({
         {/* Base UI's GroupLabel requires a Menu.Group ancestor. */}
         <DropdownMenuGroup>
           <DropdownMenuLabel className="p-0 text-sm font-semibold text-ink">
-            Notifications
+            {t("title")}
           </DropdownMenuLabel>
         </DropdownMenuGroup>
         {unreadCount > 0 ? (
@@ -66,7 +68,7 @@ export function NotificationDropdown({
             className="flex items-center gap-1 rounded-md px-1.5 py-1 text-xs font-medium text-brand-900 transition-colors hover:bg-brand-100/70 focus-visible:ring-2 focus-visible:ring-brand-700 focus-visible:outline-none"
           >
             <CheckCheck aria-hidden className="size-3.5" />
-            Mark all read
+            {t("markAllRead")}
           </button>
         ) : null}
       </div>
@@ -93,7 +95,7 @@ export function NotificationDropdown({
               className="mt-3 justify-center font-medium text-brand-900"
             >
               <RefreshCw aria-hidden className="size-4" />
-              Try again
+              {t("tryAgain")}
             </DropdownMenuItem>
           </div>
         ) : !items || items.length === 0 ? (
@@ -105,10 +107,10 @@ export function NotificationDropdown({
               <Inbox className="size-5 text-brand-900" strokeWidth={1.7} />
             </span>
             <p className="mt-3 text-sm font-medium text-ink">
-              You&apos;re all caught up
+              {t("caughtUp")}
             </p>
             <p className="mt-1 text-xs text-muted-foreground">
-              Order, payment, and harvest updates will appear here.
+              {t("updatesHint")}
             </p>
           </div>
         ) : (
@@ -144,7 +146,7 @@ export function NotificationDropdown({
                     )}
                     <button
                       type="button"
-                      aria-label={`Delete notification: ${notification.title}`}
+                      aria-label={t("delete", { title: notification.title })}
                       onClick={(event) => {
                         event.stopPropagation();
                         onDelete(notification);
@@ -168,7 +170,7 @@ export function NotificationDropdown({
             render={<Link href={viewAllHref} />}
             className="cursor-pointer justify-between px-2.5 py-2 text-sm font-medium text-brand-900"
           >
-            View all notifications
+            {t("viewAll")}
             <ArrowRight aria-hidden className="size-4" />
           </DropdownMenuItem>
         </>

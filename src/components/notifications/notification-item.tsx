@@ -11,6 +11,7 @@ import {
   XCircle,
 } from "lucide-react";
 import type { Notification, NotificationType } from "@/lib/api";
+import { useLocale, useTranslations } from "next-intl";
 import { cn } from "@/lib/utils";
 
 const TYPE_ICON: Record<NotificationType, LucideIcon> = {
@@ -58,6 +59,8 @@ export function NotificationItem({
   notification: Notification;
   className?: string;
 }) {
+  const t = useTranslations("notifications");
+  const locale = useLocale();
   const Icon = TYPE_ICON[notification.type];
   const unread = !notification.isRead;
 
@@ -92,7 +95,7 @@ export function NotificationItem({
             dateTime={notification.createdAt}
             className="shrink-0 text-[11px] text-muted-foreground"
           >
-            {formatRelativeTime(notification.createdAt)}
+            {formatRelativeTime(notification.createdAt, locale)}
           </time>
         </div>
         <p className="mt-0.5 line-clamp-2 text-[13px] leading-snug text-muted-foreground">
@@ -101,7 +104,7 @@ export function NotificationItem({
       </div>
       {unread ? (
         <span
-          aria-label="Unread"
+          aria-label={t("unread")}
           className="mt-2 size-2 shrink-0 rounded-full bg-brand-700"
         />
       ) : null}

@@ -1,6 +1,7 @@
 "use client";
 
 import * as React from "react";
+import { useTranslations } from "next-intl";
 import { Loader2 } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
@@ -20,6 +21,7 @@ import { validateProfile, type ProfileErrors, type ProfileValues } from "./profi
  * crop/batch images) until upload storage exists.
  */
 export function ProfileForm() {
+  const t = useTranslations("dashboard");
   const { data: session, refetch } = useSession();
   const user = session?.user;
   const role = normalizeDashboardRole(user?.role);
@@ -62,11 +64,11 @@ export function ProfileForm() {
     setSaving(false);
 
     if (error) {
-      toast.error(error.message || "Could not save your profile. Try again.");
+      toast.error(error.message || t("couldNotSaveProfile"));
       return;
     }
 
-    toast.success("Profile updated");
+    toast.success(t("profileUpdated"));
     await refetch();
   };
 
@@ -89,7 +91,7 @@ export function ProfileForm() {
         <div className="sm:col-span-2">
           <RegisterInput
             id="profileName"
-            label="Full name"
+            label={t("fullName")}
             required
             autoComplete="name"
             value={values.name}
@@ -99,7 +101,7 @@ export function ProfileForm() {
         </div>
         <div className="sm:col-span-2">
           <ImageUploadField
-            label="Profile picture"
+            label={t("profilePicture")}
             upload={uploadProfileImage}
             uploadedUrl={values.image}
             onUploadedUrlChange={(url) => set("image", url)}
@@ -109,19 +111,19 @@ export function ProfileForm() {
         </div>
         <RegisterInput
           id="profilePhone"
-          label="Phone number"
+          label={t("phone")}
           type="tel"
           inputMode="tel"
           autoComplete="tel"
           placeholder="01712345678"
           value={values.phone}
           error={errors.phone}
-          helper="Buyers and operators use this to reach you."
+          helper={t("phoneHelper")}
           onChange={(event) => set("phone", event.target.value)}
         />
         <DistrictSelect
           id="profileDistrict"
-          label="District"
+          label={t("district")}
           districts={[...DISTRICTS]}
           value={values.district}
           error={errors.district}
@@ -130,9 +132,9 @@ export function ProfileForm() {
         <div className="sm:col-span-2">
           <RegisterInput
             id="profileAddress"
-            label={role === "operator" ? "Farm address" : "Delivery address"}
+            label={role === "operator" ? t("farmAddress") : t("deliveryAddress")}
             autoComplete="street-address"
-            placeholder="House, road, area"
+            placeholder={t("deliveryAddressPlaceholder")}
             value={values.address}
             error={errors.address}
             onChange={(event) => set("address", event.target.value)}
@@ -142,7 +144,7 @@ export function ProfileForm() {
           <div className="sm:col-span-2">
             <RegisterInput
               id="profileFarmName"
-              label="Farm / group name"
+              label={t("farmGroup")}
               required
               value={values.farmName}
               error={errors.farmName}
@@ -160,16 +162,16 @@ export function ProfileForm() {
           disabled={saving}
           className="h-9 text-[13px]"
         >
-          Reset
+          {t("reset")}
         </Button>
         <Button type="submit" disabled={saving || imageUploading} className="h-9 gap-1.5 px-4 text-[13px]">
           {saving ? (
             <>
               <Loader2 aria-hidden className="animate-spin motion-reduce:animate-none" />
-              Saving…
+              {t("saving")}
             </>
           ) : (
-            "Save changes"
+            t("saveChanges")
           )}
         </Button>
       </div>

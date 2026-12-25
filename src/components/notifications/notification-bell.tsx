@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useState } from "react";
+import { useTranslations } from "next-intl";
 import { Bell } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
@@ -33,6 +34,7 @@ export function NotificationBell({ viewAllHref }: { viewAllHref?: string }) {
 }
 
 function NotificationBellInner({ viewAllHref }: { viewAllHref?: string }) {
+  const t = useTranslations("notifications");
   const { items, unreadCount, loading, error, refresh, markRead, markAllRead, remove } =
     useNotifications();
   const [open, setOpen] = useState(false);
@@ -46,8 +48,8 @@ function NotificationBellInner({ viewAllHref }: { viewAllHref?: string }) {
   );
 
   const label = unreadCount
-    ? `Notifications, ${unreadCount} unread`
-    : "Notifications";
+    ? t("unreadCount", { count: unreadCount })
+    : t("title");
 
   return (
     <DropdownMenu open={open} onOpenChange={handleOpenChange}>
