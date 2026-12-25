@@ -17,6 +17,7 @@ import { StatusBadge } from "@/components/dashboard/shared/status-badge";
 import { StockProgress } from "@/components/dashboard/shared/stock-progress";
 import { PreOrderForm } from "./pre-order-form";
 import { BatchReviews } from "./batch-reviews";
+import { WishlistButton } from "@/components/wishlist/wishlist-button";
 import { FarmRating } from "./farm-rating";
 import { formatBdt, formatDate } from "@/lib/dashboard/format";
 import { getBatchServer } from "@/lib/api/server";
@@ -99,11 +100,15 @@ export async function BatchDetails({ id }: { id: string }) {
       <div className="mt-6 grid gap-8 lg:grid-cols-[1.05fr_0.95fr] lg:items-start">
         <div>
           <GsapReveal>
-            <div className="aspect-[4/3] overflow-hidden rounded-2xl border border-line bg-sand">
+            <div className="relative aspect-[4/3] overflow-hidden rounded-2xl border border-line bg-sand">
               <img
                 src={batch.image}
                 alt={`${batch.cropName} harvest from ${batch.farmName}`}
                 className="size-full object-cover"
+              />
+              <WishlistButton
+                batchId={batch._id}
+                className="absolute top-3 right-3 z-10"
               />
             </div>
           </GsapReveal>

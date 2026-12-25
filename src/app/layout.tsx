@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { DM_Sans, Sora } from "next/font/google";
 import { NotificationProvider } from "@/components/notifications/notification-provider";
+import { WishlistProvider } from "@/components/wishlist/wishlist-provider";
 import { SmoothScrollProvider } from "@/components/providers/SmoothScrollProvider";
 import { ThemeProvider } from "@/components/providers/ThemeProvider";
 import {
@@ -60,7 +61,9 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       >
         <ThemeProvider>
           <NotificationProvider>
-            <SmoothScrollProvider>{children}</SmoothScrollProvider>
+            <WishlistProvider>
+              <SmoothScrollProvider>{children}</SmoothScrollProvider>
+            </WishlistProvider>
           </NotificationProvider>
         </ThemeProvider>
       </body>

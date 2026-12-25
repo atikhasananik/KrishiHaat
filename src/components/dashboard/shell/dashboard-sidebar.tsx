@@ -17,6 +17,7 @@ import {
   SidebarMenuBadge,
   useSidebar,
 } from "@/components/ui/sidebar";
+import { useWishlist } from "@/hooks/use-wishlist";
 import { cn } from "@/lib/utils";
 import {
   DASHBOARD_NAV,
@@ -40,6 +41,7 @@ export function DashboardSidebar({
 }) {
   const pathname = usePathname();
   const { setOpenMobile, isMobile } = useSidebar();
+  const { count: wishlistCount } = useWishlist();
 
   const closeOnNavigate = () => {
     if (isMobile) setOpenMobile(false);
@@ -127,6 +129,11 @@ export function DashboardSidebar({
                       {locked ? (
                         <SidebarMenuBadge aria-hidden>
                           <Lock className="size-3" />
+                        </SidebarMenuBadge>
+                      ) : item.href === "/dashboard/user/wishlist" &&
+                        wishlistCount > 0 ? (
+                        <SidebarMenuBadge>
+                          {wishlistCount > 99 ? "99+" : wishlistCount}
                         </SidebarMenuBadge>
                       ) : null}
                     </SidebarMenuItem>

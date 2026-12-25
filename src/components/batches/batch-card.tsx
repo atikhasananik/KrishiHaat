@@ -3,6 +3,7 @@ import { CalendarDays, MapPin } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { RemoteImage } from "@/components/dashboard/shared/remote-image";
 import { StockProgress } from "@/components/dashboard/shared/stock-progress";
+import { WishlistButton } from "@/components/wishlist/wishlist-button";
 import { FarmRating } from "./farm-rating";
 import { formatBdt, formatDate } from "@/lib/dashboard/format";
 import type { BatchCardData } from "@/lib/api";
@@ -20,8 +21,12 @@ export function BatchCard({ batch }: { batch: BatchCardData }) {
         <span className="absolute top-3 left-3 rounded-full bg-card/95 px-2.5 py-1 text-[11px] font-medium text-brand-900">
           {batch.category}
         </span>
+        <WishlistButton
+          batchId={batch._id}
+          className="absolute top-3 right-3 z-10"
+        />
         {batch.soldOut ? (
-          <span className="absolute top-3 right-3 rounded-full bg-brand-950 px-2.5 py-1 text-[11px] font-medium text-cream">
+          <span className="absolute top-12 right-3 rounded-full bg-brand-950 px-2.5 py-1 text-[11px] font-medium text-cream">
             Sold Out
           </span>
         ) : null}

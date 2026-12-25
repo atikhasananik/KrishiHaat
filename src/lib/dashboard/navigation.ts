@@ -1,5 +1,6 @@
 import {
   CreditCard,
+  Heart,
   LayoutDashboard,
   Leaf,
   Package,
@@ -73,6 +74,11 @@ export const DASHBOARD_NAV: Record<DashboardRole, DashboardNavSection[]> = {
           label: "Payments",
           href: "/dashboard/user/payments",
           icon: CreditCard,
+        },
+        {
+          label: "Wishlist",
+          href: "/dashboard/user/wishlist",
+          icon: Heart,
         },
       ],
     },
