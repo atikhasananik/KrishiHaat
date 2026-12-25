@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { useSession } from "@/lib/auth/auth-client";
 import { Leaf, Plus, RefreshCw, TriangleAlert } from "lucide-react";
 import { toast } from "sonner";
+import { useTranslations } from "next-intl";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { DashboardPageHeader } from "@/components/dashboard/shared/dashboard-page-header";
@@ -12,18 +13,18 @@ import { CropFormDialog } from "@/components/dashboard/admin/crops/crop-form-dia
 import { CropsTable } from "@/components/dashboard/admin/crops/crops-table";
 import { DeleteCropDialog } from "@/components/dashboard/admin/crops/delete-crop-dialog";
 import {
-  ApiError,
   deleteCrop,
   listAdminCrops,
   updateCrop,
   type Crop,
 } from "@/lib/api";
 
-function messageFor(error: unknown, fallback: string) {
-  return error instanceof ApiError ? error.message : fallback;
+function messageFor(_error: unknown, fallback: string) {
+  return fallback;
 }
 
 export default function AdminCropsPage() {
+  const t = useTranslations("adminDashboard");
   const [crops, setCrops] = useState<Crop[] | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [reloadKey, setReloadKey] = useState(0);
@@ -46,7 +47,7 @@ export default function AdminCropsPage() {
       } catch (loadError) {
         if (!cancelled) {
           setError(
-            messageFor(loadError, "Could not load the crop catalogue."),
+            messageFor(loadError, t("couldNotLoadCropCatalogue")),
           );
         }
       }
@@ -54,7 +55,7 @@ export default function AdminCropsPage() {
     return () => {
       cancelled = true;
     };
-  }, [reloadKey, session?.user.id, isPending, session]);
+  }, [reloadKey, session?.user.id, isPending, session, t]);
 
   const refresh = () => setReloadKey((key) => key + 1);
 
@@ -62,10 +63,10 @@ export default function AdminCropsPage() {
     setBusyId(crop._id);
     try {
       await updateCrop(crop._id, { isActive: !crop.isActive });
-      toast.success(crop.isActive ? "Crop deactivated" : "Crop activated");
+      toast.success(crop.isActive ? t("cropDeactivated") : t("cropActivated"));
       refresh();
     } catch (toggleError) {
-      toast.error(messageFor(toggleError, "Could not update the crop."));
+      toast.error(messageFor(toggleError, t("couldNotUpdateCrop")));
     } finally {
       setBusyId(null);
     }
@@ -74,10 +75,10 @@ export default function AdminCropsPage() {
   const confirmDelete = async (crop: Crop) => {
     try {
       await deleteCrop(crop._id);
-      toast.success("Crop deleted");
+      toast.success(t("cropDeleted"));
       refresh();
     } catch (deleteError) {
-      toast.error(messageFor(deleteError, "Could not delete the crop."));
+      toast.error(messageFor(deleteError, t("couldNotDeleteCrop")));
     }
   };
 
@@ -86,22 +87,22 @@ export default function AdminCropsPage() {
   return (
     <div className="mx-auto w-full max-w-6xl">
       <DashboardPageHeader
-        title="Crops"
-        description="The master catalogue every harvest is built from. Deactivate a crop to retire it without losing history."
+        title={t("crops")}
+        description={t("cropsDescription")}
         actions={
           <Button
             onClick={() => setEditor({ crop: null })}
             className="h-9 gap-1.5 text-[13px]"
           >
             <Plus aria-hidden className="size-3.5" />
-            Add crop
+            {t("addCrop")}
           </Button>
         }
       />
 
       <div className="mt-6 overflow-hidden rounded-2xl border border-line bg-card">
         {loading ? (
-          <div aria-busy="true" aria-label="Loading crops" className="p-4 md:p-5">
+          <div aria-busy="true" aria-label={t("loadingCrops")} className="p-4 md:p-5">
             <div className="grid gap-3 md:hidden" aria-hidden="true">
               {[0, 1, 2].map((row) => (
                 <div key={row} className="space-y-2.5 rounded-xl border border-line p-3">
@@ -135,7 +136,7 @@ export default function AdminCropsPage() {
               />
             </span>
             <h2 className="font-display mt-4 text-base font-semibold text-brand-900">
-              The catalogue didn&rsquo;t load
+              {t("catalogueDidNotLoad")}
             </h2>
             <p className="mt-1.5 max-w-sm text-sm text-muted-foreground">
               {error}
@@ -146,21 +147,21 @@ export default function AdminCropsPage() {
               className="mt-5 h-9 gap-1.5 text-[13px]"
             >
               <RefreshCw aria-hidden className="size-3.5" />
-              Try again
+              {t("tryAgain")}
             </Button>
           </div>
         ) : crops && crops.length === 0 ? (
           <EmptyState
             icon={Leaf}
-            title="No crops in the catalogue yet"
-            description="Add the first crop so verified operators can publish harvests from it."
+            title={t("noCrops")}
+            description={t("noCropsDescription")}
             action={
               <Button
                 onClick={() => setEditor({ crop: null })}
                 className="h-9 gap-1.5 text-[13px]"
               >
                 <Plus aria-hidden className="size-3.5" />
-                Add crop
+                {t("addCrop")}
               </Button>
             }
           />

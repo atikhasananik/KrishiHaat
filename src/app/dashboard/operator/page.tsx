@@ -18,10 +18,19 @@ import { AccountIdentityCard } from "@/components/dashboard/shared/account-ident
 import { ProfileCompletenessCard } from "@/components/dashboard/shared/profile-completeness-card";
 import { StatLedger } from "@/components/dashboard/shared/stat-ledger";
 import { useSession } from "@/lib/auth/auth-client";
-import { firstName, formatBdt, formatDate } from "@/lib/dashboard/format";
+import { formatBdt, formatDate } from "@/lib/dashboard/format";
 import { getOperatorStats, type OperatorStats } from "@/lib/api";
+import { useLocale, useTranslations } from "next-intl";
+import { INTL_LOCALES } from "@/i18n/config";
+import { districtMessageKey } from "@/lib/districts";
 
 export default function OperatorDashboardPage() {
+  const t = useTranslations("operatorDashboard");
+  const tDashboard = useTranslations("dashboard");
+  const tDistricts = useTranslations("districts");
+  const locale = useLocale();
+  const numberLocale = INTL_LOCALES[locale as keyof typeof INTL_LOCALES].number;
+  const dateLocale = INTL_LOCALES[locale as keyof typeof INTL_LOCALES].date;
   const { data: session } = useSession();
   const user = session?.user;
 
@@ -41,31 +50,32 @@ export default function OperatorDashboardPage() {
         }
       } catch {
         if (!cancelled) {
-          setStatsError("Your harvest numbers could not be loaded.");
+          setStatsError(t("loadNumbersFailed"));
         }
       }
     })();
     return () => {
       cancelled = true;
     };
-  }, [reloadKey, user?.id, user]);
+  }, [reloadKey, user?.id, user, t]);
 
   if (!user) return null;
 
   const verified = !!user.isVerified;
+  const greetingName = user.name.trim().split(/\s+/)[0] || t("there");
 
   return (
     <div className="mx-auto w-full max-w-6xl">
       <DashboardPageHeader
-        title={`Welcome back, ${firstName(user.name)}`}
-        description="Your farm account, verification state and harvest activity."
+        title={t("welcomeBack", { name: greetingName })}
+        description={t("dashboardDescription")}
         actions={
           <Button
             render={<Link href="/dashboard/profile" />}
             variant="outline"
             className="h-9 text-[13px]"
           >
-            Farm profile
+            {t("farmProfile")}
           </Button>
         }
       />
@@ -74,9 +84,8 @@ export default function OperatorDashboardPage() {
         <div className="mt-5 flex items-start gap-3 rounded-2xl border border-harvest/35 bg-harvest/10 px-4 py-3.5 text-sm text-warning">
           <ShieldAlert aria-hidden className="mt-0.5 size-4 shrink-0" />
           <p className="leading-relaxed">
-            <span className="font-semibold">Verification pending.</span> An
-            admin reviews farmer accounts before harvest listings go live. You
-            can complete your farm profile now.
+            <span className="font-semibold">{t("verificationPending")}</span>{" "}
+            {t("verificationPendingDescription")}
           </p>
         </div>
       ) : null}
@@ -91,37 +100,37 @@ export default function OperatorDashboardPage() {
               className="h-8 gap-1.5 text-xs"
             >
               <RefreshCw aria-hidden className="size-3.5" />
-              Try again
+              {t("tryAgain")}
             </Button>
           </div>
         ) : stats ? (
           <StatLedger
             items={[
               {
-                label: "Total batches",
+                label: t("totalHarvests"),
                 value: stats.totalHarvests,
-                hint: `${stats.openHarvests} open now`,
+                hint: t("openNow", { count: stats.openHarvests }),
                 icon: Sprout,
               },
               {
-                label: "Open batches",
+                label: t("openHarvests"),
                 value: stats.openHarvests,
-                hint: "Accepting pre-orders",
+                hint: t("acceptingPreorders"),
               },
               {
-                label: "Total kg sold",
+                label: t("totalKgSold"),
                 value: stats.totalKgSold,
-                hint: "Paid pre-orders",
+                hint: t("paidPreorders"),
               },
               {
-                label: "Total revenue",
-                value: formatBdt(stats.totalRevenue),
-                hint: "Validated payments",
+                label: t("totalRevenue"),
+                value: formatBdt(stats.totalRevenue, numberLocale),
+                hint: t("validatedPayments"),
               },
             ]}
           />
         ) : (
-          <Skeleton aria-busy="true" className="h-[122px] w-full rounded-2xl" />
+          <Skeleton aria-busy="true" aria-label={t("loadingNumbers")} className="h-[122px] w-full rounded-2xl" />
         )}
       </div>
 
@@ -134,44 +143,44 @@ export default function OperatorDashboardPage() {
             role: "operator",
           }}
           items={[
-            { label: "Farm / group", value: user.farmName || "Not added yet" },
-            { label: "District", value: user.district || "Not added yet" },
-            { label: "Phone", value: user.phone || "Not added yet" },
+            { label: tDashboard("farmGroup"), value: user.farmName || tDashboard("notAdded") },
+            { label: tDashboard("district"), value: user.district ? tDistricts(districtMessageKey(user.district)) : tDashboard("notAdded") },
+            { label: tDashboard("phone"), value: user.phone || tDashboard("notAdded") },
             {
-              label: "Verification",
+              label: t("verification"),
               value: verified ? (
                 <Badge
                   variant="secondary"
                   className="bg-brand-100 text-brand-900"
                 >
                   <ShieldCheck aria-hidden className="size-3" />
-                  Verified
+                  {tDashboard("verified")}
                 </Badge>
               ) : (
                 <Badge variant="secondary" className="bg-warning-soft text-warning">
-                  Pending review
+                  {tDashboard("pendingReview")}
                 </Badge>
               ),
             },
-            { label: "Member since", value: formatDate(user.createdAt) },
+            { label: tDashboard("memberSince"), value: formatDate(user.createdAt, dateLocale) },
           ]}
         />
         <ProfileCompletenessCard
           fields={[
-            { label: "Name", done: !!user.name },
-            { label: "Farm / group name", done: !!user.farmName },
-            { label: "Phone number", done: !!user.phone },
-            { label: "District", done: !!user.district },
-            { label: "Account verified", done: verified },
+            { label: t("name"), done: !!user.name },
+            { label: t("farmGroupName"), done: !!user.farmName },
+            { label: t("phoneNumber"), done: !!user.phone },
+            { label: tDashboard("district"), done: !!user.district },
+            { label: t("accountVerified"), done: verified },
           ]}
         />
       </div>
 
       <div className="mt-5 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-line bg-card px-5 py-4">
         <div>
-          <h2 className="text-sm font-semibold text-ink">Harvest listings</h2>
+          <h2 className="text-sm font-semibold text-ink">{t("harvestListings")}</h2>
           <p className="mt-0.5 text-xs text-muted-foreground">
-            Publish, edit and retire the harvests buyers can pre-order.
+            {t("harvestListingsDescription")}
           </p>
         </div>
         <div className="flex flex-wrap gap-2">
@@ -180,7 +189,7 @@ export default function OperatorDashboardPage() {
             variant="outline"
             className="h-9 gap-1.5 text-[13px]"
           >
-            Manage harvests
+            {t("manageHarvests")}
             <ArrowRight aria-hidden className="size-3.5" />
           </Button>
           {verified ? (
@@ -189,16 +198,16 @@ export default function OperatorDashboardPage() {
               className="h-9 gap-1.5 text-[13px]"
             >
               <Plus aria-hidden className="size-3.5" />
-              Add harvest
+              {t("addHarvest")}
             </Button>
           ) : (
             <Button
               disabled
-              title="Available after verification"
+              title={t("availableAfterVerification")}
               className="h-9 gap-1.5 text-[13px]"
             >
               <Plus aria-hidden className="size-3.5" />
-              Add harvest
+              {t("addHarvest")}
             </Button>
           )}
         </div>

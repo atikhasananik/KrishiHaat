@@ -18,6 +18,7 @@ import {
 } from "@/components/ui/dialog";
 import { BatchForm } from "@/components/dashboard/operator/batch-form";
 import type { Batch } from "@/lib/api";
+import { useTranslations } from "next-intl";
 
 export function EditBatchDialog({
   batch,
@@ -28,14 +29,15 @@ export function EditBatchDialog({
   onClose: () => void;
   onSaved: () => void;
 }) {
+  const t = useTranslations("operatorDashboard");
   if (!batch) return null;
   return (
         <Dialog open onOpenChange={(open) => { if (!open) onClose(); }}>
           <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-2xl">
             <DialogHeader>
-              <DialogTitle>Edit harvest</DialogTitle>
+              <DialogTitle>{t("editHarvest")}</DialogTitle>
               <DialogDescription>
-                Only open harvests can be edited. Stock already ordered is protected.
+                {t("editHarvestDescription")}
               </DialogDescription>
             </DialogHeader>
             <BatchForm
@@ -60,18 +62,19 @@ export function DeleteBatchDialog({
   onClose: () => void;
   onConfirm: () => void;
 }) {
+  const t = useTranslations("operatorDashboard");
   if (!batch) return null;
   return (
         <AlertDialog open onOpenChange={(open) => { if (!open && !busy) onClose(); }}>
           <AlertDialogContent>
             <AlertDialogHeader>
-              <AlertDialogTitle>Delete “{batch.title}”?</AlertDialogTitle>
+              <AlertDialogTitle>{t("deleteHarvestQuestion", { title: batch.title })}</AlertDialogTitle>
               <AlertDialogDescription>
-                This removes the harvest permanently. Harvests with confirmed orders are refused by the server.
+                {t("deleteConfirmation")}
               </AlertDialogDescription>
             </AlertDialogHeader>
             <AlertDialogFooter>
-              <AlertDialogCancel disabled={busy}>Cancel</AlertDialogCancel>
+              <AlertDialogCancel disabled={busy}>{t("cancel")}</AlertDialogCancel>
               <AlertDialogAction
                 variant="destructive"
                 disabled={busy}
@@ -84,10 +87,10 @@ export function DeleteBatchDialog({
                 {busy ? (
                   <>
                     <Loader2 aria-hidden className="animate-spin motion-reduce:animate-none" />
-                    Deleting…
+                    {t("deleting")}
                   </>
                 ) : (
-                  "Delete harvest"
+                  t("deleteHarvest")
                 )}
               </AlertDialogAction>
             </AlertDialogFooter>
@@ -107,20 +110,19 @@ export function CancelBatchDialog({
   onClose: () => void;
   onConfirm: () => void;
 }) {
+  const t = useTranslations("operatorDashboard");
   if (!batch) return null;
   return (
         <AlertDialog open onOpenChange={(open) => { if (!open && !busy) onClose(); }}>
           <AlertDialogContent>
             <AlertDialogHeader>
-              <AlertDialogTitle>Cancel “{batch.title}”?</AlertDialogTitle>
+              <AlertDialogTitle>{t("cancelHarvestQuestion", { title: batch.title })}</AlertDialogTitle>
               <AlertDialogDescription>
-                Paid orders for this harvest become Refund Pending and its
-                stock closes. Orders that were never paid are left untouched.
-                This cannot be undone.
+                {t("cancelConfirmation")}
               </AlertDialogDescription>
             </AlertDialogHeader>
             <AlertDialogFooter>
-              <AlertDialogCancel disabled={busy}>Keep harvest</AlertDialogCancel>
+              <AlertDialogCancel disabled={busy}>{t("keepHarvest")}</AlertDialogCancel>
               <AlertDialogAction
                 variant="destructive"
                 disabled={busy}
@@ -133,10 +135,10 @@ export function CancelBatchDialog({
                 {busy ? (
                   <>
                     <Loader2 aria-hidden className="animate-spin motion-reduce:animate-none" />
-                    Cancelling…
+                    {t("cancelling")}
                   </>
                 ) : (
-                  "Cancel harvest"
+                  t("cancelHarvest")
                 )}
               </AlertDialogAction>
             </AlertDialogFooter>

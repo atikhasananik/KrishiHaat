@@ -6,13 +6,15 @@ import { AuthBrandPanel } from "@/components/auth/AuthBrandPanel";
 import { AuthSplitLayout } from "@/components/auth/AuthSplitLayout";
 import { buildPageMetadata } from "@/lib/seo/metadata";
 
-export const metadata: Metadata = buildPageMetadata({
-  title: "Create Account",
-  description:
-    "Create a KrishiHaat account to pre-order fresh harvests as a buyer or sell your harvests as a verified farmer group.",
-  path: "/register",
-  noIndex: true,
-});
+export async function generateMetadata(): Promise<Metadata> {
+  const t = await getTranslations("auth");
+  return buildPageMetadata({
+    title: t("registerMetadataTitle"),
+    description: t("registerMetadataDescription"),
+    path: "/register",
+    noIndex: true,
+  });
+}
 
 /**
  * Registration page (P-07) — refined per owner direction: desktop

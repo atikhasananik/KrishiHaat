@@ -89,6 +89,7 @@ export function UserMenu({
   profileHref?: string;
 }) {
   const t = useTranslations("common");
+  const name = user.name || t("accountNameFallback");
   return (
     <DropdownMenu>
       <DropdownMenuTrigger
@@ -98,16 +99,16 @@ export function UserMenu({
             className="h-11 gap-2 rounded-full pr-3 pl-1 hover:bg-brand-100/70"
           />
         }
-        aria-label={t("accountMenu", { name: user.name })}
+        aria-label={t("accountMenu", { name })}
       >
         <Avatar className="size-9">
           {user.image ? <AvatarImage src={user.image} alt="" /> : null}
           <AvatarFallback className="bg-brand-100 text-sm font-semibold text-brand-900">
-            {getInitials(user.name)}
+            {getInitials(name)}
           </AvatarFallback>
         </Avatar>
         <span className="hidden max-w-[12rem] truncate text-sm font-medium text-ink sm:inline">
-          {user.name}
+          {name}
         </span>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" sideOffset={8} className="w-72 p-2">
@@ -116,12 +117,12 @@ export function UserMenu({
             <Avatar size="lg">
               {user.image ? <AvatarImage src={user.image} alt="" /> : null}
               <AvatarFallback className="bg-brand-100 text-sm font-semibold text-brand-900">
-                {getInitials(user.name)}
+                {getInitials(name)}
               </AvatarFallback>
             </Avatar>
             <span className="min-w-0 flex-1">
               <span className="block truncate text-sm font-medium text-foreground">
-                {user.name}
+                {name}
               </span>
               {user.email ? (
                 <span className="mt-0.5 block truncate text-xs font-normal text-muted-foreground">

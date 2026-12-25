@@ -1,6 +1,7 @@
 "use client";
 
 import * as React from "react";
+import { useTranslations } from "next-intl";
 import type { ChatMessage } from "@/lib/ai-assistant/types";
 import { KrishiAiMessageBubble } from "./KrishiAiMessageBubble";
 import { KrishiAiTypingIndicator } from "./KrishiAiTypingIndicator";
@@ -29,6 +30,7 @@ export function KrishiAiMessageList({
   onRetry,
   onSuggestion,
 }: KrishiAiMessageListProps) {
+  const t = useTranslations("aiAssistant");
   const scrollRef = React.useRef<HTMLDivElement>(null);
   const stickToBottomRef = React.useRef(true);
   const lastMessageCountRef = React.useRef(messages.length);
@@ -68,7 +70,7 @@ export function KrishiAiMessageList({
       onScroll={handleScroll}
       data-lenis-prevent
       role="log"
-      aria-label="Conversation with Krishi AI"
+      aria-label={t("conversation")}
       aria-live="polite"
       className="min-h-0 flex-1 overflow-y-auto [scrollbar-width:thin]"
     >

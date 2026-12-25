@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { ArrowUp } from "lucide-react";
+import { useTranslations } from "next-intl";
 
 /**
  * Floating back-to-top button (DESIGN-DIRECTION §8, register C21).
@@ -11,6 +12,7 @@ import { ArrowUp } from "lucide-react";
  * translate only) — it answers the user's scroll action.
  */
 export function BackToTopButton() {
+  const t = useTranslations("common");
   const reduceMotion = useReducedMotion() ?? false;
   const [visible, setVisible] = useState(false);
 
@@ -34,7 +36,7 @@ export function BackToTopButton() {
         <motion.button
           type="button"
           onClick={scrollToTop}
-          aria-label="Back to top"
+          aria-label={t("backToTop")}
           initial={reduceMotion ? { opacity: 0 } : { opacity: 0, y: 8 }}
           animate={{ opacity: 1, y: 0 }}
           exit={reduceMotion ? { opacity: 0 } : { opacity: 0, y: 8 }}

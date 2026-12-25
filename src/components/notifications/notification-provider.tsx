@@ -9,7 +9,6 @@ import {
   type ReactNode,
 } from "react";
 import {
-  ApiError,
   deleteNotification,
   listNotifications,
   markAllNotificationsRead,
@@ -17,6 +16,7 @@ import {
   type Notification,
 } from "@/lib/api";
 import { useSession } from "@/lib/auth/auth-client";
+import { useTranslations } from "next-intl";
 
 const POLL_INTERVAL_MS = 10_000;
 const PAGE_SIZE = 20;
@@ -73,6 +73,7 @@ export function NotificationProvider({ children }: { children: ReactNode }) {
 }
 
 function NotificationStore({ children }: { children: ReactNode }) {
+  const t = useTranslations("notifications");
   const [items, setItems] = useState<Notification[] | null>(null);
   const [unreadCount, setUnreadCount] = useState(0);
   const [loading, setLoading] = useState(false);
@@ -98,19 +99,15 @@ function NotificationStore({ children }: { children: ReactNode }) {
       setItems(page.notifications);
       setUnreadCount(page.unreadCount);
       setError(null);
-    } catch (fetchError) {
+    } catch {
       if (!hasLoadedRef.current) {
-        setError(
-          fetchError instanceof ApiError
-            ? fetchError.message
-            : "Could not load notifications.",
-        );
+        setError(t("couldNotLoad"));
       }
     } finally {
       inFlightRef.current = false;
       setLoading(false);
     }
-  }, []);
+  }, [t]);
 
   // Poll every 10s while visible, refetch immediately on tab focus /
   // visibility return. Fetching lives in timer/listener callbacks

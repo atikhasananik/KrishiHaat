@@ -48,7 +48,14 @@ export function ProfileForm() {
     event.preventDefault();
     if (saving || imageUploading) return;
 
-    const nextErrors = validateProfile(values, role);
+    const nextErrors = validateProfile(values, role, {
+      nameRequired: t("validationNameRequired"),
+      nameTooShort: t("validationNameTooShort"),
+      phoneInvalid: t("validationPhoneInvalid"),
+      imageInvalid: t("validationImageInvalid"),
+      districtInvalid: t("validationDistrictInvalid"),
+      farmNameRequired: t("validationFarmNameRequired"),
+    });
     setErrors(nextErrors);
     if (Object.values(nextErrors).some(Boolean)) return;
 
@@ -64,7 +71,7 @@ export function ProfileForm() {
     setSaving(false);
 
     if (error) {
-      toast.error(error.message || t("couldNotSaveProfile"));
+      toast.error(t("couldNotSaveProfile"));
       return;
     }
 

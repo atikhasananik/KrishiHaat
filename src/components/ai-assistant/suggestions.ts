@@ -15,35 +15,29 @@ import {
  * verified to route to the intended backend handler.
  */
 export interface SuggestedPrompt {
-  label: string;
-  prompt: string;
+  id: "help" | "exploreCrops" | "howItWorks" | "cheapestBatch" | "nearGazipur";
   icon: LucideIcon;
 }
 
 export const WELCOME_SUGGESTIONS: SuggestedPrompt[] = [
   {
-    label: "What can you help me with?",
-    prompt: "What can you help me with?",
+    id: "help",
     icon: Sparkles,
   },
   {
-    label: "Explore available crops",
-    prompt: "Explore available crops.",
+    id: "exploreCrops",
     icon: Sun,
   },
   {
-    label: "How does KrishiHaat work?",
-    prompt: "How does KrishiHaat work?",
+    id: "howItWorks",
     icon: ShoppingBasket,
   },
   {
-    label: "Show the cheapest available batch",
-    prompt: "Show the cheapest available batch.",
+    id: "cheapestBatch",
     icon: Scale,
   },
   {
-    label: "Find vegetables near Gazipur",
-    prompt: "Show vegetables from Gazipur.",
+    id: "nearGazipur",
     icon: MapPin,
   },
 ];

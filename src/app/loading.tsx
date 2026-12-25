@@ -1,11 +1,13 @@
 import { Sprout } from "lucide-react";
+import { getTranslations } from "next-intl/server";
 
 /**
  * Global route-transition fallback. Lightweight and layout-stable: fixed
  * viewport height, no content jump, and animation only runs when the user
  * has not requested reduced motion.
  */
-export default function Loading() {
+export default async function Loading() {
+  const t = await getTranslations("system");
   return (
     <div
       role="status"
@@ -30,7 +32,7 @@ export default function Loading() {
           KrishiHaat
         </p>
         <p className="mt-2 text-xs text-muted-foreground">
-          Loading fresh harvests…
+          {t("loadingHarvests")}
         </p>
       </div>
 
@@ -41,7 +43,7 @@ export default function Loading() {
         <div className="h-full w-2/3 rounded-full bg-brand-700 motion-safe:animate-pulse" />
       </div>
 
-      <span className="sr-only">Loading KrishiHaat</span>
+      <span className="sr-only">{t("loadingKrishiHaat")}</span>
     </div>
   );
 }

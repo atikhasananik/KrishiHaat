@@ -4,7 +4,7 @@ import { useState } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import { Heart, Loader2 } from "lucide-react";
 import { toast } from "sonner";
-import { ApiError } from "@/lib/api";
+import { useTranslations } from "next-intl";
 import { useWishlist } from "@/hooks/use-wishlist";
 import { useSession } from "@/lib/auth/auth-client";
 import { toNavbarUser } from "@/lib/auth/auth-utils";
@@ -26,6 +26,7 @@ export function WishlistButton({
 }) {
   const router = useRouter();
   const pathname = usePathname();
+  const t = useTranslations("dashboard");
   const { data: session, isPending } = useSession();
   const { savedIds, toggle } = useWishlist();
   const [pending, setPending] = useState(false);
@@ -35,7 +36,7 @@ export function WishlistButton({
   if (session && role !== "user") return null;
 
   const saved = savedIds.has(batchId);
-  const label = saved ? "Remove from wishlist" : "Save to wishlist";
+  const label = saved ? t("removeFromWishlist") : t("saveToWishlist");
 
   const handleClick = async () => {
     if (pending) return;
@@ -47,15 +48,9 @@ export function WishlistButton({
     setPending(true);
     try {
       await toggle(batchId);
-      toast.success(
-        saved ? "Removed from your wishlist." : "Saved to your wishlist.",
-      );
-    } catch (error) {
-      toast.error(
-        error instanceof ApiError
-          ? error.message
-          : "Could not update your wishlist. Try again.",
-      );
+      toast.success(saved ? t("wishlistRemovedToast") : t("wishlistSavedToast"));
+    } catch {
+      toast.error(t("couldNotUpdateWishlist"));
     } finally {
       setPending(false);
     }

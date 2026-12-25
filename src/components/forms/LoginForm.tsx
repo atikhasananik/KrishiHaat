@@ -123,7 +123,7 @@ export function LoginForm() {
         error={emailError}
         value={email}
         onChange={(e) => setEmail(e.target.value)}
-        placeholder="you@example.com"
+        placeholder={t("emailPlaceholder")}
       />
 
       <PasswordInput

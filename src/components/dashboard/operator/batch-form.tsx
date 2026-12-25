@@ -17,7 +17,6 @@ import { ImageUploadField } from "@/components/dashboard/shared/image-upload-fie
 import { FormField } from "@/components/forms/FormField";
 import { RegisterInput } from "@/components/forms/RegisterInput";
 import {
-  ApiError,
   createBatch,
   listActiveCrops,
   updateBatch,
@@ -28,6 +27,7 @@ import {
 import { DISTRICTS } from "@/lib/districts";
 import type { FieldErrors } from "./batch-form.validation";
 import { validateBatchForm } from "./batch-form.validation";
+import { useTranslations } from "next-intl";
 
 
 
@@ -44,6 +44,8 @@ export function BatchForm({
   onSaved: () => void;
   onCancel: () => void;
 }) {
+  const t = useTranslations("operatorDashboard");
+  const tCommon = useTranslations("common");
   const editing = !!initial;
 
   const [crops, setCrops] = React.useState<Crop[] | null>(null);
@@ -82,20 +84,16 @@ export function BatchForm({
       try {
         const data = await listActiveCrops();
         if (!cancelled) setCrops(data);
-      } catch (error) {
+      } catch {
         if (!cancelled) {
-          setCropsError(
-            error instanceof ApiError
-              ? error.message
-              : "Could not load the crop list.",
-          );
+          setCropsError(t("couldNotLoadCrops"));
         }
       }
     })();
     return () => {
       cancelled = true;
     };
-  }, []);
+  }, [t]);
 
   const today = new Date().toISOString().slice(0, 10);
 
@@ -116,7 +114,26 @@ export function BatchForm({
         pricePerKg,
         deliveryCharge,
       },
-      { crops, initial },
+      {
+        crops,
+        initial,
+        messages: {
+          chooseCrop: t("validationChooseCrop"),
+          chooseActiveCrop: t("validationChooseActiveCrop"),
+          titleRequired: t("validationTitleRequired"),
+          descriptionRequired: t("validationDescriptionRequired"),
+          uploadImage: t("validationUploadImage"),
+          invalidImage: t("validationInvalidImage"),
+          chooseDistrict: t("validationChooseDistrict"),
+          chooseHarvestDate: t("validationChooseHarvestDate"),
+          futureHarvestDate: t("validationFutureHarvestDate"),
+          positiveWholeKg: t("validationPositiveWholeKg"),
+          minimumExceedsTotal: t("validationMinimumExceedsTotal"),
+          positivePrice: t("validationPositivePrice"),
+          belowSoldKg: (soldKg) => t("validationBelowSoldKg", { soldKg }),
+          positiveDeliveryCharge: t("validationPositiveDeliveryCharge"),
+        },
+      },
     );
     setErrors(next);
     if (!payload) return;
@@ -125,19 +142,14 @@ export function BatchForm({
     try {
       if (editing) {
         await updateBatch(initial._id, payload);
-        toast.success("Harvest updated");
+        toast.success(t("harvestUpdated"));
       } else {
         await createBatch(payload);
-        toast.success("Harvest published");
+        toast.success(t("harvestPublished"));
       }
       onSaved();
-    } catch (error) {
-      if (error instanceof ApiError) {
-        setErrors(error.errors ?? {});
-        toast.error(error.message);
-      } else {
-        toast.error("Could not save the harvest. Try again.");
-      }
+    } catch {
+      toast.error(t("couldNotSaveHarvest"));
     } finally {
       setSaving(false);
     }
@@ -150,7 +162,7 @@ export function BatchForm({
           htmlFor="batchCrop"
           className="mb-1.5 block text-sm font-medium text-ink"
         >
-          Crop
+          {t("crop")}
           <span aria-hidden className="text-destructive">
             {" "}
             *
@@ -173,7 +185,7 @@ export function BatchForm({
           disabled={crops === null && !cropsError}
         >
           <SelectTrigger id="batchCrop" className="h-11 w-full">
-            <SelectValue placeholder="Choose a crop" />
+            <SelectValue placeholder={t("chooseCrop")} />
           </SelectTrigger>
           <SelectContent>
             {(crops ?? []).map((crop) => (
@@ -189,28 +201,28 @@ export function BatchForm({
           <p className="mt-1.5 text-xs text-destructive">{cropsError}</p>
         ) : crops && crops.length === 0 ? (
           <p className="mt-1.5 text-xs text-muted-foreground">
-            No active crops exist yet. Ask an admin to add one.
+            {t("noActiveCrops")}
           </p>
         ) : (
           <p className="mt-1.5 text-xs text-muted-foreground">
-            Only active crops can be used for a new harvest.
+            {t("activeCropsOnly")}
           </p>
         )}
       </div>
 
       <RegisterInput
         id="batchTitle"
-        label="Harvest title"
+        label={t("harvestTitle")}
         required
         value={title}
         error={errors.title}
         onChange={(event) => setTitle(event.target.value)}
-        placeholder="e.g. Winter Bari Mango, first pick"
+        placeholder={t("harvestTitlePlaceholder")}
       />
 
       <FormField
         id="batchDescription"
-        label="Description"
+        label={t("description")}
         required
         error={errors.description}
       >
@@ -218,13 +230,13 @@ export function BatchForm({
           id="batchDescription"
           value={description}
           onChange={(event) => setDescription(event.target.value)}
-          placeholder="What is being harvested, how it is grown and packed…"
+          placeholder={t("harvestDescriptionPlaceholder")}
           className="min-h-24"
         />
       </FormField>
 
       <ImageUploadField
-        label="Harvest image"
+        label={t("harvestImage")}
         required
         upload={uploadBatchImage}
         uploadedUrl={image}
@@ -245,7 +257,7 @@ export function BatchForm({
       <div className="grid gap-x-4 sm:grid-cols-2">
         <DistrictSelect
           id="batchDistrict"
-          label="Harvest district"
+          label={t("harvestDistrict")}
           required
           districts={[...DISTRICTS]}
           value={district}
@@ -254,7 +266,7 @@ export function BatchForm({
         />
         <RegisterInput
           id="batchHarvestDate"
-          label="Harvest date"
+          label={t("harvestDate")}
           required
           type="date"
           min={today}
@@ -264,7 +276,7 @@ export function BatchForm({
         />
         <RegisterInput
           id="batchTotalKg"
-          label="Total quantity (kg)"
+          label={t("totalQuantity")}
           required
           type="number"
           inputMode="numeric"
@@ -276,7 +288,7 @@ export function BatchForm({
         />
         <RegisterInput
           id="batchMinOrderKg"
-          label="Minimum order (kg)"
+          label={t("minimumOrder")}
           required
           type="number"
           inputMode="numeric"
@@ -288,7 +300,7 @@ export function BatchForm({
         />
         <RegisterInput
           id="batchPricePerKg"
-          label="Price per kg (৳)"
+          label={t("pricePerKg")}
           required
           type="number"
           inputMode="decimal"
@@ -300,7 +312,7 @@ export function BatchForm({
         />
         <RegisterInput
           id="batchDeliveryCharge"
-          label="Delivery charge (৳)"
+          label={t("deliveryCharge")}
           required
           type="number"
           inputMode="decimal"
@@ -320,7 +332,7 @@ export function BatchForm({
           disabled={saving}
           className="h-9 text-[13px]"
         >
-          Cancel
+          {tCommon("cancel")}
         </Button>
         <Button
           type="submit"
@@ -333,12 +345,12 @@ export function BatchForm({
                 aria-hidden
                 className="animate-spin motion-reduce:animate-none"
               />
-              Saving…
+              {t("saving")}
             </>
           ) : editing ? (
-            "Save changes"
+            t("saveChanges")
           ) : (
-            "Publish harvest"
+            t("publishHarvest")
           )}
         </Button>
       </div>

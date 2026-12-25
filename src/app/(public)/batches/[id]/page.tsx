@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { getTranslations } from "next-intl/server";
 import { Suspense } from "react";
 import {
   BatchDetails,
@@ -22,12 +23,18 @@ export async function generateMetadata({
   params: Promise<{ id: string }>;
 }): Promise<Metadata> {
   const { id } = await params;
+  const tBatches = await getTranslations("batches");
+  const tSystem = await getTranslations("system");
 
   try {
     const batch = await getBatchServer(id);
     const description = truncateDescription(
       batch.description?.trim() ||
-        `Pre-order ${batch.cropName} from ${batch.farmName} in ${batch.district} through KrishiHaat.`,
+        tBatches("metadataBatchDescription", {
+          crop: batch.cropName,
+          farm: batch.farmName,
+          district: batch.district,
+        }),
     );
 
     return buildPageMetadata({
@@ -46,7 +53,7 @@ export async function generateMetadata({
     });
   } catch {
     return {
-      title: "Harvest not available",
+      title: tSystem("notFoundMetadataTitle"),
       robots: { index: false, follow: false },
     };
   }

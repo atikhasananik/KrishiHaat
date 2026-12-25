@@ -15,7 +15,7 @@ import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { StatusBadge } from "@/components/dashboard/shared/status-badge";
-import { formatBdt, formatDate } from "@/lib/dashboard/format";
+import { formatBdt, formatDate, formatKg } from "@/lib/dashboard/format";
 import {
   listMyOrders,
   listMyPayments,
@@ -246,7 +246,7 @@ export function PaymentResult({ outcome }: { outcome: Outcome }) {
       // Reuses the still-open Stripe session server-side; no new order.
       const { gatewayUrl } = await payOrder(order._id);
       window.location.assign(gatewayUrl);
-    } catch (error) {
+    } catch {
       toast.error(t("couldNotRestart"));
       retryingRef.current = false;
       setRetrying(false);
@@ -372,7 +372,7 @@ export function PaymentResult({ outcome }: { outcome: Outcome }) {
           </div>
           <dl className="mt-3 space-y-1.5 text-sm text-muted-foreground">
             <div className="flex justify-between gap-4"><dt>{t("crop")}</dt><dd className="text-right font-medium text-ink">{order.cropName}</dd></div>
-            <div className="flex justify-between gap-4"><dt>{tCommon("quantity")}</dt><dd className="tabular-nums">{order.quantityKg} kg</dd></div>
+            <div className="flex justify-between gap-4"><dt>{tCommon("quantity")}</dt><dd className="tabular-nums">{formatKg(order.quantityKg, formats.number)}</dd></div>
             {amount !== undefined ? (
               <div className="flex justify-between gap-4">
                 <dt>{tCommon("amount")}</dt>

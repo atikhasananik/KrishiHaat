@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { ArrowRight, CheckCircle2 } from "lucide-react";
+import { useTranslations } from "next-intl";
 import { Button } from "@/components/ui/button";
 
 /**
@@ -11,16 +12,17 @@ export function ProfileCompletenessCard({
 }: {
   fields: { label: string; done: boolean }[];
 }) {
+  const t = useTranslations("dashboard");
   const remaining = fields.filter((field) => !field.done);
   const complete = remaining.length === 0;
 
   return (
     <div className="rounded-2xl border border-line bg-card p-5 md:p-6">
-      <h2 className="text-sm font-semibold text-ink">Profile readiness</h2>
+      <h2 className="text-sm font-semibold text-ink">{t("profileReadiness")}</h2>
       <p className="mt-1 text-xs leading-relaxed text-muted-foreground">
         {complete
-          ? "Everything a buyer or farmer needs is on your account."
-          : "Finish these details so your account is ready for real activity."}
+          ? t("profileReadyDescription")
+          : t("profileIncompleteDescription")}
       </p>
       <ul className="mt-4 space-y-2.5">
         {fields.map((field) => (
@@ -47,7 +49,7 @@ export function ProfileCompletenessCard({
         render={<Link href="/dashboard/profile" />}
         className="mt-5 h-9 w-full gap-1.5 text-[13px]"
       >
-        {complete ? "Review profile" : "Finish profile"}
+        {complete ? t("reviewProfile") : t("finishProfile")}
         <ArrowRight aria-hidden className="size-3.5" />
       </Button>
     </div>

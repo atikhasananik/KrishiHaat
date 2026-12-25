@@ -1,4 +1,5 @@
 import type { LucideIcon } from "lucide-react";
+import { useTranslations } from "next-intl";
 import { cn } from "@/lib/utils";
 
 export interface StatLedgerItem {
@@ -18,15 +19,16 @@ export interface StatLedgerItem {
 export function StatLedger({
   items,
   className,
-  label = "Key figures",
+  label,
 }: {
   items: StatLedgerItem[];
   className?: string;
   label?: string;
 }) {
+  const t = useTranslations("dashboard");
   return (
     <section
-      aria-label={label}
+      aria-label={label ?? t("keyFigures")}
       className={cn(
         "overflow-hidden rounded-2xl border border-line bg-card",
         className,

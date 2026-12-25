@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { useTranslations } from "next-intl";
 import { useSession } from "@/lib/auth/auth-client";
 import { ReceiptText, RefreshCw, TriangleAlert } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -19,21 +20,32 @@ import { EmptyState } from "@/components/dashboard/shared/empty-state";
 import { StatusBadge } from "@/components/dashboard/shared/status-badge";
 import { cn } from "@/lib/utils";
 import { formatBdt, formatDateTime } from "@/lib/dashboard/format";
-import {
-  ApiError,
-  listAdminPayments,
-  type PaymentRecordStatus,
-} from "@/lib/api";
+import { listAdminPayments, type PaymentRecordStatus } from "@/lib/api";
 
-const FILTERS: { label: string; value: PaymentRecordStatus | undefined }[] = [
-  { label: "All", value: undefined },
-  { label: "PENDING", value: "PENDING" },
-  { label: "VALID", value: "VALID" },
-  { label: "FAILED", value: "FAILED" },
-  { label: "CANCELLED", value: "CANCELLED" },
+const FILTERS: {
+  label: "all" | "paymentPending" | "paymentValid" | "paymentFailed" | "paymentCancelled";
+  value: PaymentRecordStatus | undefined;
+}[] = [
+  { label: "all", value: undefined },
+  { label: "paymentPending", value: "PENDING" },
+  { label: "paymentValid", value: "VALID" },
+  { label: "paymentFailed", value: "FAILED" },
+  { label: "paymentCancelled", value: "CANCELLED" },
 ];
 
+function paymentFilterKey(status: PaymentRecordStatus) {
+  return status === "PENDING"
+    ? "paymentPending"
+    : status === "VALID"
+      ? "paymentValid"
+      : status === "FAILED"
+        ? "paymentFailed"
+        : "paymentCancelled";
+}
+
 export default function AdminTransactionsPage() {
+  const t = useTranslations("adminDashboard");
+  const tCommon = useTranslations("common");
   const [status, setStatus] = useState<PaymentRecordStatus | undefined>(undefined);
   const [payments, setPayments] = useState<Awaited<ReturnType<typeof listAdminPayments>> | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -51,20 +63,16 @@ export default function AdminTransactionsPage() {
           setPayments(data);
           setError(null);
         }
-      } catch (loadError) {
+      } catch {
         if (!cancelled) {
-          setError(
-            loadError instanceof ApiError
-              ? loadError.message
-              : "Could not load transactions.",
-          );
+          setError(t("couldNotLoadTransactions"));
         }
       }
     })();
     return () => {
       cancelled = true;
     };
-  }, [reloadKey, status, session?.user.id, isPending, session]);
+  }, [reloadKey, status, session?.user.id, isPending, session, t]);
 
   const chooseFilter = (value: PaymentRecordStatus | undefined) => {
     if (value === status) return;
@@ -78,12 +86,12 @@ export default function AdminTransactionsPage() {
   return (
     <div className="mx-auto w-full max-w-6xl">
       <DashboardPageHeader
-        title="Transactions"
-        description="Every payment attempt on the platform — the audit ledger behind all revenue figures."
+        title={t("transactions")}
+        description={t("transactionsDescription")}
         actions={
           payments ? (
             <div className="rounded-xl border border-line bg-card px-4 py-2.5 text-right">
-              <p className="text-[11px] font-medium text-muted-foreground">Total valid revenue</p>
+              <p className="text-[11px] font-medium text-muted-foreground">{t("totalValidRevenue")}</p>
               <p className="font-display text-lg leading-none font-semibold text-brand-900 tabular-nums">
                 {formatBdt(payments.totalValidRevenue)}
               </p>
@@ -92,7 +100,7 @@ export default function AdminTransactionsPage() {
         }
       />
 
-      <div className="mt-5 flex flex-wrap gap-1.5" role="group" aria-label="Filter by payment status">
+      <div className="mt-5 flex flex-wrap gap-1.5" role="group" aria-label={t("filterByPaymentStatus")}>
         {FILTERS.map((filter) => {
           const active = filter.value === status;
           return (
@@ -108,7 +116,7 @@ export default function AdminTransactionsPage() {
                   : "border-line bg-card text-muted-foreground hover:border-brand-700/40 hover:text-brand-900",
               )}
             >
-              {filter.label}
+              {filter.label === "all" ? tCommon("all") : t(filter.label)}
             </button>
           );
         })}
@@ -116,7 +124,7 @@ export default function AdminTransactionsPage() {
 
       <div className="mt-4 overflow-hidden rounded-2xl border border-line bg-card">
         {loading ? (
-          <div aria-busy="true" aria-label="Loading transactions" className="p-4 lg:p-5">
+          <div aria-busy="true" aria-label={t("loadingTransactions")} className="p-4 lg:p-5">
             <div className="grid gap-3 lg:hidden" aria-hidden="true">
               {[0, 1, 2].map((row) => (
                 <div key={row} className="space-y-2.5 rounded-xl border border-line p-3">
@@ -142,27 +150,27 @@ export default function AdminTransactionsPage() {
               <TriangleAlert aria-hidden className="size-5 text-destructive" strokeWidth={1.7} />
             </span>
             <h2 className="font-display mt-4 text-base font-semibold text-brand-900">
-              Transactions didn&rsquo;t load
+              {t("transactionsDidNotLoad")}
             </h2>
             <p className="mt-1.5 max-w-sm text-sm text-muted-foreground">{error}</p>
             <Button variant="outline" onClick={() => setReloadKey((k) => k + 1)} className="mt-5 h-9 gap-1.5 text-[13px]">
               <RefreshCw aria-hidden className="size-3.5" />
-              Try again
+              {t("tryAgain")}
             </Button>
           </div>
         ) : payments && payments.payments.length === 0 ? (
           <EmptyState
             icon={ReceiptText}
-            title={status ? `No ${status} payments` : "No transactions yet"}
+            title={status ? t("noPaymentStatus", { status: t(paymentFilterKey(status)) }) : t("noTransactions")}
             description={
               status
-                ? "Nothing matches this filter."
-                : "Payments appear here as soon as buyers check out."
+                ? t("noPaymentsForStatusDescription")
+                : t("noTransactionsDescription")
             }
             action={
               status ? (
                 <Button variant="outline" onClick={() => chooseFilter(undefined)} className="h-9 text-[13px]">
-                  Show all
+                  {t("showAll")}
                 </Button>
               ) : undefined
             }
@@ -171,17 +179,17 @@ export default function AdminTransactionsPage() {
           <>
             <div className="hidden lg:block">
               <Table>
-                <TableCaption className="sr-only">All payment transactions</TableCaption>
+                <TableCaption className="sr-only">{t("allTransactions")}</TableCaption>
                 <TableHeader>
                   <TableRow className="hover:bg-transparent">
-                    <TableHead className="pl-5 text-xs text-muted-foreground">Transaction ID</TableHead>
-                    <TableHead className="text-xs text-muted-foreground">Buyer</TableHead>
-                    <TableHead className="text-xs text-muted-foreground">Operator</TableHead>
-                    <TableHead className="text-xs text-muted-foreground">Crop</TableHead>
-                    <TableHead className="text-xs text-muted-foreground">Amount</TableHead>
-                    <TableHead className="text-xs text-muted-foreground">Provider</TableHead>
-                    <TableHead className="text-xs text-muted-foreground">Status</TableHead>
-                    <TableHead className="pr-5 text-xs text-muted-foreground">Date</TableHead>
+                    <TableHead className="pl-5 text-xs text-muted-foreground">{t("transactionId")}</TableHead>
+                    <TableHead className="text-xs text-muted-foreground">{t("buyer")}</TableHead>
+                    <TableHead className="text-xs text-muted-foreground">{t("operator")}</TableHead>
+                    <TableHead className="text-xs text-muted-foreground">{t("crop")}</TableHead>
+                    <TableHead className="text-xs text-muted-foreground">{t("amount")}</TableHead>
+                    <TableHead className="text-xs text-muted-foreground">{t("provider")}</TableHead>
+                    <TableHead className="text-xs text-muted-foreground">{tCommon("status")}</TableHead>
+                    <TableHead className="pr-5 text-xs text-muted-foreground">{t("date")}</TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
@@ -192,7 +200,7 @@ export default function AdminTransactionsPage() {
                       <TableCell className="max-w-36 truncate text-sm text-muted-foreground">{payment.operatorEmail}</TableCell>
                       <TableCell className="text-sm text-ink">{payment.cropName}</TableCell>
                       <TableCell className="text-sm font-semibold whitespace-nowrap text-ink tabular-nums">{formatBdt(payment.amount)}</TableCell>
-                      <TableCell className="text-sm text-muted-foreground">Stripe Checkout</TableCell>
+                      <TableCell className="text-sm text-muted-foreground">{t("stripeCheckout")}</TableCell>
                       <TableCell><StatusBadge status={payment.status} /></TableCell>
                       <TableCell className="pr-5 text-sm whitespace-nowrap text-muted-foreground tabular-nums">{formatDateTime(payment.createdAt)}</TableCell>
                     </TableRow>
@@ -206,7 +214,7 @@ export default function AdminTransactionsPage() {
                 <li key={payment._id} className="rounded-xl border border-line p-3">
                   <div className="flex items-center justify-between gap-2">
                     <p className="flex min-w-0 gap-1.5 text-[11px] text-muted-foreground">
-                      <span className="shrink-0 text-muted-foreground/70">Tran ID</span>
+                      <span className="shrink-0 text-muted-foreground/70">{t("transactionIdShort")}</span>
                       <span className="truncate font-mono">{payment.tranId}</span>
                     </p>
                     <StatusBadge status={payment.status} />
@@ -217,19 +225,19 @@ export default function AdminTransactionsPage() {
                   </p>
                   <div className="mt-1 space-y-0.5 text-[11px] text-muted-foreground">
                     <p className="flex min-w-0 gap-1.5">
-                      <span className="shrink-0 text-muted-foreground/70">Buyer</span>
+                      <span className="shrink-0 text-muted-foreground/70">{t("buyer")}</span>
                       <span className="truncate">{payment.buyerEmail}</span>
                     </p>
                     <p className="flex min-w-0 gap-1.5">
-                      <span className="shrink-0 text-muted-foreground/70">Operator</span>
+                      <span className="shrink-0 text-muted-foreground/70">{t("operator")}</span>
                       <span className="truncate">{payment.operatorEmail}</span>
                     </p>
                     <p className="flex gap-1.5">
-                      <span className="text-muted-foreground/70">Provider</span>
-                      <span>Stripe Checkout</span>
+                      <span className="text-muted-foreground/70">{t("provider")}</span>
+                      <span>{t("stripeCheckout")}</span>
                     </p>
                     <p className="flex gap-1.5 tabular-nums">
-                      <span className="text-muted-foreground/70">Date</span>
+                      <span className="text-muted-foreground/70">{t("date")}</span>
                       <span>{formatDateTime(payment.createdAt)}</span>
                     </p>
                   </div>

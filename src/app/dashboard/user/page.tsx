@@ -14,6 +14,7 @@ import { ProfileCompletenessCard } from "@/components/dashboard/shared/profile-c
 import { StatLedger } from "@/components/dashboard/shared/stat-ledger";
 import { RemoteImage } from "@/components/dashboard/shared/remote-image";
 import { StatusBadge } from "@/components/dashboard/shared/status-badge";
+import { districtMessageKey } from "@/lib/districts";
 import { useSession } from "@/lib/auth/auth-client";
 import { firstName, formatBdt, formatDate } from "@/lib/dashboard/format";
 import {
@@ -27,6 +28,7 @@ import {
 
 export default function BuyerDashboardPage() {
   const t = useTranslations("dashboard");
+  const tDistricts = useTranslations("districts");
   const { data: session } = useSession();
   const user = session?.user;
   const reduceMotion = useReducedMotion() ?? false;
@@ -119,26 +121,26 @@ export default function BuyerDashboardPage() {
             label={t("yourOrderNumbers")}
             items={[
               {
-                label: "Total orders",
+                label: t("totalOrders"),
                 value: stats.totalOrders,
-                hint: "Pre-orders placed",
+                hint: t("preordersPlaced"),
                 icon: ShoppingBag,
                 emphasis: true,
               },
               {
-                label: "Active orders",
+                label: t("activeOrders"),
                 value: stats.activeOrders,
-                hint: "Confirmed or dispatched",
+                hint: t("confirmedOrDispatched"),
               },
               {
-                label: "Completed orders",
+                label: t("completedOrders"),
                 value: stats.completedOrders,
-                hint: "Delivered to you",
+                hint: t("deliveredToYou"),
               },
               {
-                label: "Pending orders",
+                label: t("pendingOrders"),
                 value: stats.pendingOrders,
-                hint: "Awaiting payment",
+                hint: t("awaitingPayment"),
               },
             ]}
           />
@@ -151,7 +153,7 @@ export default function BuyerDashboardPage() {
               className="h-8 gap-1.5 text-xs"
             >
               <RefreshCw aria-hidden className="size-3.5" />
-              Retry
+              {t("retry")}
             </Button>
           </div>
         ) : (
@@ -160,7 +162,7 @@ export default function BuyerDashboardPage() {
       </div>
 
       {upcoming.length > 0 ? (
-        <section aria-label="Upcoming deliveries" className="mt-5">
+        <section aria-label={t("comingNext")} className="mt-5">
           <div className="mb-3 flex items-center gap-2">
             <Truck aria-hidden className="size-4 text-brand-700" />
             <h2 className="font-display text-base font-semibold text-brand-900">
@@ -190,7 +192,7 @@ export default function BuyerDashboardPage() {
                   <StatusBadge status={order.status} className="shrink-0" />
                 </div>
                 <p className="mt-3 text-xs text-muted-foreground">
-                  Harvests{" "}
+                  {t("harvest")}{" "}
                   <span className="font-semibold text-ink tabular-nums">
                     {formatDate(order.harvestDate)}
                   </span>
@@ -206,14 +208,14 @@ export default function BuyerDashboardPage() {
           <div>
             <h2 className="text-sm font-semibold text-ink">{t("recentOrders")}</h2>
             <p className="mt-0.5 text-xs text-muted-foreground">
-              Your latest pre-orders and their payment state.
+              {t("yourLatestOrders")}
             </p>
           </div>
           <Link
             href="/dashboard/user/orders"
             className="inline-flex items-center gap-1 text-xs font-medium text-brand-700 hover:underline hover:underline-offset-4"
           >
-            View all
+            {t("viewAll")}
             <ArrowRight aria-hidden className="size-3.5" />
           </Link>
         </div>
@@ -239,17 +241,17 @@ export default function BuyerDashboardPage() {
               className="h-8 gap-1.5 text-xs"
             >
               <RefreshCw aria-hidden className="size-3.5" />
-              Retry
+              {t("retry")}
             </Button>
           </div>
         ) : recent.length === 0 ? (
           <EmptyState
             icon={ShoppingBag}
             title={t("nothingPreordered")}
-            description="When you place a pre-order you will see the harvest, its payment state and the delivery update here."
+            description={t("nothingPreorderedDescription")}
             action={
               <Button render={<Link href="/batches" />} className="h-9 text-[13px]">
-                Browse harvests
+                {t("browseHarvests")}
               </Button>
             }
           />
@@ -264,7 +266,7 @@ export default function BuyerDashboardPage() {
                     {order.cropName} · {order.farmName} · {order.quantityKg} kg · {formatBdt(order.totalAmount)}
                   </p>
                   <p className="truncate text-[11px] text-muted-foreground tabular-nums">
-                    Ordered {formatDate(order.createdAt)} · Harvests {formatDate(order.harvestDate)}
+                    {t("orderedHarvests")} {formatDate(order.createdAt)} · {t("harvestDate")} {formatDate(order.harvestDate)}
                   </p>
                 </div>
                 <div className="flex shrink-0 flex-col items-end gap-1.5">
@@ -327,17 +329,17 @@ export default function BuyerDashboardPage() {
         <AccountIdentityCard
           user={{ name: user.name, email: user.email, image: user.image, role: "user" }}
           items={[
-            { label: "Phone", value: user.phone || "Not added yet" },
-            { label: "District", value: user.district || "Not added yet" },
-            { label: "Member since", value: formatDate(user.createdAt) },
+            { label: t("phone"), value: user.phone || t("notAdded") },
+            { label: t("district"), value: user.district ? tDistricts(districtMessageKey(user.district)) : t("notAdded") },
+            { label: t("memberSince"), value: formatDate(user.createdAt) },
           ]}
         />
         <ProfileCompletenessCard
           fields={[
-            { label: "Name", done: !!user.name },
-            { label: "Phone number", done: !!user.phone },
-            { label: "District", done: !!user.district },
-            { label: "Delivery address", done: !!user.address },
+            { label: t("name"), done: !!user.name },
+            { label: t("phone"), done: !!user.phone },
+            { label: t("district"), done: !!user.district },
+            { label: t("deliveryAddress"), done: !!user.address },
           ]}
         />
       </div>

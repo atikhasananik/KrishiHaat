@@ -68,3 +68,7 @@ export const DISTRICTS = [
   "Tangail",
   "Thakurgaon",
 ] as const;
+
+export function districtMessageKey(district: string) {
+  return district.toLowerCase().replace(/[^a-z0-9]+/g, "_").replace(/^_|_$/g, "");
+}

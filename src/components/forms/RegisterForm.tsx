@@ -138,7 +138,7 @@ export function RegisterForm() {
         error={errors.email ? t(errors.email) : undefined}
         value={state.email}
         onChange={(e) => set("email", e.target.value)}
-        placeholder="you@example.com"
+        placeholder={t("emailPlaceholder")}
       />
 
       <FormField id="profileImage" label={t("profileImageOptional")}>
@@ -170,7 +170,7 @@ export function RegisterForm() {
         error={errors.phone ? t("phoneRequired") : undefined}
         value={state.phone}
         onChange={(e) => set("phone", e.target.value)}
-        placeholder="e.g., 01XXXXXXXX"
+        placeholder={t("phonePlaceholder")}
         autoComplete="tel"
       />
 

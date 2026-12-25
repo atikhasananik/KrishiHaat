@@ -20,23 +20,26 @@ import { EmptyState } from "@/components/dashboard/shared/empty-state";
 import { StatusBadge } from "@/components/dashboard/shared/status-badge";
 import { cn } from "@/lib/utils";
 import { formatBdt, formatDateTime } from "@/lib/dashboard/format";
-import {
-  ApiError,
-  listOperatorPayments,
-  type PaymentRecordStatus,
-} from "@/lib/api";
+import { listOperatorPayments, type PaymentRecordStatus } from "@/lib/api";
+import { useLocale, useTranslations } from "next-intl";
+import { INTL_LOCALES } from "@/i18n/config";
 
-const FILTERS: { label: string; value: PaymentRecordStatus | undefined }[] = [
-  { label: "All", value: undefined },
-  { label: "PENDING", value: "PENDING" },
-  { label: "VALID", value: "VALID" },
-  { label: "FAILED", value: "FAILED" },
-  { label: "CANCELLED", value: "CANCELLED" },
+const FILTERS: { key: string; value: PaymentRecordStatus | undefined }[] = [
+  { key: "allPaymentsFilter", value: undefined },
+  { key: "pendingFilter", value: "PENDING" },
+  { key: "validFilter", value: "VALID" },
+  { key: "failedFilter", value: "FAILED" },
+  { key: "cancelledFilter", value: "CANCELLED" },
 ];
 
 type PaymentsResult = Awaited<ReturnType<typeof listOperatorPayments>>;
 
 export default function OperatorPaymentsPage() {
+  const t = useTranslations("operatorDashboard");
+  const tCommon = useTranslations("common");
+  const locale = useLocale();
+  const numberLocale = INTL_LOCALES[locale as keyof typeof INTL_LOCALES].number;
+  const dateLocale = INTL_LOCALES[locale as keyof typeof INTL_LOCALES].date;
   const [status, setStatus] = useState<PaymentRecordStatus | undefined>(undefined);
   const [result, setResult] = useState<PaymentsResult | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -54,20 +57,16 @@ export default function OperatorPaymentsPage() {
           setResult(data);
           setError(null);
         }
-      } catch (loadError) {
+      } catch {
         if (!cancelled) {
-          setError(
-            loadError instanceof ApiError
-              ? loadError.message
-              : "Could not load your payments.",
-          );
+          setError(t("couldNotLoadPayments"));
         }
       }
     })();
     return () => {
       cancelled = true;
     };
-  }, [reloadKey, status, session?.user.id, isPending, session]);
+  }, [reloadKey, status, session?.user.id, isPending, session, t]);
 
   const chooseFilter = (value: PaymentRecordStatus | undefined) => {
     if (value === status) return;
@@ -81,26 +80,26 @@ export default function OperatorPaymentsPage() {
   return (
     <div className="mx-auto w-full max-w-6xl">
       <DashboardPageHeader
-        title="Payments"
-        description="Stripe Checkout attempts buyers made for your harvests."
+        title={t("payments")}
+        description={t("paymentsDescription")}
         actions={
           result ? (
             <div className="rounded-xl border border-line bg-card px-4 py-2.5 text-right">
-              <p className="text-[11px] font-medium text-muted-foreground">Total valid revenue</p>
+              <p className="text-[11px] font-medium text-muted-foreground">{t("totalValidRevenue")}</p>
               <p className="font-display text-lg leading-none font-semibold text-brand-900 tabular-nums">
-                {formatBdt(result.totalValidRevenue)}
+                {formatBdt(result.totalValidRevenue, numberLocale)}
               </p>
             </div>
           ) : undefined
         }
       />
 
-      <div className="mt-5 flex flex-wrap gap-1.5" role="group" aria-label="Filter by payment status">
+      <div className="mt-5 flex flex-wrap gap-1.5" role="group" aria-label={t("filterByPaymentStatus")}>
         {FILTERS.map((filter) => {
           const active = filter.value === status;
           return (
             <button
-              key={filter.label}
+              key={filter.key}
               type="button"
               aria-pressed={active}
               onClick={() => chooseFilter(filter.value)}
@@ -111,7 +110,7 @@ export default function OperatorPaymentsPage() {
                   : "border-line bg-card text-muted-foreground hover:border-brand-700/40 hover:text-brand-900",
               )}
             >
-              {filter.label}
+              {t(filter.key)}
             </button>
           );
         })}
@@ -119,7 +118,7 @@ export default function OperatorPaymentsPage() {
 
       <div className="mt-4 overflow-hidden rounded-2xl border border-line bg-card">
         {loading ? (
-          <div aria-busy="true" aria-label="Loading payments" className="p-4 md:p-5">
+          <div aria-busy="true" aria-label={t("loadingPayments")} className="p-4 md:p-5">
             <div className="grid gap-3 md:hidden" aria-hidden="true">
               {[0, 1, 2].map((row) => (
                 <div key={row} className="space-y-2.5 rounded-xl border border-line p-3">
@@ -145,31 +144,31 @@ export default function OperatorPaymentsPage() {
               <TriangleAlert aria-hidden className="size-5 text-destructive" strokeWidth={1.7} />
             </span>
             <h2 className="font-display mt-4 text-base font-semibold text-brand-900">
-              Payments didn&rsquo;t load
+              {t("paymentsDidNotLoad")}
             </h2>
             <p className="mt-1.5 max-w-sm text-sm text-muted-foreground">{error}</p>
             <Button variant="outline" onClick={() => setReloadKey((k) => k + 1)} className="mt-5 h-9 gap-1.5 text-[13px]">
               <RefreshCw aria-hidden className="size-3.5" />
-              Try again
+              {t("tryAgain")}
             </Button>
           </div>
         ) : result && result.payments.length === 0 ? (
           <EmptyState
             icon={CreditCard}
-            title={status ? `No ${status} payments` : "No payments received yet"}
+            title={status ? t("noPaymentsWithStatus", { status: status === "VALID" ? t("validStatus") : status === "PENDING" ? t("pendingStatus") : status === "FAILED" ? t("failedStatus") : t("cancelledStatus") }) : t("noPaymentsReceived")}
             description={
               status
-                ? "Nothing matches this filter. Try another status."
-                : "When buyers pay for your harvests, those payments will appear here with each buyer's transaction details."
+                ? t("noPaymentsMatchFilter")
+                : t("paymentsWillAppear")
             }
             action={
               status ? (
                 <Button variant="outline" onClick={() => chooseFilter(undefined)} className="h-9 text-[13px]">
-                  Show all payments
+                  {t("showAllPayments")}
                 </Button>
               ) : (
                 <Button render={<Link href="/dashboard/operator/my-batches" />} className="h-9 text-[13px]">
-                  View my batches
+                  {t("viewMyHarvests")}
                 </Button>
               )
             }
@@ -178,16 +177,16 @@ export default function OperatorPaymentsPage() {
           <>
             <div className="hidden md:block">
               <Table>
-                <TableCaption className="sr-only">Payments received for your harvests</TableCaption>
+                <TableCaption className="sr-only">{t("paymentsTableCaption")}</TableCaption>
                 <TableHeader>
                   <TableRow className="hover:bg-transparent">
-                    <TableHead className="pl-5 text-xs text-muted-foreground">Transaction ID</TableHead>
-                    <TableHead className="text-xs text-muted-foreground">Buyer</TableHead>
-                    <TableHead className="text-xs text-muted-foreground">Crop</TableHead>
-                    <TableHead className="text-xs text-muted-foreground">Amount</TableHead>
-                    <TableHead className="text-xs text-muted-foreground">Provider</TableHead>
-                    <TableHead className="text-xs text-muted-foreground">Status</TableHead>
-                    <TableHead className="pr-5 text-xs text-muted-foreground">Date</TableHead>
+                    <TableHead className="pl-5 text-xs text-muted-foreground">{t("transactionId")}</TableHead>
+                    <TableHead className="text-xs text-muted-foreground">{t("buyer")}</TableHead>
+                    <TableHead className="text-xs text-muted-foreground">{tCommon("crop")}</TableHead>
+                    <TableHead className="text-xs text-muted-foreground">{tCommon("amount")}</TableHead>
+                    <TableHead className="text-xs text-muted-foreground">{t("provider")}</TableHead>
+                    <TableHead className="text-xs text-muted-foreground">{tCommon("status")}</TableHead>
+                    <TableHead className="pr-5 text-xs text-muted-foreground">{tCommon("date")}</TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
@@ -196,10 +195,10 @@ export default function OperatorPaymentsPage() {
                       <TableCell className="pl-5 font-mono text-xs text-muted-foreground">{payment.tranId}</TableCell>
                       <TableCell className="max-w-40 truncate text-sm text-ink">{payment.buyerEmail}</TableCell>
                       <TableCell className="text-sm text-ink">{payment.cropName}</TableCell>
-                      <TableCell className="text-sm font-semibold whitespace-nowrap text-ink tabular-nums">{formatBdt(payment.amount)}</TableCell>
-                      <TableCell className="text-sm text-muted-foreground">Stripe Checkout</TableCell>
+                      <TableCell className="text-sm font-semibold whitespace-nowrap text-ink tabular-nums">{formatBdt(payment.amount, numberLocale)}</TableCell>
+                      <TableCell className="text-sm text-muted-foreground">{t("stripeCheckout")}</TableCell>
                       <TableCell><StatusBadge status={payment.status} /></TableCell>
-                      <TableCell className="pr-5 text-sm whitespace-nowrap text-muted-foreground tabular-nums">{formatDateTime(payment.createdAt)}</TableCell>
+                      <TableCell className="pr-5 text-sm whitespace-nowrap text-muted-foreground tabular-nums">{formatDateTime(payment.createdAt, dateLocale)}</TableCell>
                     </TableRow>
                   ))}
                 </TableBody>
@@ -211,27 +210,27 @@ export default function OperatorPaymentsPage() {
                 <li key={payment._id} className="rounded-xl border border-line p-3">
                   <div className="flex items-center justify-between gap-2">
                     <p className="flex min-w-0 gap-1.5 text-[11px] text-muted-foreground">
-                      <span className="shrink-0 text-muted-foreground/70">Tran ID</span>
+                      <span className="shrink-0 text-muted-foreground/70">{t("transactionIdShort")}</span>
                       <span className="truncate font-mono">{payment.tranId}</span>
                     </p>
                     <StatusBadge status={payment.status} />
                   </div>
                   <p className="mt-1.5 text-sm font-semibold text-ink tabular-nums">
-                    {formatBdt(payment.amount)}
+                    {formatBdt(payment.amount, numberLocale)}
                     <span className="ml-2 text-xs font-normal text-muted-foreground">{payment.cropName}</span>
                   </p>
                   <div className="mt-1 space-y-0.5 text-[11px] text-muted-foreground">
                     <p className="flex min-w-0 gap-1.5">
-                      <span className="shrink-0 text-muted-foreground/70">Buyer</span>
+                      <span className="shrink-0 text-muted-foreground/70">{t("buyer")}</span>
                       <span className="truncate">{payment.buyerEmail}</span>
                     </p>
                     <p className="flex gap-1.5">
-                      <span className="text-muted-foreground/70">Provider</span>
-                      <span>Stripe Checkout</span>
+                      <span className="text-muted-foreground/70">{t("provider")}</span>
+                      <span>{t("stripeCheckout")}</span>
                     </p>
                     <p className="flex gap-1.5 tabular-nums">
-                      <span className="text-muted-foreground/70">Date</span>
-                      <span>{formatDateTime(payment.createdAt)}</span>
+                      <span className="text-muted-foreground/70">{tCommon("date")}</span>
+                      <span>{formatDateTime(payment.createdAt, dateLocale)}</span>
                     </p>
                   </div>
                 </li>

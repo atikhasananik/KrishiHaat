@@ -10,9 +10,11 @@ import { ProfileForm } from "@/components/dashboard/profile/profile-form";
 import { useSession } from "@/lib/auth/auth-client";
 import { formatDate } from "@/lib/dashboard/format";
 import { normalizeDashboardRole } from "@/lib/dashboard/navigation";
+import { districtMessageKey } from "@/lib/districts";
 
 export default function ProfilePage() {
   const t = useTranslations("dashboard");
+  const tDistricts = useTranslations("districts");
   const { data: session } = useSession();
   const user = session?.user;
   if (!user) return null;
@@ -37,7 +39,7 @@ export default function ProfilePage() {
             }}
             items={[
               { label: t("phone"), value: user.phone || t("notAdded") },
-              { label: t("district"), value: user.district || t("notAdded") },
+              { label: t("district"), value: user.district ? tDistricts(districtMessageKey(user.district)) : t("notAdded") },
               ...(role === "operator"
                 ? [
                     {
@@ -45,7 +47,7 @@ export default function ProfilePage() {
                       value: user.farmName || t("notAdded"),
                     },
                     {
-                      label: "Verification",
+                      label: t("verification"),
                       value: user.isVerified ? (
                         <Badge
                           variant="secondary"

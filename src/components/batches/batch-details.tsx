@@ -20,10 +20,11 @@ import { PreOrderForm } from "./pre-order-form";
 import { BatchReviews } from "./batch-reviews";
 import { WishlistButton } from "@/components/wishlist/wishlist-button";
 import { FarmRating } from "./farm-rating";
-import { formatBdt, formatDate } from "@/lib/dashboard/format";
+import { formatBdt, formatDate, formatKg } from "@/lib/dashboard/format";
 import { getBatchServer } from "@/lib/api/server";
 import type { Batch } from "@/lib/api";
 import { INTL_LOCALES } from "@/i18n/config";
+import { districtMessageKey } from "@/lib/districts";
 
 /* eslint-disable @next/next/no-img-element */
 
@@ -65,6 +66,7 @@ export async function BatchDetails({ id }: { id: string }) {
   const t = await getTranslations("batches");
   const tCommon = await getTranslations("common");
   const tCrops = await getTranslations("crops");
+  const tDistricts = await getTranslations("districts");
   const locale = await getLocale();
   const formats = INTL_LOCALES[locale === "bn" ? "bn" : "en"];
   let batch: Batch;
@@ -95,7 +97,7 @@ export async function BatchDetails({ id }: { id: string }) {
 
   const facts = [
     { label: t("harvestDate"), value: formatDate(batch.harvestDate, formats.date), icon: CalendarDays },
-    { label: t("minimumOrder"), value: `${batch.minOrderKg} kg`, icon: Scale },
+    { label: t("minimumOrder"), value: formatKg(batch.minOrderKg, formats.number), icon: Scale },
     { label: t("deliveryCharge"), value: formatBdt(batch.deliveryCharge, formats.number), icon: Truck },
     {
       label: t("stock"),
@@ -156,7 +158,7 @@ export async function BatchDetails({ id }: { id: string }) {
               <StatusBadge status={batch.status} />
               <span className="ml-auto inline-flex items-center gap-1 text-xs text-muted-foreground">
                 <MapPin aria-hidden className="size-3.5" />
-                {batch.district}
+                {tDistricts(districtMessageKey(batch.district))}
               </span>
             </div>
 
@@ -207,7 +209,7 @@ export async function BatchDetails({ id }: { id: string }) {
                   {batch.farmName}
                 </p>
                 <p className="truncate text-xs text-muted-foreground">
-                  {batch.operatorName} · {batch.district}
+                  {batch.operatorName} · {tDistricts(districtMessageKey(batch.district))}
                 </p>
                 <FarmRating
                   averageRating={batch.averageRating}

@@ -4,18 +4,20 @@ import type { Metadata } from "next";
 import { BatchesBrowser } from "@/components/batches/batches-browser";
 import { buildPageMetadata } from "@/lib/seo/metadata";
 
-export const metadata: Metadata = buildPageMetadata({
-  title: "Harvest Batches",
-  description:
-    "Browse open harvests from verified farmer groups across Bangladesh and pre-order fresh produce directly from the farm.",
-  path: "/batches",
-  keywords: [
-    "harvest batches",
-    "open harvests",
-    "pre-order fresh produce",
-    "fresh produce Bangladesh",
-  ],
-});
+export async function generateMetadata(): Promise<Metadata> {
+  const t = await getTranslations("batches");
+  return buildPageMetadata({
+    title: t("metadataTitle"),
+    description: t("metadataDescription"),
+    path: "/batches",
+    keywords: [
+      "harvest batches",
+      "open harvests",
+      "pre-order fresh produce",
+      "fresh produce Bangladesh",
+    ],
+  });
+}
 
 export default async function BatchesPage() {
   const t = await getTranslations("batches");

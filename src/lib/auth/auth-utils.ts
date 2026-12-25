@@ -19,7 +19,7 @@ export function normalizeAppRole(role?: string | null): AppRole {
 export function toNavbarUser(user: AuthUserLike): NavbarUser {
   const role = normalizeAppRole(user.role);
   return {
-    name: user.name ?? "Account",
+    name: user.name ?? "",
     email: user.email ?? undefined,
     image: user.image ?? null,
     role,

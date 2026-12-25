@@ -7,13 +7,15 @@ import { AuthSplitLayout } from "@/components/auth/AuthSplitLayout";
 import { GoogleLoginButton } from "@/components/auth/GoogleLoginButton";
 import { buildPageMetadata } from "@/lib/seo/metadata";
 
-export const metadata: Metadata = buildPageMetadata({
-  title: "Sign In",
-  description:
-    "Sign in to your KrishiHaat account to manage pre-orders, track harvests, and chat with Krishi AI.",
-  path: "/login",
-  noIndex: true,
-});
+export async function generateMetadata(): Promise<Metadata> {
+  const t = await getTranslations("auth");
+  return buildPageMetadata({
+    title: t("loginMetadataTitle"),
+    description: t("loginMetadataDescription"),
+    path: "/login",
+    noIndex: true,
+  });
+}
 
 /**
  * Login page (P-06) — mirrors the registration page's split-screen

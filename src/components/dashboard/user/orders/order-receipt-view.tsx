@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { useTranslations } from "next-intl";
 import { ArrowLeft, RefreshCw } from "lucide-react";
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
@@ -20,6 +21,7 @@ export function OrderReceiptView({
 }: {
   orderId: string;
 }) {
+  const t = useTranslations("dashboard");
   const [state, setState] = useState<ReceiptViewState>({ kind: "loading" });
 
   useEffect(() => {
@@ -41,8 +43,7 @@ export function OrderReceiptView({
               setState({
                 kind: "notPaid",
                 message:
-                  error.message ||
-                  "This order hasn't been paid yet, so there's no receipt to print.",
+                  t("receiptNotPaid"),
               });
               return;
             case 401:
@@ -60,7 +61,7 @@ export function OrderReceiptView({
     return () => {
       cancelled = true;
     };
-  }, [orderId]);
+  }, [orderId, t]);
 
   const handlePrint = () => {
     window.print();
@@ -71,12 +72,12 @@ export function OrderReceiptView({
   };
 
   const messages: Record<ReceiptViewState["kind"], string> = {
-    loading: "Loading your receipt…",
+    loading: t("loadingReceipt"),
     loaded: "",
-    notFound: "We couldn't find this order in your account.",
+    notFound: t("receiptNotFound"),
     notPaid: "",
-    unauthorized: "You don't have access to this receipt.",
-    error: "We couldn't load your receipt. Please try again.",
+    unauthorized: t("receiptUnauthorized"),
+    error: t("receiptLoadError"),
   };
 
   return (
@@ -86,7 +87,7 @@ export function OrderReceiptView({
           href="/dashboard/user/orders"
           className="inline-flex items-center gap-1.5 text-sm font-medium text-brand-700 hover:underline hover:underline-offset-4"
         >
-          <ArrowLeft className="size-4" /> Back to my orders
+          <ArrowLeft className="size-4" /> {t("backToOrders")}
         </Link>
       </div>
 
@@ -103,7 +104,7 @@ export function OrderReceiptView({
             className="mt-5 h-9 gap-1.5 text-[13px]"
           >
             <RefreshCw aria-hidden className="size-3.5" />
-            Try again
+            {t("tryAgain")}
           </Button>
         </div>
       ) : state.kind === "notPaid" ? (
@@ -114,7 +115,7 @@ export function OrderReceiptView({
             className="mt-5 h-9 gap-1.5 text-[13px]"
             render={<Link href="/dashboard/user/orders" />}
           >
-            Back to my orders
+            {t("backToOrders")}
           </Button>
         </div>
       ) : state.kind === "unauthorized" ? (
@@ -126,7 +127,7 @@ export function OrderReceiptView({
             className="mt-5 h-9 gap-1.5 text-[13px]"
           >
             <RefreshCw aria-hidden className="size-3.5" />
-            Try again
+            {t("tryAgain")}
           </Button>
         </div>
       ) : state.kind === "error" ? (
@@ -138,7 +139,7 @@ export function OrderReceiptView({
             className="mt-5 h-9 gap-1.5 text-[13px]"
           >
             <RefreshCw aria-hidden className="size-3.5" />
-            Try again
+            {t("tryAgain")}
           </Button>
         </div>
       ) : (
@@ -148,12 +149,12 @@ export function OrderReceiptView({
             <Button
               onClick={handlePrint}
               className="gap-2"
-              aria-label="Print receipt"
+              aria-label={t("printReceipt")}
             >
-              Print receipt
+              {t("printReceipt")}
             </Button>
             <Button variant="outline" className="gap-2" render={<Link href="/dashboard/user/orders" />}>
-              Back to my orders
+              {t("backToOrders")}
             </Button>
           </div>
         </div>

@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect } from "react";
+import { useTranslations } from "next-intl";
 import Link from "next/link";
 import { RefreshCw, TriangleAlert } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -17,6 +18,7 @@ export default function RouteError({
   error: unknown;
   retry: () => void;
 }) {
+  const t = useTranslations("system");
   useEffect(() => {
     if (process.env.NODE_ENV === "development") {
       console.error("[KrishiHaat] Route error boundary caught:", error);
@@ -57,11 +59,10 @@ export default function RouteError({
         </span>
 
         <h1 className="font-display mt-6 text-3xl leading-tight font-bold tracking-[-0.02em] text-brand-900 sm:text-4xl">
-          Something went wrong
+          {t("errorTitle")}
         </h1>
         <p className="mt-3 text-base leading-relaxed text-muted-foreground">
-          We couldn&rsquo;t load this page right now. Please try again — if the
-          problem continues, head back to the home page.
+          {t("errorDescription")}
         </p>
 
         <div className="mt-8 flex w-full flex-col items-center justify-center gap-3 sm:w-auto sm:flex-row">
@@ -70,14 +71,14 @@ export default function RouteError({
             className="h-11 w-full gap-2 bg-primary px-6 text-[15px] text-white hover:bg-brand-950 sm:w-auto"
           >
             <RefreshCw aria-hidden className="size-4" />
-            Try Again
+            {t("tryAgain")}
           </Button>
           <Button
             variant="secondary"
             render={<Link href="/" />}
             className="h-11 w-full px-6 text-[15px] sm:w-auto"
           >
-            Back to Home
+            {t("backHome")}
           </Button>
         </div>
       </div>

@@ -3,6 +3,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import { motion, useReducedMotion } from "motion/react";
+import { useTranslations } from "next-intl";
 import { RotateCcw } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
@@ -22,10 +23,10 @@ interface KrishiAiMessageBubbleProps {
  * column (no bubble, no avatar). Error replies get an inline retry.
  */
 export function KrishiAiMessageBubble({ message, onRetry, onSuggestion }: KrishiAiMessageBubbleProps) {
+  const t = useTranslations("aiAssistant");
   const reduceMotion = useReducedMotion() ?? false;
   const isUser = message.role === "user";
   const isError = message.status === "error";
-  const isBangla = /\p{Script=Bengali}/u.test(message.content);
 
   return (
     <motion.div
@@ -52,7 +53,7 @@ export function KrishiAiMessageBubble({ message, onRetry, onSuggestion }: Krishi
               className="-ml-2 mt-1.5 h-8 px-2 text-destructive hover:bg-destructive/10 hover:text-destructive focus-visible:ring-destructive"
             >
               <RotateCcw aria-hidden className="size-3.5" />
-              Try again
+              {t("tryAgain")}
             </Button>
           ) : null}
         </div>
@@ -60,11 +61,9 @@ export function KrishiAiMessageBubble({ message, onRetry, onSuggestion }: Krishi
         <div className="space-y-4">
           <KrishiAiMarkdown content={message.content} />
           {message.batches?.length ? (
-            <section aria-label={isBangla ? "মিলে যাওয়া ব্যাচ" : "Matching harvest batches"}>
+            <section aria-label={t("matchingBatches")}>
               <p className="mb-3 text-xs leading-5 text-muted-foreground">
-                {isBangla
-                  ? "মজুত পরিবর্তিত হতে পারে। অর্ডারের আগে প্রতিটি ব্যাচের বর্তমান তথ্য দেখুন।"
-                  : "Availability can change. Check each batch for current details before ordering."}
+                {t("availabilityNote")}
               </p>
               <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                 {message.batches.map((batch) => (
@@ -74,7 +73,7 @@ export function KrishiAiMessageBubble({ message, onRetry, onSuggestion }: Krishi
             </section>
           ) : null}
           {message.crops?.length ? (
-            <section aria-label={isBangla ? "উপলব্ধ ফসল" : "Available crops"}>
+            <section aria-label={t("availableCrops")}>
               <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                 {message.crops.map((crop) => (
                   <Link
@@ -99,9 +98,11 @@ export function KrishiAiMessageBubble({ message, onRetry, onSuggestion }: Krishi
                         </span>
                       </p>
                       <p className="text-sm text-muted-foreground">
-                        {isBangla
-                          ? `${crop.batchCount}টি খোলা ব্যাচ • ${crop.totalAvailableKg} কেজি মজুত • ৳${crop.cheapestPricePerKg}/কেজি থেকে`
-                          : `${crop.batchCount} open batch${crop.batchCount === 1 ? "" : "es"} • ${crop.totalAvailableKg} kg available • from ৳${crop.cheapestPricePerKg}/kg`}
+                        {t("cropAvailability", {
+                          count: crop.batchCount,
+                          quantity: crop.totalAvailableKg,
+                          price: crop.cheapestPricePerKg,
+                        })}
                       </p>
                     </div>
                   </Link>
@@ -110,7 +111,7 @@ export function KrishiAiMessageBubble({ message, onRetry, onSuggestion }: Krishi
             </section>
           ) : null}
           {message.suggestions?.length && onSuggestion ? (
-            <div className="flex flex-wrap gap-2" role="group" aria-label={isBangla ? "পরামর্শ" : "Suggestions"}>
+            <div className="flex flex-wrap gap-2" role="group" aria-label={t("suggestions")}>
               {message.suggestions.map((suggestion) => (
                 <button
                   key={suggestion}

@@ -17,7 +17,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { BatchCard } from "@/components/batches/batch-card";
 import { EmptyState } from "@/components/dashboard/shared/empty-state";
 import { cn } from "@/lib/utils";
-import { DISTRICTS } from "@/lib/districts";
+import { districtMessageKey, DISTRICTS } from "@/lib/districts";
 import {
   browseBatches,
   CROP_CATEGORIES,
@@ -55,6 +55,7 @@ export function BatchesBrowser() {
   const tForms = useTranslations("forms");
   const tCommon = useTranslations("common");
   const tCrops = useTranslations("crops");
+  const tDistricts = useTranslations("districts");
   const searchParams = useSearchParams();
   const router = useRouter();
   const pathname = usePathname();
@@ -142,7 +143,7 @@ export function BatchesBrowser() {
           setData(result);
           setError(false);
         }
-      } catch (loadError) {
+      } catch {
         if (!cancelled) {
           setError(true);
         }
@@ -235,13 +236,15 @@ export function BatchesBrowser() {
             }
           >
             <SelectTrigger className="h-9 w-44 bg-card" aria-label={tForms("filterByDistrict")}>
-              <SelectValue placeholder={tForms("allDistricts")} />
+              <SelectValue placeholder={tForms("allDistricts")}>
+                {district ? tDistricts(districtMessageKey(district)) : tForms("allDistricts")}
+              </SelectValue>
             </SelectTrigger>
             <SelectContent>
               <SelectItem value="all">{tForms("allDistricts")}</SelectItem>
               {DISTRICTS.map((option) => (
                 <SelectItem key={option} value={option}>
-                  {option}
+                  {tDistricts(districtMessageKey(option))}
                 </SelectItem>
               ))}
             </SelectContent>
@@ -254,7 +257,9 @@ export function BatchesBrowser() {
             }
           >
             <SelectTrigger className="h-9 w-44 bg-card" aria-label={tForms("sortHarvests")}>
-              <SelectValue />
+              <SelectValue>
+                {tForms(SORTS.find((option) => option.value === sortValue)?.key ?? "newestFirst")}
+              </SelectValue>
             </SelectTrigger>
             <SelectContent>
               {SORTS.map((option) => (

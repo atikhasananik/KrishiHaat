@@ -13,11 +13,13 @@ import type { Batch } from "@/lib/api/batches";
 import { OpenHarvestBatchImage } from "./OpenHarvestBatchImage";
 import { FarmRating } from "@/components/batches/farm-rating";
 import { INTL_LOCALES } from "@/i18n/config";
+import { districtMessageKey } from "@/lib/districts";
 
 export function OpenHarvestBatchCard({ batch }: { batch: Batch }) {
   const t = useTranslations("home");
   const tBatches = useTranslations("batches");
   const tCrops = useTranslations("crops");
+  const tDistricts = useTranslations("districts");
   const locale = useLocale();
   const formats = INTL_LOCALES[locale === "bn" ? "bn" : "en"];
   const categoryKey: Record<string, string> = {
@@ -69,7 +71,7 @@ export function OpenHarvestBatchCard({ batch }: { batch: Batch }) {
               className="size-4 shrink-0 text-brand-700"
               strokeWidth={1.8}
             />
-            <span className="truncate">{batch.district}</span>
+            <span className="truncate">{tDistricts(districtMessageKey(batch.district))}</span>
           </p>
           <p className="flex min-w-0 items-center gap-1.5">
             <CalendarDays

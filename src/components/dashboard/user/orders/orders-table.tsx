@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { useTranslations } from "next-intl";
 import { BadgeCheck, Loader2, ReceiptText } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
@@ -34,20 +35,21 @@ export function OrdersTable({
   onPay: (order: Order) => void;
   onReview: (order: Order) => void;
 }) {
+  const t = useTranslations("dashboard");
   return (
     <>
             <div className="hidden md:block">
               <Table>
-                <TableCaption className="sr-only">Your pre-orders</TableCaption>
+                <TableCaption className="sr-only">{t("yourPreorders")}</TableCaption>
                 <TableHeader>
                   <TableRow className="hover:bg-transparent">
-                    <TableHead className="pl-5 text-xs text-muted-foreground">Harvest</TableHead>
-                    <TableHead className="text-xs text-muted-foreground">Qty</TableHead>
-                    <TableHead className="text-xs text-muted-foreground">Total</TableHead>
-                    <TableHead className="text-xs text-muted-foreground">Harvest date</TableHead>
-                    <TableHead className="text-xs text-muted-foreground">Order</TableHead>
-                    <TableHead className="text-xs text-muted-foreground">Payment</TableHead>
-                    <TableHead className="pr-5 text-right text-xs text-muted-foreground">Action</TableHead>
+                    <TableHead className="pl-5 text-xs text-muted-foreground">{t("harvest")}</TableHead>
+                    <TableHead className="text-xs text-muted-foreground">{t("qty")}</TableHead>
+                    <TableHead className="text-xs text-muted-foreground">{t("total")}</TableHead>
+                    <TableHead className="text-xs text-muted-foreground">{t("harvestDate")}</TableHead>
+                    <TableHead className="text-xs text-muted-foreground">{t("order")}</TableHead>
+                    <TableHead className="text-xs text-muted-foreground">{t("payment")}</TableHead>
+                    <TableHead className="pr-5 text-right text-xs text-muted-foreground">{t("action")}</TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
@@ -74,7 +76,7 @@ export function OrdersTable({
                             order.reviewed ? (
                               <span className="inline-flex items-center gap-1 text-xs font-medium text-brand-700">
                                 <BadgeCheck aria-hidden className="size-4" />
-                                Reviewed
+                                {t("reviewed")}
                               </span>
                             ) : (
                               <Button
@@ -83,7 +85,7 @@ export function OrdersTable({
                                 className="h-7 text-[11px]"
                                 onClick={() => onReview(order)}
                               >
-                                Write a review
+                                {t("writeReview")}
                               </Button>
                             )
                           ) : order.status === "pending" ? (
@@ -96,14 +98,14 @@ export function OrdersTable({
                               {payingId === order._id ? (
                                 <Loader2 aria-hidden className="animate-spin motion-reduce:animate-none" />
                               ) : null}
-                              Pay now
+                              {t("payNow")}
                             </Button>
                           ) : (
                             <Link
                               href={`/batches/${order.batchId}`}
                               className="text-xs font-medium text-brand-700 px-3 hover:underline hover:underline-offset-4"
                             >
-                              View harvest
+                              {t("viewHarvest")}
                             </Link>
                           )}
                           {order.paymentStatus === "paid" && (
@@ -117,7 +119,7 @@ export function OrdersTable({
                               }
                             >
                               <ReceiptText className="size-3.5 mr-1" />
-                              Print Receipt
+                              {t("printReceiptShort")}
                             </Button>
                           )}
                         </div>
@@ -136,16 +138,16 @@ export function OrdersTable({
                     <div className="min-w-0 flex-1">
                       <p className="truncate text-sm font-semibold text-ink">{order.batchTitle}</p>
                       <p className="truncate text-xs text-muted-foreground">{order.farmName}</p>
-                      <p className="text-[11px] text-muted-foreground tabular-nums">Harvests {formatDate(order.harvestDate)}</p>
+                      <p className="text-[11px] text-muted-foreground tabular-nums">{t("harvestDate")} {formatDate(order.harvestDate)}</p>
                     </div>
                   </div>
                   <div className="mt-3 grid grid-cols-2 gap-2">
                     <div>
-                      <p className="text-[11px] text-muted-foreground">Quantity</p>
+                      <p className="text-[11px] text-muted-foreground">{t("quantity")}</p>
                       <p className="text-sm font-semibold text-ink tabular-nums">{order.quantityKg} kg</p>
                     </div>
                     <div>
-                      <p className="text-[11px] text-muted-foreground">Total</p>
+                      <p className="text-[11px] text-muted-foreground">{t("total")}</p>
                       <p className="text-sm font-semibold text-ink tabular-nums">{formatBdt(order.totalAmount)}</p>
                     </div>
                   </div>
@@ -157,7 +159,7 @@ export function OrdersTable({
                       order.reviewed ? (
                         <span className="inline-flex items-center gap-1 text-xs font-medium text-brand-700">
                           <BadgeCheck aria-hidden className="size-4" />
-                          Reviewed
+                          {t("reviewed")}
                         </span>
                       ) : (
                         <Button
@@ -166,12 +168,12 @@ export function OrdersTable({
                           className="ml-auto h-7 text-[11px]"
                           onClick={() => onReview(order)}
                         >
-                          Write a review
+                          {t("writeReview")}
                         </Button>
                       )
                     ) : order.status === "pending" ? (
                       <Button size="sm" className="ml-auto h-7 text-[11px]" disabled={payingId === order._id} onClick={() => void onPay(order)}>
-                        Pay now
+                        {t("payNow")}
                       </Button>
                     ) : null}
                     {order.paymentStatus === "paid" && (
@@ -185,7 +187,7 @@ export function OrdersTable({
                         }
                       >
                         <ReceiptText className="size-3.5 mr-1" />
-                        Print Receipt
+                        {t("printReceiptShort")}
                       </Button>
                     )}
                   </div>

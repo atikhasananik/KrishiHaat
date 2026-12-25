@@ -62,6 +62,19 @@ export function NotificationItem({
   const t = useTranslations("notifications");
   const locale = useLocale();
   const Icon = TYPE_ICON[notification.type];
+  const typeKey: Record<NotificationType, string> = {
+    ORDER_PLACED: "orderPlaced",
+    ORDER_CONFIRMED: "orderConfirmed",
+    PAYMENT_SUCCESS: "paymentSuccess",
+    ORDER_DISPATCHED: "orderDispatched",
+    ORDER_DELIVERED: "orderDelivered",
+    REVIEW_RECEIVED: "reviewReceived",
+    BATCH_APPROVED: "batchApproved",
+    BATCH_REJECTED: "batchRejected",
+    WISHLIST_SAVED: "wishlistSaved",
+  };
+  const translatedTitle = t(`types.${typeKey[notification.type]}.title`);
+  const translatedMessage = t(`types.${typeKey[notification.type]}.message`);
   const unread = !notification.isRead;
 
   return (
@@ -89,7 +102,7 @@ export function NotificationItem({
               unread && "font-semibold",
             )}
           >
-            {notification.title}
+            {notification.title && translatedTitle ? translatedTitle : notification.title}
           </p>
           <time
             dateTime={notification.createdAt}
@@ -99,7 +112,7 @@ export function NotificationItem({
           </time>
         </div>
         <p className="mt-0.5 line-clamp-2 text-[13px] leading-snug text-muted-foreground">
-          {notification.message}
+          {notification.message && translatedMessage ? translatedMessage : notification.message}
         </p>
       </div>
       {unread ? (

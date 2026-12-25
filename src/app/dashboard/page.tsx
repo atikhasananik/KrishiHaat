@@ -4,6 +4,7 @@ import { useEffect } from "react";
 import { useRouter } from "next/navigation";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useSession } from "@/lib/auth/auth-client";
+import { useTranslations } from "next-intl";
 import {
   normalizeDashboardRole,
   ROLE_HOME,
@@ -11,6 +12,7 @@ import {
 
 /** /dashboard → the signed-in role's own home. */
 export default function DashboardIndexPage() {
+  const t = useTranslations("dashboard");
   const router = useRouter();
   const { data: session } = useSession();
 
@@ -20,7 +22,7 @@ export default function DashboardIndexPage() {
   }, [session, router]);
 
   return (
-    <div aria-busy="true" aria-label="Opening your dashboard" className="space-y-6">
+    <div aria-busy="true" aria-label={t("opening")} className="space-y-6">
       <div className="space-y-2">
         <Skeleton className="h-8 w-64" />
         <Skeleton className="h-4 w-96 max-w-full" />

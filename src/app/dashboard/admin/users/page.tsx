@@ -5,6 +5,7 @@ import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useSession } from "@/lib/auth/auth-client";
 import { RefreshCw, Search, TriangleAlert, Users } from "lucide-react";
 import { toast } from "sonner";
+import { useTranslations } from "next-intl";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import {
@@ -19,11 +20,9 @@ import { DashboardPageHeader } from "@/components/dashboard/shared/dashboard-pag
 import { EmptyState } from "@/components/dashboard/shared/empty-state";
 import { cn } from "@/lib/utils";
 import { RoleChangeDialog } from "@/components/dashboard/admin/users/role-change-dialog";
-import { ROLE_LABELS } from "@/components/dashboard/admin/users/role-labels";
 import { UsersTable } from "@/components/dashboard/admin/users/users-table";
 import { VerifyOperatorDialog } from "@/components/dashboard/admin/users/verify-operator-dialog";
 import {
-  ApiError,
   changeUserRole,
   listUsers,
   setOperatorVerified,
@@ -31,21 +30,24 @@ import {
   type PlatformUser,
 } from "@/lib/api";
 
-const FILTERS: { label: string; value: PlatformRole | undefined }[] = [
-  { label: "All", value: undefined },
-  { label: "Buyers", value: "user" },
-  { label: "Operators", value: "operator" },
-  { label: "Admins", value: "admin" },
+const FILTERS: {
+  label: "all" | "roleBuyer" | "roleOperator" | "roleAdmin";
+  value: PlatformRole | undefined;
+}[] = [
+  { label: "all", value: undefined },
+  { label: "roleBuyer", value: "user" },
+  { label: "roleOperator", value: "operator" },
+  { label: "roleAdmin", value: "admin" },
 ];
 
 const SORT_OPTIONS = [
-  { value: "createdAt:desc", label: "Newest joined" },
-  { value: "createdAt:asc", label: "Oldest joined" },
-  { value: "name:asc", label: "Name A–Z" },
+  { value: "createdAt:desc", label: "sortNewest" },
+  { value: "createdAt:asc", label: "sortOldest" },
+  { value: "name:asc", label: "sortName" },
 ] as const;
 
-function messageFor(error: unknown, fallback: string) {
-  return error instanceof ApiError ? error.message : fallback;
+function messageFor(_error: unknown, fallback: string) {
+  return fallback;
 }
 
 export default function AdminUsersPage() {
@@ -63,6 +65,8 @@ export default function AdminUsersPage() {
 }
 
 function AdminUsersContent() {
+  const t = useTranslations("adminDashboard");
+  const tCommon = useTranslations("common");
   const searchParams = useSearchParams();
   const router = useRouter();
   const pathname = usePathname();
@@ -162,7 +166,7 @@ function AdminUsersContent() {
         }
       } catch (loadError) {
         if (!cancelled) {
-          setError(messageFor(loadError, "Could not load users."));
+          setError(messageFor(loadError, t("couldNotLoadUsers")));
         }
       } finally {
         if (!cancelled) setLoadedKey(fetchKey);
@@ -171,7 +175,7 @@ function AdminUsersContent() {
     return () => {
       cancelled = true;
     };
-  }, [fetchKey, isPending, query, sessionId]);
+  }, [fetchKey, isPending, query, sessionId, t]);
 
   const refresh = () => setReloadKey((key) => key + 1);
   const chooseFilter = (value: PlatformRole | undefined) => {
@@ -197,11 +201,11 @@ function AdminUsersContent() {
     try {
       const nextVerified = !target.isVerified;
       await setOperatorVerified(target.id, nextVerified);
-      toast.success(nextVerified ? "Operator verified" : "Operator unverified");
+      toast.success(nextVerified ? t("operatorVerified") : t("operatorUnverified"));
       setTarget(null);
       refresh();
     } catch (verifyError) {
-      toast.error(messageFor(verifyError, "Could not update the account."));
+      toast.error(messageFor(verifyError, t("couldNotUpdateAccount")));
     } finally {
       setVerifying(false);
     }
@@ -215,8 +219,8 @@ function AdminUsersContent() {
       const superAdmin = users?.find((u) => u.isSuperAdmin);
       toast.error(
         superAdmin
-          ? `Only the super admin (${superAdmin.email}) can change account roles.`
-          : "Only the super admin can change account roles.",
+          ? t("onlySuperAdminWithEmail", { email: superAdmin.email })
+          : t("onlySuperAdmin"),
       );
       return;
     }
@@ -236,13 +240,22 @@ function AdminUsersContent() {
     try {
       await changeUserRole(roleTarget.id, pendingRole);
       toast.success(
-        `Role changed — ${roleTarget.name} is now ${ROLE_LABELS[pendingRole]}`,
+        t("roleChangedToast", {
+          name: roleTarget.name,
+          role: tCommon(
+            pendingRole === "user"
+              ? "roleBuyer"
+              : pendingRole === "operator"
+                ? "roleOperator"
+                : "roleAdmin",
+          ),
+        }),
       );
       setRoleTarget(null);
       setPendingRole(null);
       refresh();
     } catch (changeError) {
-      toast.error(messageFor(changeError, "Could not change the role."));
+      toast.error(messageFor(changeError, t("couldNotChangeRole")));
     } finally {
       setChangingRole(false);
     }
@@ -251,8 +264,8 @@ function AdminUsersContent() {
   return (
     <div className="mx-auto w-full max-w-6xl">
       <DashboardPageHeader
-        title="Users"
-        description="Every account on KrishiHaat. Only verified operators can publish harvests."
+        title={t("users")}
+        description={t("usersDescription")}
       />
 
       <div className="mt-5 flex flex-col gap-3 sm:flex-row sm:items-center">
@@ -264,8 +277,8 @@ function AdminUsersContent() {
           <Input
             value={searchInput}
             onChange={(event) => setSearchInput(event.target.value)}
-            placeholder="Search by name or email"
-            aria-label="Search users by name or email"
+            placeholder={t("searchUsers")}
+            aria-label={t("searchUsers")}
             className="h-10 border-line bg-card pl-9"
           />
         </div>
@@ -287,20 +300,20 @@ function AdminUsersContent() {
             });
           }}
         >
-          <SelectTrigger className="h-10 w-full bg-card sm:w-48" aria-label="Sort users">
+          <SelectTrigger className="h-10 w-full bg-card sm:w-48" aria-label={t("sortUsers")}>
             <SelectValue />
           </SelectTrigger>
           <SelectContent>
             {SORT_OPTIONS.map((option) => (
               <SelectItem key={option.value} value={option.value}>
-                {option.label}
+                {t(option.label)}
               </SelectItem>
             ))}
           </SelectContent>
         </Select>
       </div>
 
-      <div className="mt-5 flex flex-wrap gap-1.5" role="group" aria-label="Filter by role">
+      <div className="mt-5 flex flex-wrap gap-1.5" role="group" aria-label={t("filterByRole")}>
         {FILTERS.map((filter) => {
           const active =
             filter.value === undefined
@@ -319,7 +332,7 @@ function AdminUsersContent() {
                   : "border-line bg-card text-muted-foreground hover:border-brand-700/40 hover:text-brand-900",
               )}
             >
-              {filter.label}
+              {filter.label === "all" ? tCommon("all") : tCommon(filter.label)}
             </button>
           );
         })}
@@ -329,21 +342,20 @@ function AdminUsersContent() {
             onClick={clearFilters}
             className="h-8 px-2 text-xs text-muted-foreground"
           >
-            Clear filters
+            {t("clearFilters")}
           </Button>
         ) : null}
       </div>
 
       {users !== null && !currentUserIsSuperAdmin ? (
         <p className="mt-3 text-xs text-muted-foreground">
-          Only the super admin can change account roles. You can still
-          verify operators.
+          {t("superAdminNote")}
         </p>
       ) : null}
 
       <div className="mt-4 overflow-hidden rounded-2xl border border-line bg-card">
         {loading ? (
-          <div aria-busy="true" aria-label="Loading users" className="p-4 lg:p-5">
+          <div aria-busy="true" aria-label={t("loadingUsers")} className="p-4 lg:p-5">
             <div className="grid gap-3 lg:hidden" aria-hidden="true">
               {[0, 1, 2].map((row) => (
                 <div key={row} className="space-y-2.5 rounded-xl border border-line p-3">
@@ -372,22 +384,22 @@ function AdminUsersContent() {
               <TriangleAlert aria-hidden className="size-5 text-destructive" strokeWidth={1.7} />
             </span>
             <h2 className="font-display mt-4 text-base font-semibold text-brand-900">
-              Users didn&rsquo;t load
+              {t("usersDidNotLoad")}
             </h2>
             <p className="mt-1.5 max-w-sm text-sm text-muted-foreground">{error}</p>
             <Button variant="outline" onClick={refresh} className="mt-5 h-9 gap-1.5 text-[13px]">
               <RefreshCw aria-hidden className="size-3.5" />
-              Try again
+              {t("tryAgain")}
             </Button>
           </div>
         ) : users && users.length === 0 ? (
           <EmptyState
             icon={Users}
-            title="No accounts match"
-            description="Nothing matches this role filter yet. Try another one."
+            title={t("noAccountsMatch")}
+            description={t("noAccountsDescription")}
             action={
               <Button variant="outline" onClick={() => chooseFilter(undefined)} className="h-9 text-[13px]">
-                Show all users
+                {t("showAllUsers")}
               </Button>
             }
           />

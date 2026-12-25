@@ -10,7 +10,6 @@ import {
   RefreshCw,
   TriangleAlert,
 } from "lucide-react";
-import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { BatchCard } from "@/components/batches/batch-card";
@@ -19,11 +18,7 @@ import { EmptyState } from "@/components/dashboard/shared/empty-state";
 import { StatusBadge } from "@/components/dashboard/shared/status-badge";
 import { useWishlist } from "@/hooks/use-wishlist";
 import { useSession } from "@/lib/auth/auth-client";
-import {
-  ApiError,
-  listWishlist,
-  type WishlistEntry,
-} from "@/lib/api";
+import { listWishlist, type WishlistEntry } from "@/lib/api";
 
 const PAGE_SIZE = 50;
 
@@ -47,9 +42,8 @@ export default function WishlistPage() {
   const [entries, setEntries] = useState<WishlistEntry[] | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [reloadKey, setReloadKey] = useState(0);
-  const [removingId, setRemovingId] = useState<string | null>(null);
   const { data: session, isPending } = useSession();
-  const { savedIds, loaded, remove } = useWishlist();
+  const { savedIds, loaded } = useWishlist();
 
   useEffect(() => {
     if (isPending || !session) return;
@@ -61,19 +55,15 @@ export default function WishlistPage() {
           setError(null);
         }
       })
-      .catch((loadError: unknown) => {
+      .catch(() => {
         if (!cancelled) {
-          setError(
-            loadError instanceof ApiError
-              ? loadError.message
-              : "Could not load your wishlist.",
-          );
+          setError(t("wishlistDidNotLoad"));
         }
       });
     return () => {
       cancelled = true;
     };
-  }, [reloadKey, isPending, session?.user.id, session]);
+  }, [reloadKey, isPending, session?.user.id, session, t]);
 
   const loading = entries === null && !error;
 
@@ -85,23 +75,6 @@ export default function WishlistPage() {
       : loaded
         ? entries.filter((entry) => savedIds.has(entry.batchId))
         : entries;
-
-  const handleRemove = async (entry: WishlistEntry) => {
-    if (removingId) return;
-    setRemovingId(entry.batchId);
-    try {
-      await remove(entry.batchId);
-      toast.success(t("removedWishlist"));
-    } catch (removeError) {
-      toast.error(
-        removeError instanceof ApiError
-          ? removeError.message
-          : "Could not remove it. Try again.",
-      );
-    } finally {
-      setRemovingId(null);
-    }
-  };
 
   return (
     <div className="mx-auto w-full max-w-6xl">

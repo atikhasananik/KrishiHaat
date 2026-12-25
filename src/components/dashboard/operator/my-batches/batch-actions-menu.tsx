@@ -16,6 +16,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import type { Batch, BatchStatus } from "@/lib/api";
+import { useTranslations } from "next-intl";
 
 /** Row actions shared by the desktop table and mobile cards (one menu, no duplication). */
 export function BatchActionsMenu({
@@ -31,10 +32,11 @@ export function BatchActionsMenu({
   onDelete: (batch: Batch) => void;
   onStatusChange: (batch: Batch, status: BatchStatus) => void;
 }) {
+  const t = useTranslations("operatorDashboard");
   return (
                         <DropdownMenu>
                           <DropdownMenuTrigger
-                            render={<Button variant="ghost" size="icon-sm" aria-label={`Actions for ${batch.title}`} />}
+                            render={<Button variant="ghost" size="icon-sm" aria-label={t("actionsFor", { title: batch.title })} />}
                           >
                             <MoreHorizontal aria-hidden />
                           </DropdownMenuTrigger>
@@ -44,11 +46,11 @@ export function BatchActionsMenu({
                               onClick={() => onEdit(batch)}
                             >
                               <Pencil aria-hidden />
-                              Edit harvest
+                              {t("editHarvest")}
                             </DropdownMenuItem>
                             <DropdownMenuItem render={<Link href={`/dashboard/operator/my-batches/${batch._id}`} />}>
                               <ClipboardList aria-hidden />
-                              View orders
+                              {t("viewOrders")}
                             </DropdownMenuItem>
                             {batch.status === "open" ? (
                               <DropdownMenuItem
@@ -57,20 +59,20 @@ export function BatchActionsMenu({
                               >
                                 <Truck aria-hidden />
                                 {batch.soldKg === 0
-                                  ? "No orders available for dispatch"
-                                  : "Mark dispatched"}
+                                  ? t("noOrdersForDispatch")
+                                  : t("markDispatched")}
                               </DropdownMenuItem>
                             ) : null}
                             {batch.status === "open" ? (
                               <DropdownMenuItem variant="destructive" onClick={() => onCancel(batch)}>
                                 <XCircle aria-hidden />
-                                Cancel harvest
+                                {t("cancelHarvest")}
                               </DropdownMenuItem>
                             ) : null}
                             <DropdownMenuSeparator />
                             <DropdownMenuItem variant="destructive" onClick={() => onDelete(batch)}>
                               <Trash2 aria-hidden />
-                              Delete harvest
+                              {t("deleteHarvest")}
                             </DropdownMenuItem>
                           </DropdownMenuContent>
                         </DropdownMenu>

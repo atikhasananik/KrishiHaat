@@ -31,12 +31,6 @@ export interface DashboardNavSection {
   items: DashboardNavItem[];
 }
 
-export const ROLE_LABEL: Record<DashboardRole, string> = {
-  user: "Buyer",
-  operator: "Operator",
-  admin: "Admin",
-};
-
 /** Each role lands on its own dashboard after login (PRD FR-AUTH-07). */
 export const ROLE_HOME: Record<DashboardRole, string> = {
   user: "/dashboard/user",

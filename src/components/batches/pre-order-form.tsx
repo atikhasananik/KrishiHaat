@@ -120,7 +120,7 @@ export function PreOrderForm({ batch }: { batch: Batch }) {
         deliveryAddress: address.trim(),
       });
       window.location.assign(gatewayUrl);
-    } catch (error) {
+    } catch {
       toast.error(t("placeOrderFailed"));
       // Only reached on failure: on success the browser is navigating to
       // Stripe Checkout, so the button stays disabled in-flight.

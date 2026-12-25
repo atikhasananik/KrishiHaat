@@ -1,4 +1,5 @@
 import Image from "next/image";
+import { useTranslations } from "next-intl";
 import { NavbarLogo } from "@/components/layout/navbar/NavbarLogo";
 
 export interface AuthBrandPanelProps {
@@ -20,8 +21,9 @@ export function AuthBrandPanel({
   description,
   points,
   imageSrc = "/images/hero/hero-farmer-sunrise.webp",
-  imageAlt = "Farmer harvesting crops at sunrise",
+  imageAlt,
 }: AuthBrandPanelProps) {
+  const t = useTranslations("auth");
   return (
     <div className="relative hidden lg:block">
       <NavbarLogo />
@@ -54,7 +56,7 @@ export function AuthBrandPanel({
       <div className="relative mt-10 aspect-[4/3] overflow-hidden rounded-2xl ring-1 ring-line">
         <Image
           src={imageSrc}
-          alt={imageAlt}
+          alt={imageAlt ?? t("brandImageAlt")}
           fill
           sizes="(max-width: 1024px) 100vw, 42vw"
           className="object-cover"

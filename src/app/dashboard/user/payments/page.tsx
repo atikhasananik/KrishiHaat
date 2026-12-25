@@ -20,7 +20,7 @@ import { DashboardPageHeader } from "@/components/dashboard/shared/dashboard-pag
 import { EmptyState } from "@/components/dashboard/shared/empty-state";
 import { StatusBadge } from "@/components/dashboard/shared/status-badge";
 import { formatBdt, formatDateTime } from "@/lib/dashboard/format";
-import { ApiError, listMyPayments, type PaymentRecord } from "@/lib/api";
+import { listMyPayments, type PaymentRecord } from "@/lib/api";
 
 export default function BuyerPaymentsPage() {
   const t = useTranslations("dashboard");
@@ -40,20 +40,16 @@ export default function BuyerPaymentsPage() {
           setPayments(data);
           setError(null);
         }
-      } catch (loadError) {
+      } catch {
         if (!cancelled) {
-          setError(
-            loadError instanceof ApiError
-              ? loadError.message
-              : "Could not load your payments.",
-          );
+          setError(t("couldNotLoadPayments"));
         }
       }
     })();
     return () => {
       cancelled = true;
     };
-  }, [reloadKey, session?.user.id, isPending, session]);
+  }, [reloadKey, session?.user.id, isPending, session, t]);
 
   const loading = payments === null && !error;
 
@@ -120,12 +116,12 @@ export default function BuyerPaymentsPage() {
                 <TableCaption className="sr-only">{t("yourPaymentHistory")}</TableCaption>
                 <TableHeader>
                   <TableRow className="hover:bg-transparent">
-                    <TableHead className="pl-5 text-xs text-muted-foreground">Crop</TableHead>
-                    <TableHead className="text-xs text-muted-foreground">Amount</TableHead>
-                    <TableHead className="text-xs text-muted-foreground">Transaction ID</TableHead>
-                    <TableHead className="text-xs text-muted-foreground">Provider</TableHead>
-                    <TableHead className="text-xs text-muted-foreground">Status</TableHead>
-                    <TableHead className="pr-5 text-xs text-muted-foreground">Date</TableHead>
+                    <TableHead className="pl-5 text-xs text-muted-foreground">{t("crop")}</TableHead>
+                    <TableHead className="text-xs text-muted-foreground">{t("amount")}</TableHead>
+                    <TableHead className="text-xs text-muted-foreground">{t("transactionId")}</TableHead>
+                    <TableHead className="text-xs text-muted-foreground">{t("provider")}</TableHead>
+                    <TableHead className="text-xs text-muted-foreground">{t("status")}</TableHead>
+                    <TableHead className="pr-5 text-xs text-muted-foreground">{t("date")}</TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
@@ -155,11 +151,11 @@ export default function BuyerPaymentsPage() {
                     · Stripe Checkout
                   </p>
                   <p className="mt-1 flex min-w-0 gap-1.5 text-[11px] text-muted-foreground">
-                    <span className="shrink-0 text-muted-foreground/70">Tran ID</span>
+                    <span className="shrink-0 text-muted-foreground/70">{t("transactionId")}</span>
                     <span className="truncate font-mono">{payment.tranId}</span>
                   </p>
                   <p className="flex gap-1.5 text-[11px] text-muted-foreground tabular-nums">
-                    <span className="text-muted-foreground/70">Date</span>
+                    <span className="text-muted-foreground/70">{t("date")}</span>
                     <span>{formatDateTime(payment.createdAt)}</span>
                   </p>
                 </li>

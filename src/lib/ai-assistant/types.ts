@@ -108,9 +108,12 @@ export function createId(): string {
   return `${Date.now()}-${Math.random().toString(36).slice(2, 10)}`;
 }
 
-export function deriveConversationTitle(text: string): string {
+export function deriveConversationTitle(
+  text: string,
+  emptyFallback: string,
+): string {
   const trimmed = text.trim().replace(/\s+/g, " ");
-  return trimmed.length > 42 ? `${trimmed.slice(0, 42)}…` : trimmed || "New conversation";
+  return trimmed.length > 42 ? `${trimmed.slice(0, 42)}…` : trimmed || emptyFallback;
 }
 
 export function isAiCropResult(value: unknown): value is AiCropResult {

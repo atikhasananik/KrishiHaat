@@ -3,6 +3,7 @@
 import * as React from "react";
 import Link from "next/link";
 import { motion, useReducedMotion } from "motion/react";
+import { useTranslations } from "next-intl";
 import { PanelLeft, SquarePen, Trash2, Wheat, X } from "lucide-react";
 import { useSession } from "@/lib/auth/auth-client";
 import { Button } from "@/components/ui/button";
@@ -30,6 +31,7 @@ import { WELCOME_SUGGESTIONS } from "./suggestions";
  * the signed-in user's account (server history hydrates this page).
  */
 export function KrishiAiAssistantPage() {
+  const t = useTranslations("aiAssistant");
   const reduceMotion = useReducedMotion() ?? false;
   const {
     conversations,
@@ -171,17 +173,16 @@ export function KrishiAiAssistantPage() {
           <Wheat className="size-6" />
         </span>
         <h2 className="font-display mt-4 text-xl font-semibold text-foreground">
-          Log in to chat with Krishi AI
+          {t("loginTitle")}
         </h2>
         <p className="mt-2 text-sm leading-6 text-muted-foreground">
-          Krishi AI is available to logged-in buyers and farmers. Your
-          conversations are saved to your account.
+          {t("loginDescription")}
         </p>
         <Button
           render={<Link href="/login?returnTo=/ai-assistant" />}
           className="mt-5 h-11 w-full bg-primary text-white hover:bg-brand-950 focus-visible:ring-brand-700"
         >
-          Log in
+          {t("login")}
         </Button>
       </div>
     </div>
@@ -197,18 +198,17 @@ export function KrishiAiAssistantPage() {
           <Wheat className="size-6" />
         </span>
         <h2 className="font-display mt-4 text-xl font-semibold text-foreground">
-          Krishi AI is for buyers and farmers
+          {t("adminTitle")}
         </h2>
         <p className="mt-2 text-sm leading-6 text-muted-foreground">
-          This account is an admin account, so chat is disabled here. Use the
-          admin dashboard to manage crops, users, and harvests.
+          {t("adminDescription")}
         </p>
         <Button
           render={<Link href="/dashboard/admin" />}
           variant="ghost"
           className="mt-5 h-11 w-full text-brand-900 hover:bg-brand-100 focus-visible:ring-brand-700"
         >
-          Go to Admin Dashboard
+          {t("adminDashboard")}
         </Button>
       </div>
     </div>
@@ -217,7 +217,7 @@ export function KrishiAiAssistantPage() {
   const sessionLoading = (
     <div className={gateShellClass}>
       <p role="status" className="text-sm text-muted-foreground">
-        Loading…
+        {t("loading")}
       </p>
     </div>
   );
@@ -231,7 +231,7 @@ export function KrishiAiAssistantPage() {
           initial={reduceMotion ? { opacity: 0 } : { opacity: 0, x: -10 }}
           animate={{ opacity: 1, x: 0 }}
           transition={{ duration: reduceMotion ? 0.12 : 0.22, ease: "easeOut" }}
-          aria-label="Conversation history"
+          aria-label={t("conversationHistory")}
           className="hidden w-[272px] shrink-0 flex-col border-r border-line bg-card lg:flex"
         >
           {historyList()}
@@ -240,7 +240,7 @@ export function KrishiAiAssistantPage() {
 
       <section
         className="flex min-w-0 flex-1 flex-col overflow-hidden"
-        aria-label="Krishi AI chat"
+        aria-label={t("chat")}
       >
         {/* Chat top bar (under the site navbar). */}
         <div className="flex h-12 shrink-0 items-center gap-1.5 px-3 sm:px-4">
@@ -250,7 +250,7 @@ export function KrishiAiAssistantPage() {
               variant="ghost"
               size="icon"
               onClick={toggleMobileHistory}
-              aria-label={mobileHistoryOpen ? "Close conversation history" : "Open conversation history"}
+              aria-label={mobileHistoryOpen ? t("closeHistory") : t("openHistory")}
               aria-expanded={mobileHistoryOpen}
               aria-controls="krishi-ai-history-drawer"
               className={cn(iconButtonClass, "lg:hidden")}
@@ -275,7 +275,7 @@ export function KrishiAiAssistantPage() {
                 variant="ghost"
                 size="icon"
                 onClick={clearActiveConversation}
-                aria-label="Clear current conversation"
+                aria-label={t("clearConversation")}
                 className="size-9 shrink-0 text-muted-foreground hover:bg-destructive-soft hover:text-destructive focus-visible:ring-brand-700"
               >
                 <Trash2 aria-hidden className="size-[18px]" />
@@ -286,11 +286,11 @@ export function KrishiAiAssistantPage() {
               variant="ghost"
               size="sm"
               onClick={handleNewChat}
-              aria-label="New chat"
+              aria-label={t("newChat")}
               className="h-9 gap-1.5 px-2.5 text-brand-900 hover:bg-brand-100 focus-visible:ring-brand-700 sm:px-3"
             >
                 <SquarePen aria-hidden className="size-[18px]" />
-                <span className="hidden sm:inline">New chat</span>
+                <span className="hidden sm:inline">{t("newChat")}</span>
               </Button>
             </span>
           ) : null}
@@ -305,15 +305,15 @@ export function KrishiAiAssistantPage() {
               <div
                 className="mt-5 grid gap-2.5 sm:grid-cols-2"
                 role="group"
-                aria-label="Suggested questions"
+                aria-label={t("suggestedQuestions")}
               >
                 {WELCOME_SUGGESTIONS.map((suggestion) => {
                   const Icon = suggestion.icon;
                   return (
                     <button
-                      key={suggestion.label}
+                      key={suggestion.id}
                       type="button"
-                      onClick={() => handleSuggestionSelect(suggestion.prompt)}
+                      onClick={() => handleSuggestionSelect(t(`${suggestion.id}Prompt`))}
                       className="flex min-h-11 items-center gap-3 rounded-2xl border border-line bg-card px-4 py-3 text-left text-[15px] font-medium text-ink transition-colors duration-150 hover:border-brand-700 focus-visible:ring-2 focus-visible:ring-brand-700 focus-visible:outline-none"
                     >
                       <span
@@ -322,7 +322,7 @@ export function KrishiAiAssistantPage() {
                       >
                         <Icon className="size-4" />
                       </span>
-                      {suggestion.label}
+                      {t(`${suggestion.id}Label`)}
                     </button>
                   );
                 })}
@@ -353,9 +353,9 @@ export function KrishiAiAssistantPage() {
           showCloseButton={false}
           className="w-[85vw] max-w-xs bg-card p-0"
         >
-          <SheetTitle className="sr-only">Conversation history</SheetTitle>
+          <SheetTitle className="sr-only">{t("conversationHistory")}</SheetTitle>
           <SheetDescription className="sr-only">
-            Your saved Krishi AI conversations on this device.
+            {t("savedConversationsDescription")}
           </SheetDescription>
           {historyList(() => setMobileHistoryOpen(false))}
         </SheetContent>

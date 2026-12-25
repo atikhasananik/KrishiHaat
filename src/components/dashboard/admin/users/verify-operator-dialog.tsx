@@ -10,6 +10,7 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 import { cn } from "@/lib/utils";
+import { useTranslations } from "next-intl";
 import type { PlatformUser } from "@/lib/api";
 
 export function VerifyOperatorDialog({
@@ -23,22 +24,26 @@ export function VerifyOperatorDialog({
   onClose: () => void;
   onConfirm: () => void;
 }) {
+  const t = useTranslations("adminDashboard");
   if (!target) return null;
   return (
         <AlertDialog open onOpenChange={(open) => { if (!open && !verifying) onClose(); }}>
           <AlertDialogContent>
             <AlertDialogHeader>
               <AlertDialogTitle>
-                {target.isVerified ? "Unverify" : "Verify"} {target.name}?
+                {t("verifyOperatorConfirmation", {
+                  action: target.isVerified ? t("unverify") : t("verify"),
+                  name: target.name,
+                })}
               </AlertDialogTitle>
               <AlertDialogDescription>
                 {target.isVerified
-                  ? "They keep their existing harvests, but cannot publish or change anything until verified again."
-                  : "Verified operators can publish harvests and manage their pre-orders. Confirm you reviewed their farm details first."}
+                  ? t("unverifyOperatorDescription")
+                  : t("verifyOperatorDescription")}
               </AlertDialogDescription>
             </AlertDialogHeader>
             <AlertDialogFooter>
-              <AlertDialogCancel disabled={verifying}>Cancel</AlertDialogCancel>
+              <AlertDialogCancel disabled={verifying}>{t("cancel")}</AlertDialogCancel>
               <AlertDialogAction
                 disabled={verifying}
                 onClick={(event) => {
@@ -50,12 +55,12 @@ export function VerifyOperatorDialog({
                 {verifying ? (
                   <>
                     <Loader2 aria-hidden className="animate-spin motion-reduce:animate-none" />
-                    Saving…
+                    {t("saving")}
                   </>
                 ) : target.isVerified ? (
-                  "Unverify operator"
+                  t("unverifyOperator")
                 ) : (
-                  "Verify operator"
+                  t("verifyOperator")
                 )}
               </AlertDialogAction>
             </AlertDialogFooter>

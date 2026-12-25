@@ -12,6 +12,7 @@ import {
   Users,
 } from "lucide-react";
 import { motion, useReducedMotion } from "motion/react";
+import { useTranslations } from "next-intl";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { DashboardPageHeader } from "@/components/dashboard/shared/dashboard-page-header";
@@ -21,6 +22,7 @@ import { StatLedger } from "@/components/dashboard/shared/stat-ledger";
 import { useSession } from "@/lib/auth/auth-client";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { RoleBadge } from "@/components/layout/navbar/UserMenu";
+import { districtMessageKey } from "@/lib/districts";
 import { formatBdt, formatDate, getInitials } from "@/lib/dashboard/format";
 import {
   getAdminStats,
@@ -34,31 +36,34 @@ import {
 const ADMIN_LINKS = [
   {
     href: "/dashboard/admin/crops",
-    label: "Crops",
-    description: "The catalogue harvests are built from.",
+    label: "crops",
+    description: "cropsLinkDescription",
     icon: Leaf,
   },
   {
     href: "/dashboard/admin/users",
-    label: "Users",
-    description: "Accounts, roles and operator verification.",
+    label: "users",
+    description: "usersLinkDescription",
     icon: Users,
   },
   {
     href: "/dashboard/admin/batches",
-    label: "Batches",
-    description: "Every published batch and its live stock.",
+    label: "batches",
+    description: "batchesLinkDescription",
     icon: Package,
   },
   {
     href: "/dashboard/admin/transactions",
-    label: "Transactions",
-    description: "Every payment attempt and valid revenue.",
+    label: "transactions",
+    description: "transactionsLinkDescription",
     icon: ReceiptText,
   },
-];
+] as const;
 
 export default function AdminDashboardPage() {
+  const t = useTranslations("adminDashboard");
+  const tDashboard = useTranslations("dashboard");
+  const tDistricts = useTranslations("districts");
   const { data: session } = useSession();
   const user = session?.user;
   const reduceMotion = useReducedMotion() ?? false;
@@ -85,7 +90,7 @@ export default function AdminDashboardPage() {
         }
       } catch {
         if (!cancelled) {
-          setStatsError("Platform numbers could not be loaded.");
+          setStatsError(t("couldNotLoadPlatformNumbers"));
         }
       }
       try {
@@ -98,7 +103,7 @@ export default function AdminDashboardPage() {
     return () => {
       cancelled = true;
     };
-  }, [reloadKey, user?.id, user]);
+  }, [reloadKey, user?.id, user, t]);
 
   if (!user) return null;
 
@@ -110,15 +115,15 @@ export default function AdminDashboardPage() {
       className="mx-auto w-full max-w-6xl"
     >
       <DashboardPageHeader
-        title="Platform Overview"
-        description="Monitor marketplace activity and manage the KrishiHaat ecosystem."
+        title={t("platformOverview")}
+        description={t("platformOverviewDescription")}
         actions={
           <Button
             render={<Link href="/dashboard/profile" />}
             variant="ghost"
             className="h-9 text-[13px]"
           >
-            Admin profile
+            {t("adminProfile")}
           </Button>
         }
       />
@@ -133,32 +138,36 @@ export default function AdminDashboardPage() {
               className="h-8 gap-1.5 text-xs"
             >
               <RefreshCw aria-hidden className="size-3.5" />
-              Try again
+              {t("tryAgain")}
             </Button>
           </div>
         ) : stats ? (
           <StatLedger
+            label={t("platformStatistics")}
             items={[
               {
-                label: "Total users",
+                label: t("totalUsers"),
                 value: stats.totalUsers,
-                hint: `${stats.totalFarmers} farmers · ${stats.totalBuyers} buyers`,
+                hint: t("farmersAndBuyers", {
+                  farmers: stats.totalFarmers,
+                  buyers: stats.totalBuyers,
+                }),
                 icon: Users,
               },
               {
-                label: "Total orders",
+                label: t("totalOrders"),
                 value: stats.totalOrders,
-                hint: "Pre-orders placed",
+                hint: t("preordersPlaced"),
               },
               {
-                label: "Total batches",
+                label: t("totalBatches"),
                 value: stats.totalHarvests,
-                hint: `${stats.pendingApprovals} approvals pending`,
+                hint: t("approvalsPending", { count: stats.pendingApprovals }),
               },
               {
-                label: "Total revenue",
+                label: t("totalRevenue"),
                 value: formatBdt(stats.totalRevenue),
-                hint: "Validated payments",
+                hint: t("validatedPayments"),
                 emphasis: true,
               },
             ]}
@@ -169,15 +178,15 @@ export default function AdminDashboardPage() {
       </div>
 
       <div className="mt-5 rounded-2xl border border-line bg-card p-5 md:p-6">
-        <h2 className="text-sm font-semibold text-ink">Revenue by crop category</h2>
+        <h2 className="text-sm font-semibold text-ink">{t("revenueByCrop")}</h2>
         <p className="mt-0.5 text-xs text-muted-foreground">
-          Validated payments grouped by the crop sold.
+          {t("revenueDescription")}
         </p>
         {chart === null ? (
           <Skeleton className="mt-4 h-36 w-full" />
         ) : chart.length === 0 ? (
           <p className="mt-4 text-sm text-muted-foreground">
-            No validated payments yet — the chart fills in as buyers check out.
+            {t("noPaymentsChart")}
           </p>
         ) : (
           <ul className="mt-4 space-y-2.5">
@@ -188,7 +197,11 @@ export default function AdminDashboardPage() {
                   <span className="w-28 shrink-0 truncate font-medium text-ink">{row.category}</span>
                   <span
                     role="img"
-                    aria-label={`${row.category}: ${formatBdt(row.revenue)} from ${row.orders} payments`}
+                    aria-label={t("revenueChartDescription", {
+                      category: row.category,
+                      revenue: formatBdt(row.revenue),
+                      count: row.orders,
+                    })}
                     className="h-2.5 min-w-0 flex-1 overflow-hidden rounded-full bg-brand-100"
                   >
                     <span
@@ -197,7 +210,7 @@ export default function AdminDashboardPage() {
                     />
                   </span>
                   <span className="shrink-0 font-semibold text-ink tabular-nums">{formatBdt(row.revenue)}</span>
-                  <span className="hidden w-16 shrink-0 text-right text-xs text-muted-foreground tabular-nums sm:block">{row.orders} orders</span>
+                  <span className="hidden w-16 shrink-0 text-right text-xs text-muted-foreground tabular-nums sm:block">{t("orderCount", { count: row.orders })}</span>
                 </li>
               );
             })}
@@ -208,16 +221,16 @@ export default function AdminDashboardPage() {
       <div className="mt-5 overflow-hidden rounded-2xl border border-line bg-card">
         <div className="flex items-center justify-between border-b border-line px-5 py-4 md:px-6">
           <div>
-            <h2 className="text-sm font-semibold text-ink">Recent users</h2>
+            <h2 className="text-sm font-semibold text-ink">{t("recentUsers")}</h2>
             <p className="mt-0.5 text-xs text-muted-foreground">
-              Newest KrishiHaat accounts across all roles.
+              {t("recentUsersDescription")}
             </p>
           </div>
           <Link
             href="/dashboard/admin/users"
             className="inline-flex items-center gap-1 text-xs font-medium text-brand-700 hover:underline hover:underline-offset-4"
           >
-            View all
+            {t("viewAll")}
             <ArrowRight aria-hidden className="size-3.5" />
           </Link>
         </div>
@@ -236,7 +249,7 @@ export default function AdminDashboardPage() {
           </div>
         ) : recentUsers.length === 0 ? (
           <p className="px-5 py-8 text-center text-sm text-muted-foreground">
-            No users yet — accounts appear here as people join.
+            {t("noUsers")}
           </p>
         ) : (
           <ul className="divide-y divide-line">
@@ -270,24 +283,21 @@ export default function AdminDashboardPage() {
                 <ShieldCheck aria-hidden className="size-4 text-brand-900" />
               </span>
               <h2 className="text-sm font-semibold text-ink">
-                Operator verification
+                {t("operatorVerification")}
               </h2>
             </div>
             {stats ? (
               <p className="mt-3 font-display text-3xl font-semibold text-brand-900 tabular-nums">
                 {stats.pendingApprovals}
                 <span className="ml-2 font-sans text-sm font-medium text-muted-foreground">
-                  {stats.pendingApprovals === 1
-                    ? "account waiting"
-                    : "accounts waiting"}
+                  {t("accountsWaiting", { count: stats.pendingApprovals })}
                 </span>
               </p>
             ) : (
               <Skeleton className="mt-3 h-9 w-40" />
             )}
             <p className="mt-2 text-xs leading-relaxed text-muted-foreground">
-              Unverified farmer accounts cannot publish harvests until an
-              admin reviews their farm details.
+              {t("operatorVerificationDescription")}
             </p>
           </div>
           <Button
@@ -295,7 +305,7 @@ export default function AdminDashboardPage() {
             variant="outline"
             className="mt-5 h-9 w-fit gap-1.5 text-[13px]"
           >
-            Review accounts
+            {t("reviewAccounts")}
             <ArrowRight aria-hidden className="size-3.5" />
           </Button>
         </div>
@@ -314,14 +324,14 @@ export default function AdminDashboardPage() {
                 </span>
                 <span className="mt-6">
                   <span className="flex items-center gap-1.5 text-sm font-semibold text-ink">
-                    {link.label}
+                    {t(link.label)}
                     <ArrowRight
                       aria-hidden
                       className="size-3.5 -translate-x-1 opacity-0 transition-all group-hover:translate-x-0 group-hover:opacity-100 motion-reduce:transition-none"
                     />
                   </span>
                   <span className="mt-1 block text-xs leading-relaxed text-muted-foreground">
-                    {link.description}
+                    {t(link.description)}
                   </span>
                 </span>
               </Link>
@@ -339,16 +349,16 @@ export default function AdminDashboardPage() {
             role: "admin",
           }}
           items={[
-            { label: "District", value: user.district || "Not added yet" },
-            { label: "Phone", value: user.phone || "Not added yet" },
-            { label: "Member since", value: formatDate(user.createdAt) },
+            { label: t("district"), value: user.district ? tDistricts(districtMessageKey(user.district)) : tDashboard("notAdded") },
+            { label: t("phone"), value: user.phone || tDashboard("notAdded") },
+            { label: t("memberSince"), value: formatDate(user.createdAt) },
           ]}
         />
         <ProfileCompletenessCard
           fields={[
-            { label: "Name", done: !!user.name },
-            { label: "Phone number", done: !!user.phone },
-            { label: "District", done: !!user.district },
+            { label: t("name"), done: !!user.name },
+            { label: t("phoneNumber"), done: !!user.phone },
+            { label: t("district"), done: !!user.district },
           ]}
         />
       </div>

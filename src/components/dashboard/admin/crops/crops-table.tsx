@@ -6,6 +6,7 @@ import {
   Power,
   Trash2,
 } from "lucide-react";
+import { useTranslations } from "next-intl";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
@@ -37,6 +38,7 @@ interface CropActions {
 }
 
 function RowActions({ crop, onEdit, onToggleActive, onDelete, busyId }: CropActions & { crop: Crop }) {
+  const t = useTranslations("adminDashboard");
   const busy = busyId === crop._id;
   return (
     <DropdownMenu>
@@ -45,7 +47,7 @@ function RowActions({ crop, onEdit, onToggleActive, onDelete, busyId }: CropActi
           <Button
             variant="ghost"
             size="icon-sm"
-            aria-label={`Actions for ${crop.name}`}
+            aria-label={t("cropActionsFor", { name: crop.name })}
             disabled={busy}
           />
         }
@@ -59,16 +61,16 @@ function RowActions({ crop, onEdit, onToggleActive, onDelete, busyId }: CropActi
       <DropdownMenuContent align="end" className="w-44">
         <DropdownMenuItem onClick={() => onEdit(crop)}>
           <Pencil aria-hidden />
-          Edit crop
+          {t("editCrop")}
         </DropdownMenuItem>
         <DropdownMenuItem onClick={() => onToggleActive(crop)}>
           <Power aria-hidden />
-          {crop.isActive ? "Deactivate" : "Activate"}
+          {crop.isActive ? t("deactivateCrop") : t("activateCrop")}
         </DropdownMenuItem>
         <DropdownMenuSeparator />
         <DropdownMenuItem variant="destructive" onClick={() => onDelete(crop)}>
           <Trash2 aria-hidden />
-          Delete crop
+          {t("deleteCrop")}
         </DropdownMenuItem>
       </DropdownMenuContent>
     </DropdownMenu>
@@ -82,29 +84,30 @@ export function CropsTable({
   crops: Crop[];
   actions: CropActions;
 }) {
+  const t = useTranslations("adminDashboard");
   return (
     <>
       <div className="hidden lg:block">
         <Table>
           <TableCaption className="sr-only">
-            KrishiHaat crop catalogue
+            {t("cropCatalogueCaption")}
           </TableCaption>
           <TableHeader>
             <TableRow className="hover:bg-transparent">
               <TableHead className="pl-5 text-xs text-muted-foreground">
-                Crop
+                {t("crop")}
               </TableHead>
               <TableHead className="text-xs text-muted-foreground">
-                Category
+                {t("category")}
               </TableHead>
               <TableHead className="text-xs text-muted-foreground">
-                Status
+                {t("status")}
               </TableHead>
               <TableHead className="text-xs text-muted-foreground">
-                Added
+                {t("added")}
               </TableHead>
               <TableHead className="pr-5 text-right text-xs text-muted-foreground">
-                Actions
+                {t("actions")}
               </TableHead>
             </TableRow>
           </TableHeader>
@@ -133,7 +136,19 @@ export function CropsTable({
                     variant="secondary"
                     className="bg-brand-100 font-medium text-brand-900"
                   >
-                    {crop.category}
+                    {t(
+                      crop.category === "Fruit"
+                        ? "categoryFruit"
+                        : crop.category === "Vegetable"
+                          ? "categoryVegetable"
+                          : crop.category === "Rice & Grain"
+                            ? "categoryGrain"
+                            : crop.category === "Fish"
+                              ? "categoryFish"
+                              : crop.category === "Honey & Dairy"
+                                ? "categoryDairy"
+                                : "categorySpice",
+                    )}
                   </Badge>
                 </TableCell>
                 <TableCell>
@@ -169,7 +184,19 @@ export function CropsTable({
                 {crop.name}
               </p>
               <p className="truncate text-xs text-muted-foreground">
-                {crop.category} · {crop.season}
+                {t(
+                  crop.category === "Fruit"
+                    ? "categoryFruit"
+                    : crop.category === "Vegetable"
+                      ? "categoryVegetable"
+                      : crop.category === "Rice & Grain"
+                        ? "categoryGrain"
+                        : crop.category === "Fish"
+                          ? "categoryFish"
+                          : crop.category === "Honey & Dairy"
+                            ? "categoryDairy"
+                            : "categorySpice",
+                )} · {crop.season}
               </p>
               <div className="mt-2 flex flex-wrap items-center gap-2">
                 <StatusBadge

@@ -1,6 +1,7 @@
 "use client";
 
 import { motion, useReducedMotion } from "motion/react";
+import { useTranslations } from "next-intl";
 
 /**
  * Lightweight farm-themed 404 illustration: a sprout in a field beside a
@@ -11,6 +12,7 @@ import { motion, useReducedMotion } from "motion/react";
  * utilities), so the illustration stays legible in both Light and Dark mode.
  */
 export function NotFoundIllustration({ className }: { className?: string }) {
+  const t = useTranslations("system");
   const reduceMotion = useReducedMotion() ?? false;
 
   const leafFloat = reduceMotion
@@ -24,7 +26,7 @@ export function NotFoundIllustration({ className }: { className?: string }) {
     <svg
       viewBox="0 0 360 280"
       role="img"
-      aria-label="A young sprout growing in a field beside a harvest basket and a small 404 signpost"
+      aria-label={t("notFoundIllustrationAlt")}
       className={className}
     >
       {/* Warm ground disc */}

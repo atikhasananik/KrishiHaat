@@ -1,6 +1,7 @@
 "use client";
 
 import * as React from "react";
+import { useTranslations } from "next-intl";
 import { SendHorizonal } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
@@ -28,6 +29,7 @@ export function KrishiAiComposer({
   isResponding,
   textareaRef,
 }: KrishiAiComposerProps) {
+  const t = useTranslations("aiAssistant");
   const nearLimit = MAX_CHAT_MESSAGE_LENGTH - value.length <= 200;
   const canSend = value.trim().length > 0 && !isResponding;
 
@@ -48,7 +50,7 @@ export function KrishiAiComposer({
         className="flex items-end gap-1.5 rounded-[26px] border border-line bg-card py-1.5 pr-1.5 pl-3 shadow-[0_2px_12px_rgba(11,46,31,0.06)] transition-colors duration-150 focus-within:border-brand-700/60"
       >
         <label htmlFor="krishi-ai-composer" className="sr-only">
-          Message Krishi AI
+          {t("messageLabel")}
         </label>
         <Textarea
           id="krishi-ai-composer"
@@ -58,7 +60,7 @@ export function KrishiAiComposer({
             onChange(event.target.value.slice(0, MAX_CHAT_MESSAGE_LENGTH))
           }
           onKeyDown={handleKeyDown}
-          placeholder="Ask Krishi AI…"
+          placeholder={t("composerPlaceholder")}
           rows={1}
           maxLength={MAX_CHAT_MESSAGE_LENGTH}
           aria-describedby="krishi-ai-disclaimer"
@@ -71,7 +73,7 @@ export function KrishiAiComposer({
           type="submit"
           size="icon-lg"
           disabled={!canSend}
-          aria-label="Send message"
+          aria-label={t("sendMessage")}
           className="size-9 shrink-0 rounded-full bg-primary text-white hover:bg-brand-950 focus-visible:ring-2 focus-visible:ring-brand-700 focus-visible:ring-offset-0 disabled:bg-primary"
         >
           <SendHorizonal aria-hidden className="size-4.5" />
@@ -82,7 +84,7 @@ export function KrishiAiComposer({
         id="krishi-ai-disclaimer"
         className="mt-2.5 text-center text-[11px] leading-4 text-muted-foreground"
       >
-        Krishi AI can make mistakes. Verify important agricultural information.
+        {t("disclaimer")}
         {nearLimit ? (
           <span
             aria-live="polite"

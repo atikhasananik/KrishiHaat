@@ -1,3 +1,5 @@
+import { useTranslations } from "next-intl";
+
 /** Stock meter: accessible progress bar + plain-text kg caption. */
 export function StockProgress({
   availableKg,
@@ -6,6 +8,7 @@ export function StockProgress({
   availableKg: number;
   totalKg: number;
 }) {
+  const t = useTranslations("common");
   const percent =
     totalKg > 0
       ? Math.min(100, Math.max(0, (availableKg / totalKg) * 100))
@@ -15,7 +18,7 @@ export function StockProgress({
     <div className="w-full min-w-28 max-w-40">
       <div
         role="progressbar"
-        aria-label="Stock remaining"
+        aria-label={t("stockRemaining")}
         aria-valuemin={0}
         aria-valuemax={totalKg}
         aria-valuenow={availableKg}
@@ -27,7 +30,7 @@ export function StockProgress({
         />
       </div>
       <p className="mt-1 text-[11px] text-muted-foreground tabular-nums">
-        {availableKg} of {totalKg} kg left
+        {t("stockLeft", { available: availableKg, total: totalKg })}
       </p>
     </div>
   );

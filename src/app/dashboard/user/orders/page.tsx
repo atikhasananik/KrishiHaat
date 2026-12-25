@@ -14,7 +14,6 @@ import { OrdersTable } from "@/components/dashboard/user/orders/orders-table";
 import { OrderReviewDialog } from "@/components/dashboard/user/orders/order-review-dialog";
 import { cn } from "@/lib/utils";
 import {
-  ApiError,
   listMyOrders,
   payOrder,
   ORDER_STATUSES,
@@ -32,6 +31,7 @@ const FILTERS: { label: string; value: OrderStatus | undefined }[] = [
 
 export default function MyOrdersPage() {
   const t = useTranslations("dashboard");
+  const tCommon = useTranslations("common");
   const [status, setStatus] = useState<OrderStatus | undefined>(undefined);
   const [orders, setOrders] = useState<Order[] | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -51,20 +51,16 @@ export default function MyOrdersPage() {
           setOrders(data);
           setError(null);
         }
-      } catch (loadError) {
+      } catch {
         if (!cancelled) {
-          setError(
-            loadError instanceof ApiError
-              ? loadError.message
-              : "Could not load your orders.",
-          );
+          setError(t("couldNotLoadOrders"));
         }
       }
     })();
     return () => {
       cancelled = true;
     };
-  }, [reloadKey, status, session?.user.id, isPending, session]);
+  }, [reloadKey, status, session?.user.id, isPending, session, t]);
 
   const refresh = () => setReloadKey((key) => key + 1);
 
@@ -80,12 +76,8 @@ export default function MyOrdersPage() {
     try {
       const { gatewayUrl } = await payOrder(order._id);
       window.location.assign(gatewayUrl);
-    } catch (payError) {
-      toast.error(
-        payError instanceof ApiError
-          ? payError.message
-          : "Could not start payment. Try again.",
-      );
+    } catch {
+      toast.error(t("couldNotStartPayment"));
     } finally {
       setPayingId(null);
     }
@@ -130,7 +122,7 @@ export default function MyOrdersPage() {
                   : "border-line bg-card text-muted-foreground hover:border-brand-700/40 hover:text-brand-900",
               )}
             >
-              {filter.label}
+              {filter.value ? tCommon(filter.value) : t("all")}
             </button>
           );
         })}
@@ -178,11 +170,15 @@ export default function MyOrdersPage() {
         ) : orders && orders.length === 0 ? (
           <EmptyState
             icon={ShoppingBag}
-            title={status ? `No ${status} orders` : "No orders yet"}
+            title={
+              status
+                ? t("noOrdersForStatus", { status: tCommon(status) })
+                : t("noOrdersYet")
+            }
             description={
               status
-                ? "Nothing matches this filter. Try another status."
-                : "When you pre-order a harvest it will appear here with its payment and delivery state."
+                ? t("noOrdersMatchFilter")
+                : t("noOrdersDescription")
             }
             action={
               status ? (

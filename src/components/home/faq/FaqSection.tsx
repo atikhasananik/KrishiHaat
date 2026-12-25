@@ -60,7 +60,7 @@ export async function FaqSection() {
             <div className="relative mt-8 aspect-[4/3] overflow-hidden rounded-2xl ring-1 ring-line">
               <Image
                 src="/images/faq/farmer-help.webp"
-                alt="Farmer crouching beside a basket of freshly picked produce"
+                alt={t("faqImageAlt")}
                 fill
                 sizes="(max-width: 1024px) 100vw, 40vw"
                 className="object-cover"
