@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { useTranslations } from "next-intl";
 import {
   Breadcrumb,
   BreadcrumbItem,
@@ -10,19 +11,34 @@ import {
   BreadcrumbPage,
   BreadcrumbSeparator,
 } from "@/components/ui/breadcrumb";
-import {
-  findActiveNavItem,
-  ROLE_HOME,
-  ROLE_LABEL,
-  type DashboardRole,
-} from "@/lib/dashboard/navigation";
+import { findActiveNavItem, ROLE_HOME, type DashboardRole } from "@/lib/dashboard/navigation";
 
 /** Breadcrumbs derive from the same nav config as the sidebar. */
 export function DashboardBreadcrumb({ role }: { role: DashboardRole }) {
   const pathname = usePathname();
+  const t = useTranslations("dashboardNavigation");
+  const tCommon = useTranslations("common");
+  const roleLabel = useTranslations("common");
   const active = findActiveNavItem(pathname, role);
   const isHome = pathname === ROLE_HOME[role];
-  const currentLabel = active?.label ?? (isHome ? "Overview" : "Dashboard");
+  const itemKeys: Record<string, string> = {
+    Overview: "overview",
+    "My orders": "myOrders",
+    Payments: "payments",
+    Wishlist: "wishlist",
+    "My batches": "myBatches",
+    "Add batch": "addBatch",
+    Crops: "crops",
+    Users: "users",
+    Batches: "batches",
+    Transactions: "transactions",
+    Profile: "profile",
+  };
+  const currentLabel = active
+    ? t(itemKeys[active.label])
+    : isHome
+      ? t("overview")
+      : tCommon("dashboard");
   const isNested = !!active && pathname !== active.href;
 
   return (
@@ -33,7 +49,15 @@ export function DashboardBreadcrumb({ role }: { role: DashboardRole }) {
             render={<Link href={ROLE_HOME[role]} />}
             className="text-muted-foreground"
           >
-            {ROLE_LABEL[role]} dashboard
+            {t("roleDashboard", {
+              role: roleLabel(
+                role === "user"
+                  ? "roleBuyer"
+                  : role === "operator"
+                    ? "roleOperator"
+                    : "roleAdmin",
+              ),
+            })}
           </BreadcrumbLink>
         </BreadcrumbItem>
         {!isHome || active ? (
@@ -41,7 +65,7 @@ export function DashboardBreadcrumb({ role }: { role: DashboardRole }) {
         ) : null}
         <BreadcrumbItem className="min-w-0">
           <BreadcrumbPage className="truncate font-medium text-brand-900">
-            {isHome ? "Overview" : currentLabel}
+            {isHome ? t("overview") : currentLabel}
           </BreadcrumbPage>
         </BreadcrumbItem>
         {isNested ? (
@@ -49,7 +73,7 @@ export function DashboardBreadcrumb({ role }: { role: DashboardRole }) {
             <BreadcrumbSeparator />
             <BreadcrumbItem>
               <BreadcrumbPage className="text-muted-foreground">
-                Details
+                {t("details")}
               </BreadcrumbPage>
             </BreadcrumbItem>
           </>

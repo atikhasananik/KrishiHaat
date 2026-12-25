@@ -1,6 +1,7 @@
 "use client";
 
 import * as React from "react";
+import { useLocale, useTranslations } from "next-intl";
 import { MessageSquarePlus, RefreshCw, Trash2, X } from "lucide-react";
 import {
   AlertDialog,
@@ -30,10 +31,10 @@ interface KrishiAiHistoryProps {
   onRetryLoad: () => void;
 }
 
-function formatDate(iso: string): string {
+function formatDate(iso: string, locale: string): string {
   const date = new Date(iso);
   if (Number.isNaN(date.getTime())) return "";
-  return new Intl.DateTimeFormat("en", { month: "short", day: "numeric" }).format(date);
+  return new Intl.DateTimeFormat(locale, { month: "short", day: "numeric" }).format(date);
 }
 
 /**
@@ -52,6 +53,8 @@ export function KrishiAiHistory({
   isLoadingHistory,
   onRetryLoad,
 }: KrishiAiHistoryProps) {
+  const t = useTranslations("aiAssistant");
+  const locale = useLocale();
   const [pendingDeleteId, setPendingDeleteId] = React.useState<string | null>(null);
   const pendingDelete = conversations.find((c) => c.id === pendingDeleteId) ?? null;
 
@@ -64,7 +67,7 @@ export function KrishiAiHistory({
   return (
     <div className="flex h-full min-h-0 flex-col bg-card">
       <div className="flex items-center justify-between px-4 pt-4 pb-3">
-        <h3 className="font-display text-base font-semibold text-foreground">Chats</h3>
+        <h3 className="font-display text-base font-semibold text-foreground">{t("chats")}</h3>
         <div className="flex items-center gap-1">
           <Button
             type="button"
@@ -74,7 +77,7 @@ export function KrishiAiHistory({
             className="h-9 gap-1.5 px-3 text-brand-900 hover:bg-brand-100 focus-visible:ring-brand-700"
           >
             <MessageSquarePlus aria-hidden className="size-4" />
-            New chat
+            {t("newChat")}
           </Button>
           {onClose ? (
             <Button
@@ -82,7 +85,7 @@ export function KrishiAiHistory({
               variant="ghost"
               size="icon-sm"
               onClick={onClose}
-              aria-label="Close conversation history"
+              aria-label={t("closeHistory")}
               className="size-9 shrink-0 text-ink hover:bg-brand-100 focus-visible:ring-brand-700"
             >
               <X aria-hidden className="size-4" />
@@ -98,7 +101,7 @@ export function KrishiAiHistory({
           className="mx-3 mt-3 rounded-xl border border-line bg-destructive-soft p-3"
         >
           <p className="text-sm leading-5 text-destructive">
-            Saved chats couldn’t load. You can still start a chat or try again.
+            {t("historyLoadError")}
           </p>
           <Button
             type="button"
@@ -109,7 +112,7 @@ export function KrishiAiHistory({
             className="mt-1 h-8 gap-1.5 px-2 text-brand-900 hover:bg-background focus-visible:ring-brand-700"
           >
             <RefreshCw aria-hidden className="size-3.5" />
-            {isLoadingHistory ? "Loading…" : "Try again"}
+            {isLoadingHistory ? t("loading") : t("tryAgain")}
           </Button>
         </div>
       ) : null}
@@ -120,12 +123,12 @@ export function KrishiAiHistory({
       >
         {conversations.length === 0 ? (
           <p className="px-2 py-6 text-center text-sm leading-6 text-muted-foreground">
-            No saved conversations yet.
+            {t("noSavedConversations")}
             <br />
-            Send a message to start your first chat.
+            {t("startFirstChat")}
           </p>
         ) : (
-          <ul className="flex flex-col gap-1" aria-label="Previous conversations">
+          <ul className="flex flex-col gap-1" aria-label={t("previousConversations")}>
             {[...conversations]
               .sort((a, b) => b.updatedAt.localeCompare(a.updatedAt))
               .map((conversation) => {
@@ -153,9 +156,9 @@ export function KrishiAiHistory({
                           {conversation.title}
                         </span>
                         <span className="text-xs text-muted-foreground">
-                          {formatDate(conversation.updatedAt)}
+                          {formatDate(conversation.updatedAt, locale)}
                           {conversation.messages.length > 0
-                            ? ` · ${conversation.messages.length} ${conversation.messages.length === 1 ? "message" : "messages"}`
+                            ? ` · ${t("messageCount", { count: conversation.messages.length })}`
                             : ""}
                         </span>
                       </button>
@@ -164,7 +167,7 @@ export function KrishiAiHistory({
                         variant="ghost"
                         size="icon-sm"
                         onClick={() => setPendingDeleteId(conversation.id)}
-                        aria-label={`Delete conversation: ${conversation.title}`}
+                        aria-label={t("deleteConversationLabel", { title: conversation.title })}
                         className="shrink-0 text-muted-foreground hover:bg-destructive-soft hover:text-destructive focus-visible:ring-brand-700"
                       >
                         <Trash2 aria-hidden className="size-4" />
@@ -178,7 +181,7 @@ export function KrishiAiHistory({
       </div>
 
       <p className="px-4 py-3 text-[11px] leading-4 text-muted-foreground">
-        Chats are stored on this device only.
+        {t("localStorageNote")}
       </p>
 
       <AlertDialog
@@ -189,19 +192,18 @@ export function KrishiAiHistory({
       >
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogTitle>Delete this conversation?</AlertDialogTitle>
+            <AlertDialogTitle>{t("deleteTitle")}</AlertDialogTitle>
             <AlertDialogDescription>
-              “{pendingDelete?.title}” will be permanently removed from this device.
-              This can’t be undone.
+              {t("deleteDescription", { title: pendingDelete?.title ?? "" })}
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogCancel>Cancel</AlertDialogCancel>
+            <AlertDialogCancel>{t("cancel")}</AlertDialogCancel>
             <AlertDialogAction
               onClick={confirmDelete}
               className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
             >
-              Delete
+              {t("delete")}
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>

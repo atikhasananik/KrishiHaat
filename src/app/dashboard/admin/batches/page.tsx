@@ -2,6 +2,7 @@
 
 import { Suspense, useEffect, useState } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
+import { useTranslations } from "next-intl";
 import { useSession } from "@/lib/auth/auth-client";
 import { Package, RefreshCw, TriangleAlert } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -21,23 +22,23 @@ import { RemoteImage } from "@/components/dashboard/shared/remote-image";
 import { StatusBadge } from "@/components/dashboard/shared/status-badge";
 import { StockProgress } from "@/components/dashboard/shared/stock-progress";
 import { cn } from "@/lib/utils";
+import { districtMessageKey } from "@/lib/districts";
 import { formatBdt, formatDate } from "@/lib/dashboard/format";
 import {
-  ApiError,
   BATCH_STATUSES,
   listAdminBatches,
   type Batch,
   type BatchStatus,
 } from "@/lib/api";
 
-function messageFor(error: unknown, fallback: string) {
-  return error instanceof ApiError ? error.message : fallback;
+function messageFor(_error: unknown, fallback: string) {
+  return fallback;
 }
 
-const FILTERS: { label: string; value: BatchStatus | undefined }[] = [
-  { label: "All", value: undefined },
+const FILTERS: { label: "all" | BatchStatus; value: BatchStatus | undefined }[] = [
+  { label: "all", value: undefined },
   ...BATCH_STATUSES.map((status) => ({
-    label: status.charAt(0).toUpperCase() + status.slice(1),
+    label: status,
     value: status,
   })),
 ];
@@ -57,6 +58,9 @@ export default function AdminHarvestsPage() {
 }
 
 function AdminHarvestsContent() {
+  const t = useTranslations("adminDashboard");
+  const tCommon = useTranslations("common");
+  const tDistricts = useTranslations("districts");
   const searchParams = useSearchParams();
   const router = useRouter();
   const pathname = usePathname();
@@ -87,7 +91,7 @@ function AdminHarvestsContent() {
         }
       } catch (loadError) {
         if (!cancelled) {
-          setError(messageFor(loadError, "Could not load harvests."));
+          setError(messageFor(loadError, t("couldNotLoadHarvests")));
         }
       } finally {
         if (!cancelled) setLoadedKey(fetchKey);
@@ -96,7 +100,7 @@ function AdminHarvestsContent() {
     return () => {
       cancelled = true;
     };
-  }, [fetchKey, isPending, query, sessionId]);
+  }, [fetchKey, isPending, query, sessionId, t]);
 
   const refresh = () => setReloadKey((key) => key + 1);
   const chooseFilter = (value: BatchStatus | undefined) => {
@@ -113,11 +117,11 @@ function AdminHarvestsContent() {
   return (
     <div className="mx-auto w-full max-w-6xl">
       <DashboardPageHeader
-        title="Harvests"
-        description="Every harvest across all operators, read-only. Stock is derived from the live available kg."
+        title={t("harvests")}
+        description={t("harvestsDescription")}
       />
 
-      <div className="mt-5 flex flex-wrap gap-1.5" role="group" aria-label="Filter by status">
+      <div className="mt-5 flex flex-wrap gap-1.5" role="group" aria-label={t("filterByStatus")}>
         {FILTERS.map((filter) => {
           const active =
             filter.value === undefined
@@ -136,7 +140,7 @@ function AdminHarvestsContent() {
                   : "border-line bg-card text-muted-foreground hover:border-brand-700/40 hover:text-brand-900",
               )}
             >
-              {filter.label}
+              {filter.label === "all" ? tCommon("all") : tCommon(filter.label)}
             </button>
           );
         })}
@@ -144,7 +148,7 @@ function AdminHarvestsContent() {
 
       <div className="mt-4 overflow-hidden rounded-2xl border border-line bg-card">
         {loading ? (
-          <div aria-busy="true" aria-label="Loading harvests" className="p-4 md:p-5">
+          <div aria-busy="true" aria-label={t("loadingHarvests")} className="p-4 md:p-5">
             <div className="grid gap-3 md:hidden" aria-hidden="true">
               {[0, 1, 2].map((row) => (
                 <div key={row} className="space-y-2.5 rounded-xl border border-line p-3">
@@ -173,27 +177,27 @@ function AdminHarvestsContent() {
               <TriangleAlert aria-hidden className="size-5 text-destructive" strokeWidth={1.7} />
             </span>
             <h2 className="font-display mt-4 text-base font-semibold text-brand-900">
-              Harvests didn&rsquo;t load
+              {t("harvestsDidNotLoad")}
             </h2>
             <p className="mt-1.5 max-w-sm text-sm text-muted-foreground">{error}</p>
             <Button variant="outline" onClick={refresh} className="mt-5 h-9 gap-1.5 text-[13px]">
               <RefreshCw aria-hidden className="size-3.5" />
-              Try again
+              {t("tryAgain")}
             </Button>
           </div>
         ) : batches && batches.length === 0 ? (
           <EmptyState
             icon={Package}
-            title={status ? `No ${status} harvests` : "No harvests yet"}
+            title={status ? t("noStatusHarvests", { status: tCommon(status) }) : t("noHarvests")}
             description={
               status
-                ? "Nothing matches this filter right now. Try another status."
-                : "When verified operators publish harvests they appear here."
+                ? t("noHarvestsForStatusDescription")
+                : t("noHarvestsDescription")
             }
             action={
               status ? (
                 <Button variant="outline" onClick={() => chooseFilter(undefined)} className="h-9 text-[13px]">
-                  Show all
+                  {t("showAll")}
                 </Button>
               ) : undefined
             }
@@ -202,15 +206,15 @@ function AdminHarvestsContent() {
           <>
             <div className="hidden md:block">
               <Table>
-                <TableCaption className="sr-only">All harvests on the platform</TableCaption>
+                <TableCaption className="sr-only">{t("allHarvests")}</TableCaption>
                 <TableHeader>
                   <TableRow className="hover:bg-transparent">
-                    <TableHead className="pl-5 text-xs text-muted-foreground">Harvest</TableHead>
-                    <TableHead className="text-xs text-muted-foreground">Operator</TableHead>
-                    <TableHead className="text-xs text-muted-foreground">Picks on</TableHead>
-                    <TableHead className="text-xs text-muted-foreground">Stock</TableHead>
-                    <TableHead className="text-xs text-muted-foreground">Price</TableHead>
-                    <TableHead className="pr-5 text-xs text-muted-foreground">Status</TableHead>
+                    <TableHead className="pl-5 text-xs text-muted-foreground">{t("harvest")}</TableHead>
+                    <TableHead className="text-xs text-muted-foreground">{t("operator")}</TableHead>
+                    <TableHead className="text-xs text-muted-foreground">{t("picksOn")}</TableHead>
+                    <TableHead className="text-xs text-muted-foreground">{t("stock")}</TableHead>
+                    <TableHead className="text-xs text-muted-foreground">{t("price")}</TableHead>
+                    <TableHead className="pr-5 text-xs text-muted-foreground">{tCommon("status")}</TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
@@ -222,7 +226,7 @@ function AdminHarvestsContent() {
                           <div className="min-w-0">
                             <p className="max-w-56 truncate font-medium text-ink">{batch.title}</p>
                             <p className="truncate text-xs text-muted-foreground">
-                              {batch.cropName} · {batch.district}
+                              {batch.cropName} · {tDistricts(districtMessageKey(batch.district))}
                             </p>
                           </div>
                         </div>
@@ -238,7 +242,7 @@ function AdminHarvestsContent() {
                         <StockProgress availableKg={batch.availableKg} totalKg={batch.totalKg} />
                       </TableCell>
                       <TableCell className="text-sm font-semibold whitespace-nowrap text-ink tabular-nums">
-                        {formatBdt(batch.pricePerKg)}/kg
+                        {t("pricePerKg", { price: formatBdt(batch.pricePerKg) })}
                       </TableCell>
                       <TableCell className="pr-5">
                         <StatusBadge status={batch.status} />
@@ -257,7 +261,7 @@ function AdminHarvestsContent() {
                     <div className="min-w-0 flex-1">
                       <p className="truncate text-sm font-semibold text-ink">{batch.title}</p>
                       <p className="truncate text-xs text-muted-foreground">
-                        {batch.farmName} · {batch.district}
+                        {batch.farmName} · {tDistricts(districtMessageKey(batch.district))}
                       </p>
                     </div>
                     <StatusBadge status={batch.status} />
@@ -265,10 +269,10 @@ function AdminHarvestsContent() {
                   <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-2">
                     <StockProgress availableKg={batch.availableKg} totalKg={batch.totalKg} />
                     <span className="text-xs font-semibold text-ink tabular-nums">
-                      {formatBdt(batch.pricePerKg)}/kg
+                      {t("pricePerKg", { price: formatBdt(batch.pricePerKg) })}
                     </span>
                     <span className="text-xs text-muted-foreground tabular-nums">
-                      Picks {formatDate(batch.harvestDate)}
+                      {t("picksDate", { date: formatDate(batch.harvestDate) })}
                     </span>
                   </div>
                 </li>

@@ -1,5 +1,8 @@
+"use client";
+
 import Link from "next/link";
 import { Sprout } from "lucide-react";
+import { useTranslations } from "next-intl";
 
 /**
  * Brand block shared by the navbar and (later) the dashboard topbar.
@@ -14,12 +17,13 @@ export function NavbarLogo({
   onNavigate?: () => void;
   tone?: "light" | "onDark";
 }) {
+  const t = useTranslations("navigation");
   const onDark = tone === "onDark";
   return (
     <Link
       href="/"
       onClick={onNavigate}
-      aria-label="KrishiHaat — home"
+      aria-label={t("logoHome")}
       className={`inline-flex h-11 shrink-0 items-center gap-2 rounded-md focus-visible:ring-2 focus-visible:outline-none ${
         onDark
           ? "focus-visible:ring-leaf/80"

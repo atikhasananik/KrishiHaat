@@ -1,5 +1,6 @@
 import {
   CreditCard,
+  Heart,
   LayoutDashboard,
   Leaf,
   Package,
@@ -29,12 +30,6 @@ export interface DashboardNavSection {
   label: string;
   items: DashboardNavItem[];
 }
-
-export const ROLE_LABEL: Record<DashboardRole, string> = {
-  user: "Buyer",
-  operator: "Operator",
-  admin: "Admin",
-};
 
 /** Each role lands on its own dashboard after login (PRD FR-AUTH-07). */
 export const ROLE_HOME: Record<DashboardRole, string> = {
@@ -73,6 +68,11 @@ export const DASHBOARD_NAV: Record<DashboardRole, DashboardNavSection[]> = {
           label: "Payments",
           href: "/dashboard/user/payments",
           icon: CreditCard,
+        },
+        {
+          label: "Wishlist",
+          href: "/dashboard/user/wishlist",
+          icon: Heart,
         },
       ],
     },

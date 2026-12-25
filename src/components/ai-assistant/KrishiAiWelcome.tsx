@@ -1,6 +1,7 @@
 "use client";
 
 import { Wheat } from "lucide-react";
+import { useTranslations } from "next-intl";
 
 /**
  * ChatGPT-style centered greeting for the empty conversation.
@@ -8,6 +9,7 @@ import { Wheat } from "lucide-react";
  * block (greeting → composer → suggestions), matching that layout rhythm.
  */
 export function KrishiAiWelcome() {
+  const t = useTranslations("aiAssistant");
   return (
     <div className="flex flex-col items-center text-center">
       <span
@@ -17,11 +19,10 @@ export function KrishiAiWelcome() {
         <Wheat className="size-5" />
       </span>
       <h1 className="font-display text-[26px] leading-tight font-semibold text-foreground sm:text-[32px]">
-        How can I help your harvest today?
+        {t("welcomeTitle")}
       </h1>
       <p className="mt-2.5 max-w-md text-sm leading-6 text-muted-foreground sm:text-[15px]">
-        Ask me about crops, farming practices, harvest planning, or finding the
-        right harvest batches on KrishiHaat.
+        {t("welcomeDescription")}
       </p>
     </div>
   );

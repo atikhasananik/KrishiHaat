@@ -2,6 +2,7 @@
 
 import * as React from "react";
 import { useRouter } from "next/navigation";
+import { useTranslations } from "next-intl";
 import { Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { signUp, useSession } from "@/lib/auth/auth-client";
@@ -37,6 +38,7 @@ const initialState: RegisterFormState = {
  * sent yet (no image hosting in the auth flow).
  */
 export function RegisterForm() {
+  const t = useTranslations("auth");
   const router = useRouter();
   const { data: session, isPending, refetch } = useSession();
   const [state, setState] = React.useState<RegisterFormState>(initialState);
@@ -92,15 +94,13 @@ export function RegisterForm() {
 
     if (error) {
       if (error.code === "USER_ALREADY_EXISTS_USE_ANOTHER_EMAIL") {
-        setErrors({ email: "An account with this email already exists." });
+        setErrors({ email: "accountExists" });
       } else if (error.code === "INVALID_EMAIL") {
-        setErrors({ email: "Enter a valid email address." });
+        setErrors({ email: "validEmail" });
       } else if (error.code?.includes("PASSWORD")) {
-        setErrors({
-          password: error.message ?? "Password does not meet requirements.",
-        });
+        setErrors({ password: "passwordRequirements" });
       } else {
-        setFormError(error.message ?? "Something went wrong. Please try again.");
+        setFormError(t("somethingWentWrong"));
       }
       return;
     }
@@ -120,28 +120,28 @@ export function RegisterForm() {
     <div>
       <RegisterInput
         id="fullName"
-        label="Full Name"
+        label={t("fullName")}
         required
-        error={errors.fullName}
+        error={errors.fullName ? t("fullNameRequired") : undefined}
         value={state.fullName}
         onChange={(e) => set("fullName", e.target.value)}
-        placeholder="e.g., Rima Ahmed"
+        placeholder={t("fullNamePlaceholder")}
         autoComplete="name"
       />
 
       <RegisterInput
         id="email"
-        label="Email Address"
+        label={t("emailAddress")}
         required
         type="email"
         autoComplete="email"
-        error={errors.email}
+        error={errors.email ? t(errors.email) : undefined}
         value={state.email}
         onChange={(e) => set("email", e.target.value)}
-        placeholder="you@example.com"
+        placeholder={t("emailPlaceholder")}
       />
 
-      <FormField id="profileImage" label="Profile Image (optional)">
+      <FormField id="profileImage" label={t("profileImageOptional")}>
         <input
           id="profileImage"
           type="file"
@@ -153,10 +153,10 @@ export function RegisterForm() {
 
       <PasswordInput
         id="password"
-        label="Password"
+        label={t("password")}
         required
-        helper="At least 6 characters, with one uppercase and one lowercase letter."
-        error={errors.password}
+        helper={t("passwordRequirements")}
+        error={errors.password ? t(errors.password) : undefined}
         value={state.password}
         onChange={(e) => set("password", e.target.value)}
         autoComplete="new-password"
@@ -165,21 +165,21 @@ export function RegisterForm() {
 
       <RegisterInput
         id="phone"
-        label="Phone Number"
+        label={t("phoneNumber")}
         required
-        error={errors.phone}
+        error={errors.phone ? t("phoneRequired") : undefined}
         value={state.phone}
         onChange={(e) => set("phone", e.target.value)}
-        placeholder="e.g., 01XXXXXXXX"
+        placeholder={t("phonePlaceholder")}
         autoComplete="tel"
       />
 
       <DistrictSelect
         id="district"
-        label="District"
+        label={t("district")}
         required
         districts={[...DISTRICTS]}
-        error={errors.district}
+        error={errors.district ? t("districtRequired") : undefined}
         value={state.district}
         onChange={(e) => set("district", e.target.value)}
       />
@@ -192,12 +192,12 @@ export function RegisterForm() {
       {state.accountType === "operator" ? (
         <RegisterInput
           id="farmName"
-          label="Farm/Group Name"
+          label={t("farmGroupName")}
           required
-          error={errors.farmName}
+          error={errors.farmName ? t("farmNameRequired") : undefined}
           value={state.farmName}
           onChange={(e) => set("farmName", e.target.value)}
-          placeholder="e.g., Himsagar Farmers"
+          placeholder={t("farmNamePlaceholder")}
         />
       ) : null}
 
@@ -218,10 +218,10 @@ export function RegisterForm() {
               aria-hidden
               className="animate-spin motion-reduce:animate-none"
             />
-            Creating account…
+            {t("creatingAccount")}
           </>
         ) : (
-          "Create account"
+          t("createAccount")
         )}
       </Button>
     </div>

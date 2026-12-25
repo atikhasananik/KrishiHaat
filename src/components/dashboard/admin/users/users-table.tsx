@@ -18,10 +18,12 @@ import {
 } from "@/components/ui/table";
 import { StatusBadge } from "@/components/dashboard/shared/status-badge";
 import { RoleBadge } from "@/components/layout/navbar/UserMenu";
+import { useTranslations } from "next-intl";
 import { formatDate } from "@/lib/dashboard/format";
 import type { PlatformRole, PlatformUser } from "@/lib/api";
-import { ROLE_LABELS } from "./role-labels";
+import { ROLE_LABEL_KEYS } from "./role-labels";
 import { UserAvatar } from "./user-avatar";
+import { districtMessageKey } from "@/lib/districts";
 
 export function UsersTable({
   users,
@@ -34,18 +36,20 @@ export function UsersTable({
   onRequestChangeRole: (user: PlatformUser, role: PlatformRole) => void;
   onToggleVerify: (user: PlatformUser) => void;
 }) {
+  const t = useTranslations("adminDashboard");
+  const tDistricts = useTranslations("districts");
   return (
     <>
             <div className="hidden lg:block">
               <Table>
-                <TableCaption className="sr-only">KrishiHaat user accounts</TableCaption>
+                <TableCaption className="sr-only">{t("userAccountsCaption")}</TableCaption>
                 <TableHeader>
                   <TableRow className="hover:bg-transparent">
-                    <TableHead className="pl-5 text-xs text-muted-foreground">Account</TableHead>
-                    <TableHead className="text-xs text-muted-foreground">Role</TableHead>
-                    <TableHead className="text-xs text-muted-foreground">District</TableHead>
-                    <TableHead className="text-xs text-muted-foreground">Joined</TableHead>
-                    <TableHead className="pr-5 text-right text-xs text-muted-foreground">Verification</TableHead>
+                    <TableHead className="pl-5 text-xs text-muted-foreground">{t("account")}</TableHead>
+                    <TableHead className="text-xs text-muted-foreground">{t("role")}</TableHead>
+                    <TableHead className="text-xs text-muted-foreground">{t("district")}</TableHead>
+                    <TableHead className="text-xs text-muted-foreground">{t("joined")}</TableHead>
+                    <TableHead className="pr-5 text-right text-xs text-muted-foreground">{t("verification")}</TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
@@ -68,7 +72,7 @@ export function UsersTable({
                         />
                       </TableCell>
                       <TableCell className="text-sm text-muted-foreground">
-                        {user.district ?? "—"}
+                        {user.district ? tDistricts(districtMessageKey(user.district)) : "—"}
                       </TableCell>
                       <TableCell className="text-sm whitespace-nowrap text-muted-foreground tabular-nums">
                         {formatDate(user.createdAt)}
@@ -99,7 +103,7 @@ export function UsersTable({
                   </div>
                   <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
                     <span className="text-xs text-muted-foreground">
-                      {user.district ?? "No district"} · Joined {formatDate(user.createdAt)}
+                      {user.district ? tDistricts(districtMessageKey(user.district)) : t("noDistrict")} · {t("joined")} {formatDate(user.createdAt)}
                     </span>
                     <VerificationCell user={user} onToggle={() => onToggleVerify(user)} />
                   </div>
@@ -117,15 +121,16 @@ function VerificationCell({
   user: PlatformUser;
   onToggle: () => void;
 }) {
+  const t = useTranslations("adminDashboard");
   if (user.role !== "operator") {
-    return <span className="text-xs text-muted-foreground">Not applicable</span>;
+    return <span className="text-xs text-muted-foreground">{t("notApplicable")}</span>;
   }
   return user.isVerified ? (
     <span className="inline-flex items-center gap-2">
       <StatusBadge status="verified" />
       <Button variant="ghost" size="sm" onClick={onToggle} className="h-7 gap-1 text-[11px] text-muted-foreground hover:text-destructive">
         <ShieldX aria-hidden className="size-3" />
-        Unverify
+        {t("unverify")}
       </Button>
     </span>
   ) : (
@@ -133,7 +138,7 @@ function VerificationCell({
       <StatusBadge status="pending" />
       <Button variant="outline" size="sm" onClick={onToggle} className="h-7 gap-1 text-[11px]">
         <ShieldCheck aria-hidden className="size-3" />
-        Verify
+        {t("verify")}
       </Button>
     </span>
   );
@@ -157,6 +162,8 @@ function RoleCell({
   currentUserId?: string;
   onRequestChange: (user: PlatformUser, role: PlatformRole) => void;
 }) {
+  const t = useTranslations("adminDashboard");
+  const tCommon = useTranslations("common");
   const isSelf = user.id === currentUserId;
 
   if (user.isSuperAdmin || isSelf) {
@@ -164,12 +171,12 @@ function RoleCell({
       <span className="inline-flex items-center gap-1.5">
         <RoleBadge role={user.role} superAdmin={user.isSuperAdmin} />
         {isSelf ? (
-          <span className="text-[11px] text-muted-foreground">You</span>
+          <span className="text-[11px] text-muted-foreground">{t("you")}</span>
         ) : null}
         {user.isSuperAdmin ? (
           <>
             <Lock aria-hidden className="size-3 text-muted-foreground" />
-            <span className="sr-only">Role protected</span>
+            <span className="sr-only">{t("roleProtected")}</span>
           </>
         ) : null}
       </span>
@@ -185,15 +192,15 @@ function RoleCell({
     >
       <SelectTrigger
         className="h-8 w-32 text-xs"
-        aria-label={`Change role for ${user.name}`}
+        aria-label={t("changeRoleFor", { name: user.name })}
       >
         <SelectValue />
       </SelectTrigger>
       <SelectContent>
-        {(Object.entries(ROLE_LABELS) as [PlatformRole, string][]).map(
-          ([value, label]) => (
+        {(Object.entries(ROLE_LABEL_KEYS) as [PlatformRole, "roleBuyer" | "roleOperator" | "roleAdmin"][]).map(
+          ([value, labelKey]) => (
             <SelectItem key={value} value={value}>
-              {label}
+              {tCommon(labelKey)}
             </SelectItem>
           ),
         )}

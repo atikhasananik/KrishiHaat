@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { ArrowRight, Leaf, RefreshCw, ShoppingBag, Truck } from "lucide-react";
 import { motion, useReducedMotion } from "motion/react";
+import { useTranslations } from "next-intl";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { EmptyState } from "@/components/dashboard/shared/empty-state";
@@ -13,6 +14,7 @@ import { ProfileCompletenessCard } from "@/components/dashboard/shared/profile-c
 import { StatLedger } from "@/components/dashboard/shared/stat-ledger";
 import { RemoteImage } from "@/components/dashboard/shared/remote-image";
 import { StatusBadge } from "@/components/dashboard/shared/status-badge";
+import { districtMessageKey } from "@/lib/districts";
 import { useSession } from "@/lib/auth/auth-client";
 import { firstName, formatBdt, formatDate } from "@/lib/dashboard/format";
 import {
@@ -25,6 +27,8 @@ import {
 } from "@/lib/api";
 
 export default function BuyerDashboardPage() {
+  const t = useTranslations("dashboard");
+  const tDistricts = useTranslations("districts");
   const { data: session } = useSession();
   const user = session?.user;
   const reduceMotion = useReducedMotion() ?? false;
@@ -51,7 +55,7 @@ export default function BuyerDashboardPage() {
         }
       } catch {
         if (!cancelled) {
-          setStatsError("Your order numbers could not be loaded.");
+          setStatsError(t("loadNumbersFailed"));
           setAllOrders([]);
         }
       }
@@ -65,7 +69,7 @@ export default function BuyerDashboardPage() {
     return () => {
       cancelled = true;
     };
-  }, [reloadKey, user?.id, user]);
+  }, [reloadKey, t, user?.id, user]);
 
   if (!user) return null;
 
@@ -92,8 +96,8 @@ export default function BuyerDashboardPage() {
       className="mx-auto w-full max-w-6xl"
     >
       <DashboardPageHeader
-        title={`Welcome back, ${firstName(user.name)}`}
-        description="Manage your orders and stay connected with fresh harvests from local farmers."
+        title={`${t("welcomeBack")}${firstName(user.name) ? `, ${firstName(user.name)}` : ""}`}
+        description={t("buyerDashboardDescription")}
         actions={
           <>
             <Button
@@ -101,10 +105,10 @@ export default function BuyerDashboardPage() {
               variant="ghost"
               className="h-9 text-[13px]"
             >
-              My orders
+              {t("myOrders")}
             </Button>
             <Button render={<Link href="/batches" />} className="h-9 gap-1.5 text-[13px]">
-              Explore Harvests
+              {t("exploreHarvests")}
               <ArrowRight aria-hidden className="size-3.5" />
             </Button>
           </>
@@ -114,29 +118,29 @@ export default function BuyerDashboardPage() {
       <div className="mt-6">
         {stats ? (
           <StatLedger
-            label="Your order numbers"
+            label={t("yourOrderNumbers")}
             items={[
               {
-                label: "Total orders",
+                label: t("totalOrders"),
                 value: stats.totalOrders,
-                hint: "Pre-orders placed",
+                hint: t("preordersPlaced"),
                 icon: ShoppingBag,
                 emphasis: true,
               },
               {
-                label: "Active orders",
+                label: t("activeOrders"),
                 value: stats.activeOrders,
-                hint: "Confirmed or dispatched",
+                hint: t("confirmedOrDispatched"),
               },
               {
-                label: "Completed orders",
+                label: t("completedOrders"),
                 value: stats.completedOrders,
-                hint: "Delivered to you",
+                hint: t("deliveredToYou"),
               },
               {
-                label: "Pending orders",
+                label: t("pendingOrders"),
                 value: stats.pendingOrders,
-                hint: "Awaiting payment",
+                hint: t("awaitingPayment"),
               },
             ]}
           />
@@ -149,7 +153,7 @@ export default function BuyerDashboardPage() {
               className="h-8 gap-1.5 text-xs"
             >
               <RefreshCw aria-hidden className="size-3.5" />
-              Retry
+              {t("retry")}
             </Button>
           </div>
         ) : (
@@ -158,24 +162,24 @@ export default function BuyerDashboardPage() {
       </div>
 
       {upcoming.length > 0 ? (
-        <section aria-label="Upcoming deliveries" className="mt-5">
+        <section aria-label={t("comingNext")} className="mt-5">
           <div className="mb-3 flex items-center gap-2">
             <Truck aria-hidden className="size-4 text-brand-700" />
             <h2 className="font-display text-base font-semibold text-brand-900">
-              Coming to you next
+              {t("comingNext")}
             </h2>
           </div>
-          <ul className="grid gap-3 sm:grid-cols-3">
+          <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
             {upcoming.map((order) => (
               <li
                 key={order._id}
-                className="rounded-2xl border border-line bg-card p-4"
+                className="min-w-0 rounded-2xl border border-line bg-card p-4"
               >
                 <div className="flex items-start gap-3">
                   <RemoteImage
                     src={order.image}
                     alt={order.batchTitle}
-                    className="size-11 shrink-0 rounded-lg"
+                    className="size-10 shrink-0 rounded-lg sm:size-11"
                   />
                   <div className="min-w-0 flex-1">
                     <p className="truncate text-sm font-semibold text-ink">
@@ -185,10 +189,10 @@ export default function BuyerDashboardPage() {
                       {order.farmName} · {order.quantityKg} kg
                     </p>
                   </div>
-                  <StatusBadge status={order.status} />
+                  <StatusBadge status={order.status} className="shrink-0" />
                 </div>
                 <p className="mt-3 text-xs text-muted-foreground">
-                  Harvests{" "}
+                  {t("harvest")}{" "}
                   <span className="font-semibold text-ink tabular-nums">
                     {formatDate(order.harvestDate)}
                   </span>
@@ -202,16 +206,16 @@ export default function BuyerDashboardPage() {
       <div className="mt-5 rounded-2xl border border-line bg-card">
         <div className="flex items-center justify-between border-b border-line px-5 py-4 md:px-6">
           <div>
-            <h2 className="text-sm font-semibold text-ink">Recent orders</h2>
+            <h2 className="text-sm font-semibold text-ink">{t("recentOrders")}</h2>
             <p className="mt-0.5 text-xs text-muted-foreground">
-              Your latest pre-orders and their payment state.
+              {t("yourLatestOrders")}
             </p>
           </div>
           <Link
             href="/dashboard/user/orders"
             className="inline-flex items-center gap-1 text-xs font-medium text-brand-700 hover:underline hover:underline-offset-4"
           >
-            View all
+            {t("viewAll")}
             <ArrowRight aria-hidden className="size-3.5" />
           </Link>
         </div>
@@ -229,7 +233,7 @@ export default function BuyerDashboardPage() {
         ) : recent.length === 0 && statsError ? (
           <div className="flex flex-wrap items-center justify-between gap-3 px-5 py-4 md:px-6">
             <p className="text-sm text-muted-foreground">
-              Recent orders could not be loaded.
+              {t("recentOrdersFailed")}
             </p>
             <Button
               variant="outline"
@@ -237,17 +241,17 @@ export default function BuyerDashboardPage() {
               className="h-8 gap-1.5 text-xs"
             >
               <RefreshCw aria-hidden className="size-3.5" />
-              Retry
+              {t("retry")}
             </Button>
           </div>
         ) : recent.length === 0 ? (
           <EmptyState
             icon={ShoppingBag}
-            title="Nothing pre-ordered yet"
-            description="When you place a pre-order you will see the harvest, its payment state and the delivery update here."
+            title={t("nothingPreordered")}
+            description={t("nothingPreorderedDescription")}
             action={
               <Button render={<Link href="/batches" />} className="h-9 text-[13px]">
-                Browse harvests
+                {t("browseHarvests")}
               </Button>
             }
           />
@@ -262,7 +266,7 @@ export default function BuyerDashboardPage() {
                     {order.cropName} · {order.farmName} · {order.quantityKg} kg · {formatBdt(order.totalAmount)}
                   </p>
                   <p className="truncate text-[11px] text-muted-foreground tabular-nums">
-                    Ordered {formatDate(order.createdAt)} · Harvests {formatDate(order.harvestDate)}
+                    {t("orderedHarvests")} {formatDate(order.createdAt)} · {t("harvestDate")} {formatDate(order.harvestDate)}
                   </p>
                 </div>
                 <div className="flex shrink-0 flex-col items-end gap-1.5">
@@ -276,7 +280,7 @@ export default function BuyerDashboardPage() {
                     href={`/batches/${order.batchId}`}
                     className="inline-flex items-center gap-1 text-[11px] font-medium text-brand-700 hover:underline hover:underline-offset-4"
                   >
-                    View details
+                    {t("viewDetails")}
                     <ArrowRight aria-hidden className="size-3" />
                   </Link>
                 </div>
@@ -287,11 +291,11 @@ export default function BuyerDashboardPage() {
       </div>
 
       {crops && crops.length > 0 ? (
-        <section aria-label="In season now" className="mt-6">
+        <section aria-label={t("inSeasonNow")} className="mt-6">
           <div className="mb-3 flex items-center gap-2">
             <Leaf aria-hidden className="size-4 text-brand-700" />
             <h2 className="font-display text-base font-semibold text-brand-900">
-              In season now
+              {t("inSeasonNow")}
             </h2>
           </div>
           <ul className="grid grid-cols-2 gap-3 lg:grid-cols-3">
@@ -325,17 +329,17 @@ export default function BuyerDashboardPage() {
         <AccountIdentityCard
           user={{ name: user.name, email: user.email, image: user.image, role: "user" }}
           items={[
-            { label: "Phone", value: user.phone || "Not added yet" },
-            { label: "District", value: user.district || "Not added yet" },
-            { label: "Member since", value: formatDate(user.createdAt) },
+            { label: t("phone"), value: user.phone || t("notAdded") },
+            { label: t("district"), value: user.district ? tDistricts(districtMessageKey(user.district)) : t("notAdded") },
+            { label: t("memberSince"), value: formatDate(user.createdAt) },
           ]}
         />
         <ProfileCompletenessCard
           fields={[
-            { label: "Name", done: !!user.name },
-            { label: "Phone number", done: !!user.phone },
-            { label: "District", done: !!user.district },
-            { label: "Delivery address", done: !!user.address },
+            { label: t("name"), done: !!user.name },
+            { label: t("phone"), done: !!user.phone },
+            { label: t("district"), done: !!user.district },
+            { label: t("deliveryAddress"), done: !!user.address },
           ]}
         />
       </div>
@@ -347,7 +351,7 @@ export default function BuyerDashboardPage() {
           className="mt-4 h-8 gap-1.5 text-xs"
         >
           <RefreshCw aria-hidden className="size-3.5" />
-          Retry loading your numbers
+          {t("retryLoading")}
         </Button>
       ) : null}
     </motion.div>

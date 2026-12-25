@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { useTranslations } from "next-intl";
 import { House, Lock, LogOut, Sprout } from "lucide-react";
 import {
   Sidebar,
@@ -17,6 +18,7 @@ import {
   SidebarMenuBadge,
   useSidebar,
 } from "@/components/ui/sidebar";
+import { useWishlist } from "@/hooks/use-wishlist";
 import { cn } from "@/lib/utils";
 import {
   DASHBOARD_NAV,
@@ -40,6 +42,27 @@ export function DashboardSidebar({
 }) {
   const pathname = usePathname();
   const { setOpenMobile, isMobile } = useSidebar();
+  const { count: wishlistCount } = useWishlist();
+  const t = useTranslations("dashboardNavigation");
+
+  const sectionLabels: Record<string, string> = {
+    Overview: "overview",
+    Manage: "manage",
+    Account: "account",
+  };
+  const itemLabels: Record<string, string> = {
+    Overview: "overview",
+    "My orders": "myOrders",
+    Payments: "payments",
+    Wishlist: "wishlist",
+    "My batches": "myBatches",
+    "Add batch": "addBatch",
+    Crops: "crops",
+    Users: "users",
+    Batches: "batches",
+    Transactions: "transactions",
+    Profile: "profile",
+  };
 
   const closeOnNavigate = () => {
     if (isMobile) setOpenMobile(false);
@@ -78,7 +101,7 @@ export function DashboardSidebar({
         {DASHBOARD_NAV[role].map((section) => (
           <SidebarGroup key={section.label}>
             <SidebarGroupLabel className="text-[11px] font-medium tracking-wide text-muted-foreground">
-              {section.label}
+              {t(sectionLabels[section.label])}
             </SidebarGroupLabel>
             <SidebarGroupContent>
               <SidebarMenu className="gap-0.5">
@@ -95,7 +118,7 @@ export function DashboardSidebar({
                         tooltip={
                           locked
                             ? "Available after your account is verified"
-                            : item.label
+                            : t(itemLabels[item.label])
                         }
                         aria-disabled={locked || undefined}
                         aria-current={active ? "page" : undefined}
@@ -122,11 +145,16 @@ export function DashboardSidebar({
                         >
                           <Icon aria-hidden className="size-4" />
                         </span>
-                        <span>{item.label}</span>
+                        <span>{t(itemLabels[item.label])}</span>
                       </SidebarMenuButton>
                       {locked ? (
                         <SidebarMenuBadge aria-hidden>
                           <Lock className="size-3" />
+                        </SidebarMenuBadge>
+                      ) : item.href === "/dashboard/user/wishlist" &&
+                        wishlistCount > 0 ? (
+                        <SidebarMenuBadge>
+                          {wishlistCount > 99 ? "99+" : wishlistCount}
                         </SidebarMenuBadge>
                       ) : null}
                     </SidebarMenuItem>
@@ -142,22 +170,22 @@ export function DashboardSidebar({
         <SidebarMenu>
           <SidebarMenuItem>
             <SidebarMenuButton
-              tooltip="Back to home"
+              tooltip={t("backHome")}
               render={<Link href="/" onClick={closeOnNavigate} />}
               className="h-9 text-[13.5px] font-medium text-muted-foreground group-data-[collapsible=icon]:mx-auto"
             >
               <House aria-hidden className="size-4" />
-              <span>Back to home</span>
+              <span>{t("backHome")}</span>
             </SidebarMenuButton>
           </SidebarMenuItem>
           <SidebarMenuItem>
             <SidebarMenuButton
-              tooltip="Sign out"
+              tooltip={t("signOut")}
               onClick={onSignOut}
               className="h-9 text-[13.5px] font-medium text-muted-foreground group-data-[collapsible=icon]:mx-auto hover:text-destructive"
             >
               <LogOut aria-hidden className="size-4" />
-              <span>Sign out</span>
+              <span>{t("signOut")}</span>
             </SidebarMenuButton>
           </SidebarMenuItem>
         </SidebarMenu>

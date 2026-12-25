@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useReducedMotion } from "motion/react";
+import { useTranslations } from "next-intl";
 import { HeroBackgroundSlider } from "./HeroBackgroundSlider";
 import { HeroContent } from "./HeroContent";
 import { HeroForegroundImage } from "./HeroForegroundImage";
@@ -16,6 +17,7 @@ const TOTAL = HERO_SLIDES.length;
  * layers can never show mismatched slides.
  */
 export function HeroSection() {
+  const t = useTranslations("home");
   const reduceMotion = useReducedMotion() ?? false;
   const [activeIndex, setActiveIndex] = useState(0);
   const [cycle, setCycle] = useState(0);
@@ -53,7 +55,7 @@ export function HeroSection() {
   return (
     <section
       aria-roledescription="carousel"
-      aria-label="Harvest photography"
+      aria-label={t("harvestPhotography")}
       className="relative isolate overflow-hidden bg-brand-950 text-white"
       onMouseEnter={() => setHovered(true)}
       onMouseLeave={() => setHovered(false)}

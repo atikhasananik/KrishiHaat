@@ -3,6 +3,7 @@
 import { useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { useTranslations } from "next-intl";
 import { LayoutDashboard, LogOut, Menu } from "lucide-react";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
@@ -38,6 +39,8 @@ export function MobileNavigation({
   onLogout?: () => void;
 }) {
   const pathname = usePathname();
+  const tNav = useTranslations("navigation");
+  const tCommon = useTranslations("common");
   const [open, setOpen] = useState(false);
   const close = () => setOpen(false);
 
@@ -51,7 +54,7 @@ export function MobileNavigation({
             className="size-11 text-ink hover:bg-brand-100/70 md:hidden"
           />
         }
-        aria-label="Open menu"
+        aria-label={tNav("openMenu")}
       >
         <Menu aria-hidden className="size-5" />
       </SheetTrigger>
@@ -59,16 +62,16 @@ export function MobileNavigation({
         side="right"
         className="w-[85vw] max-w-xs bg-background p-0 text-ink"
       >
-        <SheetTitle className="sr-only">Menu</SheetTitle>
+        <SheetTitle className="sr-only">{tNav("menuTitle")}</SheetTitle>
         <SheetDescription className="sr-only">
-          Site navigation and account actions
+          {tNav("menuDescription")}
         </SheetDescription>
 
         <div className="px-5 pt-5">
           <NavbarLogo onNavigate={close} />
         </div>
 
-        <nav aria-label="Primary" className="px-3 py-4">
+        <nav aria-label={tNav("primary")} className="px-3 py-4">
           <ul className="space-y-1">
             {NAV_LINKS.map((link) => {
               const active = isActiveNavLink(pathname, link.href);
@@ -85,7 +88,7 @@ export function MobileNavigation({
                         : "text-ink/85 hover:bg-brand-100/60 hover:text-brand-900",
                     )}
                   >
-                    {link.label}
+                    {tNav(link.labelKey)}
                   </Link>
                 </li>
               );
@@ -131,7 +134,7 @@ export function MobileNavigation({
                   className="h-11 w-full text-[15px] font-medium"
                 >
                   <LayoutDashboard aria-hidden className="size-4" />
-                  Dashboard
+                  {tCommon("dashboard")}
                 </Button>
                 {onLogout ? (
                   <Button
@@ -143,7 +146,7 @@ export function MobileNavigation({
                     className="h-11 w-full justify-start text-[15px] font-medium text-ink hover:bg-brand-100/70"
                   >
                     <LogOut aria-hidden className="size-4" />
-                    Logout
+                    {tCommon("logout")}
                   </Button>
                 ) : null}
               </div>
@@ -154,13 +157,13 @@ export function MobileNavigation({
                   render={<Link href="/login" onClick={close} />}
                   className="h-11 w-full text-[15px] font-medium text-ink hover:bg-brand-100/70"
                 >
-                  Login
+                  {tCommon("login")}
                 </Button>
                 <Button
                   render={<Link href="/register" onClick={close} />}
                   className="h-11 w-full text-[15px] font-medium"
                 >
-                  Register
+                  {tCommon("register")}
                 </Button>
               </div>
             )}

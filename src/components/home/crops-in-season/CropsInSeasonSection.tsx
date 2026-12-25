@@ -4,6 +4,7 @@ import { ArrowRight } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { getActiveCropsServer } from "@/lib/api/server";
+import { getTranslations } from "next-intl/server";
 import { CropCard } from "./CropCard";
 import type { SeasonalCrop } from "./crop-types";
 
@@ -14,11 +15,12 @@ import type { SeasonalCrop } from "./crop-types";
  * CropCard stays a client island for its motion.
  */
 
-function CropsSkeleton() {
+async function CropsSkeleton() {
+  const t = await getTranslations("home");
   return (
     <div
       aria-busy="true"
-      aria-label="Loading seasonal crops"
+      aria-label={t("loadingCrops")}
       className="mt-10 grid grid-cols-2 gap-3 md:grid-cols-3 lg:mt-12 lg:grid-cols-4 lg:gap-4"
     >
       {Array.from({ length: 8 }, (_, item) => (
@@ -38,6 +40,7 @@ function CropsSkeleton() {
 }
 
 async function CropsGrid() {
+  const t = await getTranslations("home");
   const crops: SeasonalCrop[] = (await getActiveCropsServer().catch(() => [])).map(
     (crop) => ({
       id: crop._id,
@@ -53,8 +56,7 @@ async function CropsGrid() {
   if (crops.length === 0) {
     return (
       <p className="mt-10 text-sm text-muted-foreground lg:mt-12">
-        Seasonal crops will appear here as soon as they are added to the
-        catalogue.
+        {t("cropsEmpty")}
       </p>
     );
   }
@@ -68,7 +70,8 @@ async function CropsGrid() {
   );
 }
 
-export function CropsInSeasonSection() {
+export async function CropsInSeasonSection() {
+  const t = await getTranslations("home");
   return (
     <section aria-labelledby="crops-in-season-heading" className="bg-background">
       <div className="mx-auto w-full max-w-7xl px-4 py-16 md:px-6 lg:py-24 xl:px-8">
@@ -77,22 +80,20 @@ export function CropsInSeasonSection() {
             <div className="flex flex-wrap items-center gap-3">
               <p className="flex items-center gap-2.5 text-sm font-semibold text-leaf">
                 <span aria-hidden className="h-px w-8 bg-leaf" />
-                Fresh from the field
+                {t("freshFromField")}
               </p>
               <span className="rounded-full bg-brand-100 px-3 py-1 text-xs font-semibold text-brand-900">
-                Seasonal Harvests
+                {t("seasonalHarvests")}
               </span>
             </div>
             <h2
               id="crops-in-season-heading"
               className="font-display mt-4 scroll-mt-48 text-[24px] leading-[32px] font-semibold tracking-[-0.01em] text-brand-900 lg:text-[32px] lg:leading-[40px]"
             >
-              Crops in Season
+              {t("cropsInSeason")}
             </h2>
             <p className="mt-4 max-w-xl text-base leading-relaxed text-muted-foreground lg:text-lg">
-              Discover what&rsquo;s growing around you. Explore seasonal
-              harvests and pre-order fresh agricultural products directly from
-              local farmers.
+              {t("cropsDescription")}
             </p>
           </div>
 
@@ -101,7 +102,7 @@ export function CropsInSeasonSection() {
             render={<Link href="/batches" />}
             className="h-11 border-brand-900/30 px-5 text-[15px] font-semibold text-brand-900 hover:bg-brand-100 hover:text-brand-900"
           >
-            Explore All Crops
+            {t("exploreAllCrops")}
             <ArrowRight aria-hidden className="size-4" />
           </Button>
         </div>

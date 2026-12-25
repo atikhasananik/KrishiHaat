@@ -12,35 +12,46 @@ export function getInitials(name: string): string {
   return initials || "?";
 }
 
-/** BDT with the taka sign; whole amounts drop the decimals. */
-export function formatBdt(amount: number): string {
-  const formatted = new Intl.NumberFormat("en-BD", {
+/**
+ * Locale-aware display formatting (ADR-018). Callers pass
+ * INTL_LOCALES[locale] from @/i18n/config; defaults preserve the
+ * original English output. Amounts/calculations never change — only
+ * grouping, digits script, and date words localize.
+ */
+export function formatBdt(amount: number, numberLocale = "en-BD"): string {
+  const formatted = new Intl.NumberFormat(numberLocale, {
     minimumFractionDigits: Number.isInteger(amount) ? 0 : 2,
     maximumFractionDigits: 2,
   }).format(amount);
   return `৳${formatted}`;
 }
 
-export function formatKg(kg: number): string {
-  return `${new Intl.NumberFormat("en-BD").format(kg)} kg`;
+export function formatKg(kg: number, numberLocale = "en-BD"): string {
+  return `${new Intl.NumberFormat(numberLocale).format(kg)} kg`;
 }
 
-export function formatDate(value: string | Date | null | undefined): string {
+export function formatDate(
+  value: string | Date | null | undefined,
+  dateLocale = "en-GB",
+): string {
   if (!value) return "—";
   const date = typeof value === "string" ? new Date(value) : value;
   if (Number.isNaN(date.getTime())) return "—";
-  return new Intl.DateTimeFormat("en-GB", {
+  return new Intl.DateTimeFormat(dateLocale, {
     day: "numeric",
     month: "short",
     year: "numeric",
   }).format(date);
 }
 
-export function formatDateTime(value: string | Date | null | undefined): string {
+export function formatDateTime(
+  value: string | Date | null | undefined,
+  dateLocale = "en-GB",
+): string {
   if (!value) return "—";
   const date = typeof value === "string" ? new Date(value) : value;
   if (Number.isNaN(date.getTime())) return "—";
-  return new Intl.DateTimeFormat("en-GB", {
+  return new Intl.DateTimeFormat(dateLocale, {
     day: "numeric",
     month: "short",
     year: "numeric",

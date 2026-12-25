@@ -13,14 +13,9 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { cn } from "@/lib/utils";
+import { useTranslations } from "next-intl";
 
-const THEME_OPTIONS = [
-  { value: "light", label: "Light", icon: Sun },
-  { value: "dark", label: "Dark", icon: Moon },
-  { value: "system", label: "System", icon: Monitor },
-] as const;
-
-type ThemeValue = (typeof THEME_OPTIONS)[number]["value"];
+type ThemeValue = "light" | "dark" | "system";
 
 /**
  * Shared Light / Dark / System theme switcher used in the public navbar
@@ -32,6 +27,12 @@ const subscribe = () => () => {};
 
 export function ThemeToggle({ className }: { className?: string }) {
   const { theme, setTheme } = useTheme();
+  const t = useTranslations("common");
+  const themeOptions = [
+    { value: "light", label: t("lightTheme"), icon: Sun },
+    { value: "dark", label: t("darkTheme"), icon: Moon },
+    { value: "system", label: t("systemTheme"), icon: Monitor },
+  ] as const;
   // True after hydration only: server and first client render both use the
   // System icon, so there is no hydration mismatch.
   const mounted = useSyncExternalStore(
@@ -41,8 +42,8 @@ export function ThemeToggle({ className }: { className?: string }) {
   );
 
   const active =
-    (mounted && THEME_OPTIONS.find((option) => option.value === theme)) ||
-    THEME_OPTIONS[THEME_OPTIONS.length - 1];
+    (mounted && themeOptions.find((option) => option.value === theme)) ||
+    themeOptions[themeOptions.length - 1];
   const ActiveIcon = active.icon;
 
   return (
@@ -58,14 +59,14 @@ export function ThemeToggle({ className }: { className?: string }) {
             )}
           />
         }
-        aria-label={`Theme: ${active.label}. Change color theme`}
-        title={`Theme: ${active.label}`}
+        aria-label={`${t("theme")}: ${active.label}. ${t("changeColorTheme")}`}
+        title={`${t("theme")}: ${active.label}`}
       >
         <ActiveIcon aria-hidden className="size-5" />
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" sideOffset={8} className="w-44 p-1.5">
         <div className="px-2 py-1.5 text-xs font-medium text-muted-foreground">
-          Theme
+          {t("theme")}
         </div>
         <DropdownMenuSeparator />
         <DropdownMenuRadioGroup
@@ -76,7 +77,7 @@ export function ThemeToggle({ className }: { className?: string }) {
             }
           }}
         >
-          {THEME_OPTIONS.map((option) => {
+          {themeOptions.map((option) => {
             const Icon = option.icon;
             return (
               <DropdownMenuRadioItem
@@ -88,7 +89,7 @@ export function ThemeToggle({ className }: { className?: string }) {
                 <Icon aria-hidden className="size-4" />
                 <span>{option.label}</span>
                 {option.value === "system" ? (
-                  <span className="sr-only"> (follow device setting)</span>
+                  <span className="sr-only">{t("followDeviceSetting")}</span>
                 ) : null}
               </DropdownMenuRadioItem>
             );

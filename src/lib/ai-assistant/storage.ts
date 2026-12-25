@@ -1,4 +1,21 @@
-import type { Conversation } from "./types";
+import {
+  isAiBatchResult,
+  isAiCropResult,
+  type ChatIntent,
+  type Conversation,
+} from "./types";
+
+const CHAT_INTENTS: ReadonlySet<string> = new Set([
+  "product_search",
+  "crop_search",
+  "farm_search",
+  "marketplace_discovery",
+  "general_agriculture",
+  "platform_help",
+  "general_conversation",
+  "identity",
+  "unclear",
+]);
 
 /**
  * Browser-local conversation persistence for the frontend-only phase.
@@ -32,14 +49,37 @@ function sanitizeConversation(value: unknown): Conversation | null {
         typeof m.content === "string" &&
         typeof m.timestamp === "string",
     )
-    .map((m) => ({
-      id: m.id as string,
-      conversationId: m.conversationId as string,
-      role: m.role as "user" | "assistant",
-      content: m.content as string,
-      timestamp: m.timestamp as string,
-      ...(m.status === "error" ? { status: "error" as const } : {}),
-    }))
+    .map((m) => {
+      const batches = Array.isArray(m.batches)
+        ? m.batches.filter(isAiBatchResult)
+        : [];
+      const crops = Array.isArray(m.crops)
+        ? m.crops.filter(isAiCropResult)
+        : [];
+      const suggestions = Array.isArray(m.suggestions)
+        ? m.suggestions.filter(
+            (s): s is string => typeof s === "string" && s.trim().length > 0,
+          )
+        : [];
+      return {
+        id: m.id as string,
+        conversationId: m.conversationId as string,
+        role: m.role as "user" | "assistant",
+        content: m.content as string,
+        timestamp: m.timestamp as string,
+        ...(m.status === "error" ? { status: "error" as const } : {}),
+        ...(typeof m.intent === "string" && CHAT_INTENTS.has(m.intent)
+          ? { intent: m.intent as ChatIntent }
+          : {}),
+        ...(batches.length > 0 ? { batches } : {}),
+        ...(crops.length > 0 ? { crops } : {}),
+        ...(suggestions.length > 0 ? { suggestions: suggestions.slice(0, 3) } : {}),
+        ...(typeof m.totalAvailableKg === "number" &&
+        Number.isFinite(m.totalAvailableKg)
+          ? { totalAvailableKg: m.totalAvailableKg }
+          : {}),
+      };
+    })
     .slice(-MAX_STORED_MESSAGES_PER_CONVERSATION);
 
   return {

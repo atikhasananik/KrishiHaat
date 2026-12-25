@@ -1,6 +1,7 @@
 "use client";
 
 import { motion } from "motion/react";
+import { useTranslations } from "next-intl";
 import {
   TestimonialAttribution,
   TestimonialStars,
@@ -16,6 +17,10 @@ export function TestimonialCard({
   index: number;
   reduceMotion: boolean;
 }) {
+  const t = useTranslations("home");
+  const quote = testimonial.id.startsWith("mock-")
+    ? t(`testimonials.${testimonial.id}`)
+    : testimonial.quote;
   return (
     <motion.figure
       initial={reduceMotion ? false : { opacity: 0, y: 16 }}
@@ -30,7 +35,7 @@ export function TestimonialCard({
     >
       <blockquote className="flex-1">
         <p className="text-[15px] leading-relaxed text-foreground/85">
-          {testimonial.quote}
+          {quote}
         </p>
       </blockquote>
       {testimonial.rating ? (

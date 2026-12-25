@@ -1,3 +1,4 @@
+import { getTranslations } from "next-intl/server";
 import { FooterSocialLinks } from "./FooterSocialLinks";
 import { NavbarLogo } from "../navbar/NavbarLogo";
 
@@ -6,13 +7,13 @@ import { NavbarLogo } from "../navbar/NavbarLogo";
  * logo variant + tagline description + social row (current brand SVGs;
  * hrefs are centralized placeholders until real profile URLs exist).
  */
-export function FooterBrand() {
+export async function FooterBrand() {
+  const t = await getTranslations("footer");
   return (
     <div>
       <NavbarLogo tone="onDark" />
       <p className="mt-5 max-w-sm text-[15px] leading-relaxed text-cream/70">
-        Connecting farmers and buyers through a smarter way to discover and
-        pre-order seasonal harvests.
+        {t("tagline")}
       </p>
       <FooterSocialLinks />
     </div>

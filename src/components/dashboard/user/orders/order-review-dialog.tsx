@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, type FormEvent } from "react";
+import { useTranslations } from "next-intl";
 import { Star } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
@@ -14,7 +15,7 @@ import {
 } from "@/components/ui/dialog";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
-import { ApiError, createReview, type Order } from "@/lib/api";
+import { createReview, type Order } from "@/lib/api";
 
 const MIN_COMMENT_LENGTH = 10;
 const MAX_COMMENT_LENGTH = 500;
@@ -56,6 +57,7 @@ function ReviewDialogForm({
   onClose: () => void;
   onSubmitted: (orderId: string) => void;
 }) {
+  const t = useTranslations("dashboard");
   const [rating, setRating] = useState(0);
   const [comment, setComment] = useState("");
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
@@ -69,12 +71,12 @@ function ReviewDialogForm({
     const nextErrors: Record<string, string> = {};
     const trimmedComment = comment.trim();
     if (rating < 1 || rating > 5) {
-      nextErrors.rating = "Choose a rating from 1 to 5 stars.";
+      nextErrors.rating = t("chooseRating");
     }
     if (trimmedComment.length < MIN_COMMENT_LENGTH) {
-      nextErrors.comment = `Write at least ${MIN_COMMENT_LENGTH} characters.`;
+      nextErrors.comment = t("reviewMinCharacters", { count: MIN_COMMENT_LENGTH });
     } else if (trimmedComment.length > MAX_COMMENT_LENGTH) {
-      nextErrors.comment = `Keep your review to ${MAX_COMMENT_LENGTH} characters or fewer.`;
+      nextErrors.comment = t("reviewMaxCharacters", { count: MAX_COMMENT_LENGTH });
     }
     setFieldErrors(nextErrors);
     setFormError(null);
@@ -88,17 +90,9 @@ function ReviewDialogForm({
         comment: trimmedComment,
       });
       onSubmitted(order._id);
-      toast.success("Review saved.");
-    } catch (submitError) {
-      if (submitError instanceof ApiError && submitError.errors) {
-        setFieldErrors(submitError.errors);
-      } else {
-        setFormError(
-          submitError instanceof Error
-            ? submitError.message
-            : "Could not save your review. Try again.",
-        );
-      }
+      toast.success(t("reviewSaved"));
+    } catch {
+      setFormError(t("couldNotSaveReview"));
     } finally {
       setSubmitting(false);
     }
@@ -107,9 +101,12 @@ function ReviewDialogForm({
   return (
         <DialogContent className="sm:max-w-md">
           <DialogHeader>
-            <DialogTitle>Write a review</DialogTitle>
+            <DialogTitle>{t("writeReview")}</DialogTitle>
             <DialogDescription>
-              Share your experience with {order.batchTitle} from {order.farmName}.
+              {t("shareExperience", {
+                batch: order.batchTitle,
+                farm: order.farmName,
+              })}
             </DialogDescription>
           </DialogHeader>
 
@@ -120,7 +117,7 @@ function ReviewDialogForm({
               }
             >
               <legend className="mb-2 text-sm font-medium text-ink">
-                Your rating
+                {t("yourRating")}
               </legend>
               <div className="flex items-center gap-1">
                 {[1, 2, 3, 4, 5].map((value) => (
@@ -135,7 +132,9 @@ function ReviewDialogForm({
                       value={value}
                       checked={rating === value}
                       onChange={() => setRating(value)}
-                      aria-label={`${value} ${value === 1 ? "star" : "stars"}`}
+                      aria-label={t(value === 1 ? "oneStar" : "stars", {
+                        count: value,
+                      })}
                     />
                     <Star
                       aria-hidden
@@ -144,7 +143,9 @@ function ReviewDialogForm({
                   </label>
                 ))}
                 <span className="ml-2 text-sm text-muted-foreground">
-                  {rating > 0 ? `${rating} of 5` : "Select 1–5"}
+                  {rating > 0
+                    ? t("ratingOf", { rating })
+                    : t("selectRating")}
                 </span>
               </div>
               {fieldErrors.rating ? (
@@ -155,7 +156,7 @@ function ReviewDialogForm({
             </fieldset>
 
             <div className="space-y-2">
-              <Label htmlFor="review-comment">Your review</Label>
+              <Label htmlFor="review-comment">{t("yourReview")}</Label>
               <Textarea
                 id="review-comment"
                 value={comment}
@@ -168,7 +169,7 @@ function ReviewDialogForm({
                     ? "review-comment-error review-comment-count"
                     : "review-comment-count"
                 }
-                placeholder="What should other buyers know about this harvest?"
+                placeholder={t("reviewPlaceholder")}
               />
               <div className="flex items-start justify-between gap-3">
                 {fieldErrors.comment ? (
@@ -180,7 +181,7 @@ function ReviewDialogForm({
                   </p>
                 ) : (
                   <p className="text-xs text-muted-foreground">
-                    At least {MIN_COMMENT_LENGTH} characters.
+                    {t("reviewMinCharacters", { count: MIN_COMMENT_LENGTH })}
                   </p>
                 )}
                 <p
@@ -205,10 +206,10 @@ function ReviewDialogForm({
                 disabled={submitting}
                 onClick={onClose}
               >
-                Cancel
+                {t("cancel")}
               </Button>
               <Button type="submit" disabled={submitting}>
-                {submitting ? "Saving…" : "Save review"}
+                {submitting ? t("saving") : t("saveReview")}
               </Button>
             </DialogFooter>
           </form>

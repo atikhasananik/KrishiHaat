@@ -11,29 +11,42 @@ export interface ProfileValues {
 
 export type ProfileErrors = Partial<Record<keyof ProfileValues, string>>;
 
+export interface ProfileValidationMessages {
+  nameRequired: string;
+  nameTooShort: string;
+  phoneInvalid: string;
+  imageInvalid: string;
+  districtInvalid: string;
+  farmNameRequired: string;
+}
+
 const BD_PHONE = /^(?:\+?880|0)1[3-9]\d{8}$/;
 
-/** Pure profile validation (extracted unchanged from ProfileForm). */
-export function validateProfile(values: ProfileValues, role: string): ProfileErrors {
+export function validateProfile(
+  values: ProfileValues,
+  role: string,
+  messages: ProfileValidationMessages,
+): ProfileErrors {
   const next: ProfileErrors = {};
-    if (!values.name.trim()) next.name = "Name is required.";
-    else if (values.name.trim().length < 2)
-      next.name = "Enter at least 2 characters.";
+  if (!values.name.trim()) next.name = messages.nameRequired;
+  else if (values.name.trim().length < 2) next.name = messages.nameTooShort;
 
-    const phone = values.phone.trim();
-    if (phone && !BD_PHONE.test(phone.replace(/[\s-]/g, "")))
-      next.phone = "Use a Bangladeshi mobile number, e.g. 01712345678.";
+  const phone = values.phone.trim();
+  if (phone && !BD_PHONE.test(phone.replace(/[\s-]/g, "")))
+    next.phone = messages.phoneInvalid;
 
-    const image = values.image.trim();
-    if (image && !/^(\/[^/\s]\S*|https?:\/\/\S+)$/i.test(image))
-      next.image =
-        "Enter a valid http(s) image URL or a same-site path (e.g. /images/crops/mango.webp). Leave empty to remove your picture.";
+  const image = values.image.trim();
+  if (image && !/^(\/[^/\s]\S*|https?:\/\/\S+)$/i.test(image))
+    next.image = messages.imageInvalid;
 
-    if (values.district && !(DISTRICTS as readonly string[]).includes(values.district))
-      next.district = "Choose a district from the list.";
+  if (
+    values.district &&
+    !(DISTRICTS as readonly string[]).includes(values.district)
+  )
+    next.district = messages.districtInvalid;
 
-    if (role === "operator" && !values.farmName.trim())
-      next.farmName = "Farm/Group name is required.";
+  if (role === "operator" && !values.farmName.trim())
+    next.farmName = messages.farmNameRequired;
 
-    return next;
+  return next;
 }

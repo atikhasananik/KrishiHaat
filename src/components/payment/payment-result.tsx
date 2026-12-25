@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
+import { useLocale, useTranslations } from "next-intl";
 import {
   CheckCircle2,
   Loader2,
@@ -14,9 +15,8 @@ import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { StatusBadge } from "@/components/dashboard/shared/status-badge";
-import { formatBdt, formatDate } from "@/lib/dashboard/format";
+import { formatBdt, formatDate, formatKg } from "@/lib/dashboard/format";
 import {
-  ApiError,
   listMyOrders,
   listMyPayments,
   payOrder,
@@ -25,6 +25,7 @@ import {
   type PaymentRecord,
   type VerifySessionStatus,
 } from "@/lib/api";
+import { INTL_LOCALES } from "@/i18n/config";
 
 type Outcome = "success" | "fail" | "cancel";
 
@@ -47,10 +48,14 @@ function isTerminalVerifyStatus(status: VerifySessionStatus): boolean {
  * appears once the server reports the order paid.
  */
 export function PaymentResult({ outcome }: { outcome: Outcome }) {
+  const t = useTranslations("payments");
+  const tCommon = useTranslations("common");
+  const locale = useLocale();
+  const formats = INTL_LOCALES[locale === "bn" ? "bn" : "en"];
   const [order, setOrder] = useState<Order | null>(null);
   const [payment, setPayment] = useState<PaymentRecord | null>(null);
   const [loaded, setLoaded] = useState(false);
-  const [loadError, setLoadError] = useState<string | null>(null);
+  const [loadError, setLoadError] = useState(false);
   const [hasReference, setHasReference] = useState(true);
   const [reloadKey, setReloadKey] = useState(0);
   const [retrying, setRetrying] = useState(false);
@@ -105,16 +110,12 @@ export function PaymentResult({ outcome }: { outcome: Outcome }) {
       if (ordersResult.status === "rejected") {
         setOrder(null);
         setPayment(null);
-        setLoadError(
-          ordersResult.reason instanceof ApiError
-            ? ordersResult.reason.message
-            : "We couldn't verify this payment right now. Check your connection and try again.",
-        );
+        setLoadError(true);
       } else {
         const found =
           ordersResult.value.find((entry) => entry.tranId === tranId) ?? null;
         setOrder(found);
-        setLoadError(null);
+        setLoadError(false);
         // Payment record is display enrichment (currency + Stripe status);
         // the order stays authoritative if that fetch fails.
         const payments =
@@ -245,12 +246,8 @@ export function PaymentResult({ outcome }: { outcome: Outcome }) {
       // Reuses the still-open Stripe session server-side; no new order.
       const { gatewayUrl } = await payOrder(order._id);
       window.location.assign(gatewayUrl);
-    } catch (error) {
-      toast.error(
-        error instanceof ApiError
-          ? error.message
-          : "Could not restart payment. Try again.",
-      );
+    } catch {
+      toast.error(t("couldNotRestart"));
       retryingRef.current = false;
       setRetrying(false);
     }
@@ -276,13 +273,9 @@ export function PaymentResult({ outcome }: { outcome: Outcome }) {
         setPollExhausted(false);
         await refreshFacts();
       }
-    } catch (error) {
+    } catch {
       setVerifyUnavailable(true);
-      toast.error(
-        error instanceof ApiError
-          ? error.message
-          : "Could not verify the payment right now. Try again.",
-      );
+      toast.error(t("couldNotVerifyNow"));
     } finally {
       verifyingRef.current = false;
       setVerifying(false);
@@ -297,61 +290,61 @@ export function PaymentResult({ outcome }: { outcome: Outcome }) {
   if (!loaded) {
     title =
       outcome === "success"
-        ? "Payment is processing"
+        ? t("processing")
         : outcome === "fail"
-          ? "Checking your payment"
-          : "Checking your order";
+          ? t("checkingPayment")
+          : t("checkingOrder");
     body =
       outcome === "success"
-        ? "We’re waiting for Stripe to confirm your payment. This page will show the confirmed status once the server receives it."
-        : "We’re checking the latest status from the server.";
+        ? t("waitingForStripe")
+        : t("checkingLatest");
   } else if (loadError) {
-    title = "We couldn’t verify this payment";
-    body = loadError;
+    title = t("couldNotVerify");
+    body = t("couldNotVerifyBody");
   } else if (!hasReference) {
     title =
       outcome === "fail"
-        ? "Payment Failed"
+        ? t("paymentFailed")
         : outcome === "cancel"
-          ? "Payment Cancelled"
-          : "Payment not confirmed";
-    body = "This link is missing its payment reference, so we can’t look up the order. Your orders page always shows the latest status.";
+          ? t("paymentCancelled")
+          : t("paymentNotConfirmed");
+    body = t("missingReference");
   } else if (!order) {
     title =
       outcome === "fail"
-        ? "Payment Failed"
+        ? t("paymentFailed")
         : outcome === "cancel"
-          ? "Payment Cancelled"
-          : "Payment not confirmed";
-    body = "We couldn’t find this order under your account. Sign in as the buyer who placed it to see its status.";
+          ? t("paymentCancelled")
+          : t("paymentNotConfirmed");
+    body = t("orderNotFound");
   } else if (isRefundPending) {
-    title = "Payment received; refund pending";
-    body = "The harvest sold out before your order could be confirmed. Your order is marked for a refund.";
+    title = t("refundPending");
+    body = t("refundExplanation");
   } else if (isPaid) {
-    title = "Payment Successful!";
-    body = "Your pre-order is confirmed. We will update its status here as the harvest moves toward picking and delivery.";
+    title = t("paymentSuccessful");
+    body = t("orderConfirmed");
     Icon = CheckCircle2;
     iconClass = "bg-brand-100 text-brand-900";
   } else if (order.status === "failed") {
-    title = "Payment Failed";
-    body = "The server could not confirm this payment. Nothing was confirmed for this order — check My Orders for the latest status.";
+    title = t("paymentFailed");
+    body = t("paymentFailedExplanation");
     Icon = TriangleAlert;
   } else if (order.status === "cancelled") {
-    title = "Payment Cancelled";
-    body = "This order was cancelled before payment completed (for example, the Checkout session expired). It was not charged as a completed payment.";
+    title = t("paymentCancelled");
+    body = t("cancelledBeforePayment");
     Icon = XCircle;
   } else if (outcome === "success") {
-    title = "Payment is processing";
-    body = "We’re waiting for Stripe to confirm your payment. This page rechecks automatically — you can also check again or open My Orders.";
+    title = t("processing");
+    body = t("successWaiting");
     Icon = Loader2;
     iconClass = "bg-sand text-muted-foreground [&_svg]:animate-spin [&_svg]:motion-reduce:animate-none";
   } else if (outcome === "cancel") {
-    title = "Checkout cancelled";
-    body = "You left Stripe Checkout before paying. Your order is still pending and unpaid — retry below to reopen Checkout, or wait for the session to expire.";
+    title = t("checkoutCancelled");
+    body = t("leftCheckout");
     Icon = XCircle;
   } else {
-    title = "Payment didn’t complete";
-    body = "This payment was not confirmed. Your order is still pending and unpaid — retry below if the harvest is still open.";
+    title = t("didNotComplete");
+    body = t("notConfirmed");
     Icon = TriangleAlert;
   }
 
@@ -370,7 +363,7 @@ export function PaymentResult({ outcome }: { outcome: Outcome }) {
       </div>
 
       {!loaded ? (
-        <Skeleton className="mt-8 h-32 w-full rounded-2xl" aria-label="Loading your order" />
+        <Skeleton className="mt-8 h-32 w-full rounded-2xl" aria-label={t("loadingOrder")} />
       ) : order ? (
         <div className="mt-8 w-full rounded-2xl border border-line bg-card p-5 text-left">
           <div className="flex items-center justify-between gap-2">
@@ -378,41 +371,41 @@ export function PaymentResult({ outcome }: { outcome: Outcome }) {
             <StatusBadge status={order.status} />
           </div>
           <dl className="mt-3 space-y-1.5 text-sm text-muted-foreground">
-            <div className="flex justify-between gap-4"><dt>Crop</dt><dd className="text-right font-medium text-ink">{order.cropName}</dd></div>
-            <div className="flex justify-between gap-4"><dt>Quantity</dt><dd className="tabular-nums">{order.quantityKg} kg</dd></div>
+            <div className="flex justify-between gap-4"><dt>{t("crop")}</dt><dd className="text-right font-medium text-ink">{order.cropName}</dd></div>
+            <div className="flex justify-between gap-4"><dt>{tCommon("quantity")}</dt><dd className="tabular-nums">{formatKg(order.quantityKg, formats.number)}</dd></div>
             {amount !== undefined ? (
               <div className="flex justify-between gap-4">
-                <dt>Amount</dt>
+                <dt>{tCommon("amount")}</dt>
                 <dd className="tabular-nums">
-                  {formatBdt(amount)}
+                  {formatBdt(amount, formats.number)}
                   {payment?.currency ? ` (${payment.currency})` : ""}
                 </dd>
               </div>
             ) : null}
             <div className="flex items-center justify-between gap-4">
-              <dt>Payment status</dt>
+              <dt>{tCommon("paymentStatus")}</dt>
               <dd><StatusBadge status={payment?.status ?? order.paymentStatus} /></dd>
             </div>
-            <div className="flex justify-between gap-4"><dt>Harvest date</dt><dd>{formatDate(order.harvestDate)}</dd></div>
-            <div className="flex justify-between gap-4"><dt>Transaction</dt><dd className="font-mono text-xs break-all">{order.tranId}</dd></div>
+            <div className="flex justify-between gap-4"><dt>{t("harvestDateLabel")}</dt><dd>{formatDate(order.harvestDate, formats.date)}</dd></div>
+            <div className="flex justify-between gap-4"><dt>{t("transaction")}</dt><dd className="font-mono text-xs break-all">{order.tranId}</dd></div>
           </dl>
         </div>
       ) : (
         <p className="mt-6 text-xs leading-relaxed text-muted-foreground">
           {hasReference ? (
             <>
-              Sign in as the buyer to see this order.{" "}
+              {t("signInToSeeOrder")}{" "}
               <button
                 type="button"
                 onClick={handleRecheck}
                 className="inline-flex items-center gap-1 font-medium text-brand-700 hover:underline hover:underline-offset-4"
               >
                 <RefreshCw aria-hidden className="size-3" />
-                Check again
+                {t("checkAgain")}
               </button>
             </>
           ) : (
-            "Open My Orders to see your latest order status."
+            t("openMyOrders")
           )}
         </p>
       )}
@@ -428,12 +421,12 @@ export function PaymentResult({ outcome }: { outcome: Outcome }) {
             {retrying ? (
               <>
                 <Loader2 aria-hidden className="animate-spin motion-reduce:animate-none" />
-                Processing…
+                {t("processing")}
               </>
             ) : outcome === "cancel" ? (
-              "Try payment again"
+              t("tryPaymentAgain")
             ) : (
-              "Retry payment"
+              t("retryPayment")
             )}
           </Button>
         ) : null}
@@ -448,12 +441,12 @@ export function PaymentResult({ outcome }: { outcome: Outcome }) {
             {verifying ? (
               <>
                 <Loader2 aria-hidden className="animate-spin motion-reduce:animate-none" />
-                Checking…
+                {t("checking")}
               </>
             ) : (
               <>
                 <RefreshCw aria-hidden className="size-4" />
-                Check payment status
+                {t("checkPaymentStatus")}
               </>
             )}
           </Button>
@@ -463,7 +456,7 @@ export function PaymentResult({ outcome }: { outcome: Outcome }) {
           variant={canRetry ? "outline" : "default"}
           className="h-10 px-4"
         >
-          View my orders
+          {t("viewMyOrders")}
         </Button>
         {isPaid && order ? (
           <Button
@@ -473,16 +466,16 @@ export function PaymentResult({ outcome }: { outcome: Outcome }) {
             }
           >
             <ReceiptText className="size-4 mr-2" />
-            Print receipt
+            {t("printReceipt")}
           </Button>
         ) : null}
         {order?.batchId ? (
           <Button render={<Link href={`/batches/${order.batchId}`} />} variant="outline" className="h-10 px-4">
-            Back to batch
+            {t("backToBatch")}
           </Button>
         ) : (
           <Button render={<Link href="/batches" />} variant="outline" className="h-10 px-4">
-            Browse harvests
+            {t("browseHarvests")}
           </Button>
         )}
       </div>

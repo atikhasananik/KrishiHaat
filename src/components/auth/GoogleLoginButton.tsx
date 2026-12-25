@@ -1,11 +1,13 @@
 "use client";
 
 import * as React from "react";
+import { useTranslations } from "next-intl";
 import { Loader2 } from "lucide-react";
 import { signIn } from "@/lib/auth/auth-client";
 import { isSafeReturnTo } from "@/lib/auth/auth-utils";
 
 export function GoogleLoginButton() {
+  const t = useTranslations("auth");
   const [loading, setLoading] = React.useState(false);
   const [error, setError] = React.useState<string | null>(null);
 
@@ -27,7 +29,7 @@ export function GoogleLoginButton() {
       });
 
       if (authError) {
-        setError(authError.message ?? "Google sign-in couldn't be started.");
+        setError(t("googleStartFailed"));
         setLoading(false);
         return;
       }
@@ -37,14 +39,10 @@ export function GoogleLoginButton() {
         return;
       }
 
-      setError("Google sign-in couldn't be started. Please try again.");
+      setError(t("googleStartFailed"));
       setLoading(false);
-    } catch (error) {
-      setError(
-        error instanceof Error
-          ? error.message
-          : "Google sign-in failed. Please try again.",
-      );
+    } catch {
+      setError(t("googleFailed", { retry: t("pleaseTryGoogleAgain") }));
       setLoading(false);
     }
   };
@@ -55,7 +53,7 @@ export function GoogleLoginButton() {
         type="button"
         onClick={handleGoogle}
         disabled={loading}
-        aria-label="Continue with Google"
+        aria-label={t("googleButton")}
         className="inline-flex h-11 w-full cursor-pointer items-center justify-center gap-2.5 rounded-md border border-line bg-card px-4 text-sm font-medium text-ink transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-700/70 disabled:cursor-not-allowed disabled:opacity-60"
       >
         {loading ? (
@@ -88,7 +86,7 @@ export function GoogleLoginButton() {
             />
           </svg>
         )}
-        {loading ? "Redirecting…" : "Continue with Google"}
+        {loading ? t("googleRedirecting") : t("googleButton")}
       </button>
       {error ? (
         <p role="alert" className="mt-2 text-xs text-destructive">

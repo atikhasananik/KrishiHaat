@@ -7,13 +7,16 @@ import { ClosingCtaSection } from "@/components/about/ClosingCtaSection";
 import { MissionVisionSection } from "@/components/about/MissionVisionSection";
 import { StakeholdersSection } from "@/components/about/StakeholdersSection";
 import { buildPageMetadata } from "@/lib/seo/metadata";
+import { getTranslations } from "next-intl/server";
 
-export const metadata: Metadata = buildPageMetadata({
-  title: "About",
-  description:
-    "Learn how KrishiHaat connects buyers with verified farming groups through a harvest pre-order marketplace.",
-  path: "/about",
-});
+export async function generateMetadata(): Promise<Metadata> {
+  const t = await getTranslations("about");
+  return buildPageMetadata({
+    title: t("metadataTitle"),
+    description: t("metadataDescription"),
+    path: "/about",
+  });
+}
 
 export default function AboutPage() {
   return (

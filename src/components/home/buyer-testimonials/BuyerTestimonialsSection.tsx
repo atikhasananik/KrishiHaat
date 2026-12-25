@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { useTranslations } from "next-intl";
 import { useReducedMotion } from "motion/react";
 import { Quote } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -20,6 +21,7 @@ export function BuyerTestimonialsSection({
   testimonials?: BuyerTestimonial[];
 }) {
   const reduceMotion = useReducedMotion() ?? false;
+  const t = useTranslations("home");
   const [featured, ...supporting] = testimonials;
 
   return (
@@ -31,17 +33,16 @@ export function BuyerTestimonialsSection({
         <div className="max-w-2xl">
           <p className="flex items-center gap-2.5 text-sm font-semibold text-leaf">
             <span aria-hidden className="h-px w-8 bg-leaf" />
-            Buyer stories
+            {t("buyerStories")}
           </p>
           <h2
             id="buyer-testimonials-heading"
             className="font-display mt-4 text-[24px] leading-[32px] font-semibold tracking-[-0.01em] text-brand-900 lg:text-[32px] lg:leading-[40px]"
           >
-            Trusted by People Who Value Freshness.
+            {t("testimonialHeading")}
           </h2>
           <p className="mt-4 text-base leading-relaxed text-muted-foreground lg:text-lg">
-            Discover what buyers think about connecting directly with local
-            farmers through KrishiHaat.
+            {t("testimonialDescription")}
           </p>
         </div>
 
@@ -71,17 +72,16 @@ export function BuyerTestimonialsSection({
               className="mx-auto size-12 rotate-180 fill-leaf/25 text-leaf/25"
             />
             <h3 className="mt-4 text-xl font-semibold text-brand-900">
-              Buyer stories are on their way
+              {t("storiesComing")}
             </h3>
             <p className="mx-auto mt-2 max-w-md text-[15px] leading-relaxed text-muted-foreground">
-              Once pre-orders are delivered, real buyer stories will live
-              here.
+              {t("storiesComingDescription")}
             </p>
             <Button
               render={<Link href="/batches" />}
               className="mt-6 h-11 bg-leaf px-6 text-[15px] font-semibold text-brand-950 hover:bg-leaf/90"
             >
-              Browse Harvests
+              {t("browseBatches")}
             </Button>
           </div>
         )}

@@ -1,6 +1,8 @@
 import * as React from "react";
+import { useTranslations } from "next-intl";
 import { cn } from "@/lib/utils";
 import { FormField } from "./FormField";
+import { districtMessageKey } from "@/lib/districts";
 
 interface DistrictSelectProps
   extends Omit<React.ComponentProps<"select">, "id"> {
@@ -30,6 +32,8 @@ export function DistrictSelect({
   className,
   ...props
 }: DistrictSelectProps) {
+  const t = useTranslations("auth");
+  const tDistricts = useTranslations("districts");
   return (
     <FormField
       id={id}
@@ -45,10 +49,10 @@ export function DistrictSelect({
         className={cn(selectClassName, className)}
         {...props}
       >
-        <option value="">Select your district</option>
+        <option value="">{t("selectDistrict")}</option>
         {districts.map((d) => (
           <option key={d} value={d}>
-            {d}
+            {tDistricts(districtMessageKey(d))}
           </option>
         ))}
       </select>

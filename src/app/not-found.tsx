@@ -4,16 +4,21 @@ import { ArrowLeft, Sprout } from "lucide-react";
 import { NavbarLogo } from "@/components/layout/navbar/NavbarLogo";
 import { NotFoundIllustration } from "@/components/not-found/NotFoundIllustration";
 import { Button } from "@/components/ui/button";
+import { getTranslations } from "next-intl/server";
 
-export const metadata: Metadata = {
-  title: "Page Not Found",
-  robots: {
-    index: false,
-    follow: false,
-  },
-};
+export async function generateMetadata(): Promise<Metadata> {
+  const t = await getTranslations("system");
+  return {
+    title: t("notFoundMetadataTitle"),
+    robots: {
+      index: false,
+      follow: false,
+    },
+  };
+}
 
-export default function NotFound() {
+export default async function NotFound() {
+  const t = await getTranslations("system");
   return (
     <main
       id="main"
@@ -44,10 +49,10 @@ export default function NotFound() {
         </p>
 
         <h1 className="font-display mt-2 max-w-2xl text-3xl leading-tight font-bold tracking-[-0.02em] text-brand-900 sm:text-4xl md:text-[44px]">
-          Oops! This page has gone missing.
+          {t("notFoundTitle")}
         </h1>
         <p className="mt-4 max-w-lg text-base leading-relaxed text-muted-foreground md:text-lg">
-          The page you&rsquo;re looking for may have moved or no longer exists.
+          {t("notFoundDescription")}
         </p>
 
         <div className="mt-8 flex w-full flex-col items-center justify-center gap-3 sm:w-auto sm:flex-row">
@@ -56,7 +61,7 @@ export default function NotFound() {
             className="h-11 w-full gap-2 bg-primary px-6 text-[15px] text-white hover:bg-brand-950 sm:w-auto"
           >
             <ArrowLeft aria-hidden className="size-4" />
-            Back to Home
+            {t("backHome")}
           </Button>
           <Button
             variant="secondary"
@@ -64,7 +69,7 @@ export default function NotFound() {
             className="h-11 w-full gap-2 px-6 text-[15px] sm:w-auto"
           >
             <Sprout aria-hidden className="size-4" />
-            Explore Batches
+            {t("exploreBatches")}
           </Button>
         </div>
       </section>

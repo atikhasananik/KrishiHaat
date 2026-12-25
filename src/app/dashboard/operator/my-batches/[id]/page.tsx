@@ -41,7 +41,6 @@ import { StatLedger } from "@/components/dashboard/shared/stat-ledger";
 import { StatusBadge } from "@/components/dashboard/shared/status-badge";
 import { formatBdt } from "@/lib/dashboard/format";
 import {
-  ApiError,
   deliverAllOrders,
   deliverOrder,
   listBatchOrders,
@@ -49,6 +48,9 @@ import {
   type BatchStatus,
   type Order,
 } from "@/lib/api";
+import { useLocale, useTranslations } from "next-intl";
+import { INTL_LOCALES } from "@/i18n/config";
+import { districtMessageKey } from "@/lib/districts";
 
 interface Payload {
   batchStatus: BatchStatus;
@@ -64,8 +66,8 @@ function isEligibleForDelivery(order: Order): boolean {
   );
 }
 
-function messageFor(error: unknown, fallback: string): string {
-  return error instanceof ApiError ? error.message : fallback;
+function messageFor(_error: unknown, fallback: string): string {
+  return fallback;
 }
 
 export default function BatchOrdersPage({
@@ -74,6 +76,11 @@ export default function BatchOrdersPage({
   params: Promise<{ id: string }>;
 }) {
   const { id } = use(params);
+  const t = useTranslations("operatorDashboard");
+  const tCommon = useTranslations("common");
+  const tDistricts = useTranslations("districts");
+  const locale = useLocale();
+  const numberLocale = INTL_LOCALES[locale as keyof typeof INTL_LOCALES].number;
   const [data, setData] = useState<Payload | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [reloadKey, setReloadKey] = useState(0);
@@ -95,20 +102,16 @@ export default function BatchOrdersPage({
           setData(result);
           setError(null);
         }
-      } catch (loadError) {
+      } catch {
         if (!cancelled) {
-          setError(
-            loadError instanceof ApiError
-              ? loadError.message
-              : "Could not load this batch's orders.",
-          );
+          setError(t("couldNotLoadBatchOrders"));
         }
       }
     })();
     return () => {
       cancelled = true;
     };
-  }, [id, reloadKey, session?.user.id, isPending, session]);
+  }, [id, reloadKey, session?.user.id, isPending, session, t]);
 
   const loading = data === null && !error;
   const canDeliver = data?.batchStatus === "dispatched";
@@ -132,9 +135,9 @@ export default function BatchOrdersPage({
             }
           : prev,
       );
-      toast.success("Order marked as delivered");
+      toast.success(t("orderMarkedDelivered"));
     } catch (deliverError) {
-      toast.error(messageFor(deliverError, "Could not deliver this order."));
+      toast.error(messageFor(deliverError, t("couldNotDeliverOrder")));
     } finally {
       deliveringRef.current = false;
       setDeliveringId(null);
@@ -160,13 +163,9 @@ export default function BatchOrdersPage({
           : prev,
       );
       setBulkOpen(false);
-      toast.success(
-        result.updatedCount === 1
-          ? "1 order marked as delivered"
-          : `${result.updatedCount} orders marked as delivered`,
-      );
+      toast.success(t("ordersMarkedDelivered", { count: result.updatedCount }));
     } catch (bulkError) {
-      toast.error(messageFor(bulkError, "Could not deliver the orders."));
+      toast.error(messageFor(bulkError, t("couldNotDeliverOrders")));
     } finally {
       bulkBusyRef.current = false;
       setBulkBusy(false);
@@ -176,8 +175,8 @@ export default function BatchOrdersPage({
   return (
     <div className="mx-auto w-full max-w-6xl">
       <DashboardPageHeader
-        title="Batch orders"
-        description="The buyers who pre-ordered this harvest, with delivery details for fulfilment."
+        title={t("batchOrders")}
+        description={t("batchOrdersDescription")}
         actions={
           <>
             {canDeliver && eligibleCount > 0 ? (
@@ -186,12 +185,12 @@ export default function BatchOrdersPage({
                 className="h-9 gap-1.5 text-[13px]"
               >
                 <CheckCircle2 aria-hidden className="size-3.5" />
-                Mark all as delivered
+                {t("markAllDelivered")}
               </Button>
             ) : null}
             <Button render={<Link href="/dashboard/operator/my-batches" />} variant="ghost" className="h-9 gap-1.5 text-[13px]">
               <ArrowLeft aria-hidden className="size-3.5" />
-              My batches
+              {t("myHarvests")}
             </Button>
           </>
         }
@@ -203,16 +202,16 @@ export default function BatchOrdersPage({
             <TriangleAlert aria-hidden className="size-5 text-destructive" strokeWidth={1.7} />
           </span>
           <h2 className="font-display mt-4 text-base font-semibold text-brand-900">
-            Orders didn&rsquo;t load
+            {t("ordersDidNotLoad")}
           </h2>
           <p className="mt-1.5 max-w-sm text-sm text-muted-foreground">{error}</p>
           <Button variant="outline" onClick={() => setReloadKey((k) => k + 1)} className="mt-5 h-9 gap-1.5 text-[13px]">
             <RefreshCw aria-hidden className="size-3.5" />
-            Try again
+            {t("tryAgain")}
           </Button>
         </div>
       ) : loading ? (
-        <div aria-busy="true" className="mt-6 space-y-4">
+        <div aria-busy="true" aria-label={t("loadingBatchOrders")} className="mt-6 space-y-4">
           <Skeleton className="h-[122px] w-full rounded-2xl" />
           <Skeleton className="h-48 w-full rounded-2xl" />
         </div>
@@ -220,12 +219,12 @@ export default function BatchOrdersPage({
         <>
           <div className="mt-6">
             <StatLedger
-              label="Batch summary"
+              label={t("batchSummary")}
               items={[
-                { label: "Total orders", value: data.summary.totalOrders, icon: ClipboardList },
-                { label: "Kg sold", value: data.summary.totalKgSold, hint: "Paid pre-orders" },
-                { label: "Kg left", value: data.summary.kgLeft, hint: "Still available" },
-                { label: "Revenue", value: formatBdt(data.summary.revenue), hint: "Paid orders" },
+                { label: t("totalOrders"), value: data.summary.totalOrders, icon: ClipboardList },
+                { label: t("kgSold"), value: data.summary.totalKgSold, hint: t("paidPreorders") },
+                { label: t("kgLeft"), value: data.summary.kgLeft, hint: t("stillAvailable") },
+                { label: t("revenue"), value: formatBdt(data.summary.revenue, numberLocale), hint: t("paidOrders") },
               ]}
             />
           </div>
@@ -233,7 +232,7 @@ export default function BatchOrdersPage({
           {!canDeliver && eligibleCount > 0 ? (
             <p className="mt-5 flex items-center gap-2 rounded-2xl border border-line bg-card px-5 py-3 text-sm text-muted-foreground">
               <Truck aria-hidden className="size-4 shrink-0 text-brand-700" />
-              Dispatch this harvest from My harvests to enable deliveries.
+              {t("dispatchHint")}
             </p>
           ) : null}
 
@@ -241,24 +240,24 @@ export default function BatchOrdersPage({
             {data.orders.length === 0 ? (
               <EmptyState
                 icon={ClipboardList}
-                title="No orders for this batch yet"
-                description="Buyers who pre-order this harvest will appear here with their delivery details."
+                title={t("noOrdersForBatch")}
+                description={t("noOrdersForBatchDescription")}
               />
             ) : (
               <>
                 <div className="hidden md:block">
                   <Table>
-                    <TableCaption className="sr-only">Buyers for this batch</TableCaption>
+                    <TableCaption className="sr-only">{t("buyersForBatch")}</TableCaption>
                     <TableHeader>
                       <TableRow className="hover:bg-transparent">
-                        <TableHead className="pl-5 text-xs text-muted-foreground">Buyer</TableHead>
-                        <TableHead className="text-xs text-muted-foreground">Phone</TableHead>
-                        <TableHead className="text-xs text-muted-foreground">Delivery</TableHead>
-                        <TableHead className="text-xs text-muted-foreground">Kg</TableHead>
-                        <TableHead className="text-xs text-muted-foreground">Amount</TableHead>
-                        <TableHead className="text-xs text-muted-foreground">Order</TableHead>
-                        <TableHead className="text-xs text-muted-foreground">Payment</TableHead>
-                        <TableHead className="pr-5 text-xs text-muted-foreground">Delivery</TableHead>
+                        <TableHead className="pl-5 text-xs text-muted-foreground">{t("buyer")}</TableHead>
+                        <TableHead className="text-xs text-muted-foreground">{tCommon("phone")}</TableHead>
+                        <TableHead className="text-xs text-muted-foreground">{t("deliveryAddress")}</TableHead>
+                        <TableHead className="text-xs text-muted-foreground">{t("kg")}</TableHead>
+                        <TableHead className="text-xs text-muted-foreground">{tCommon("amount")}</TableHead>
+                        <TableHead className="text-xs text-muted-foreground">{t("order")}</TableHead>
+                        <TableHead className="text-xs text-muted-foreground">{tCommon("payment")}</TableHead>
+                        <TableHead className="pr-5 text-xs text-muted-foreground">{t("deliveryAction")}</TableHead>
                       </TableRow>
                     </TableHeader>
                     <TableBody>
@@ -267,11 +266,11 @@ export default function BatchOrdersPage({
                           <TableCell className="pl-5 text-sm font-medium text-ink">{order.buyerName}</TableCell>
                           <TableCell className="text-sm whitespace-nowrap text-muted-foreground tabular-nums">{order.buyerPhone}</TableCell>
                           <TableCell>
-                            <p className="text-sm text-ink">{order.deliveryDistrict}</p>
+                            <p className="text-sm text-ink">{tDistricts(districtMessageKey(order.deliveryDistrict))}</p>
                             <p className="max-w-44 truncate text-xs text-muted-foreground">{order.deliveryAddress}</p>
                           </TableCell>
                           <TableCell className="text-sm text-muted-foreground tabular-nums">{order.quantityKg} kg</TableCell>
-                          <TableCell className="text-sm font-semibold whitespace-nowrap text-ink tabular-nums">{formatBdt(order.totalAmount)}</TableCell>
+                          <TableCell className="text-sm font-semibold whitespace-nowrap text-ink tabular-nums">{formatBdt(order.totalAmount, numberLocale)}</TableCell>
                           <TableCell><StatusBadge status={order.status} /></TableCell>
                           <TableCell><StatusBadge status={order.paymentStatus === "paid" ? "paid" : order.paymentStatus} /></TableCell>
                           <TableCell className="pr-5">
@@ -286,17 +285,17 @@ export default function BatchOrdersPage({
                                   {deliveringId === order._id ? (
                                     <>
                                       <Loader2 aria-hidden className="animate-spin motion-reduce:animate-none" />
-                                      Delivering…
+                                      {t("delivering")}
                                     </>
                                   ) : (
                                     <>
                                       <CheckCircle2 aria-hidden className="size-3.5" />
-                                      Mark as delivered
+                                      {t("markAsDelivered")}
                                     </>
                                   )}
                                 </Button>
                               ) : (
-                                <span className="text-xs text-muted-foreground">Awaiting dispatch</span>
+                                <span className="text-xs text-muted-foreground">{t("awaitingDispatch")}</span>
                               )
                             ) : (
                               <span className="text-xs text-muted-foreground">—</span>
@@ -313,13 +312,13 @@ export default function BatchOrdersPage({
                     <li key={order._id} className="rounded-xl border border-line p-3">
                       <div className="flex items-center justify-between gap-2">
                         <p className="truncate text-sm font-semibold text-ink">{order.buyerName}</p>
-                        <span className="text-sm font-semibold text-ink tabular-nums">{formatBdt(order.totalAmount)}</span>
+                        <span className="text-sm font-semibold text-ink tabular-nums">{formatBdt(order.totalAmount, numberLocale)}</span>
                       </div>
                       <p className="mt-1 text-xs text-muted-foreground">
-                        {order.buyerPhone} · {order.deliveryDistrict} · {order.quantityKg} kg
+                        {t("phoneValue", { phone: order.buyerPhone })} · {t("districtValue", { district: tDistricts(districtMessageKey(order.deliveryDistrict)) })} · {t("kgValue", { count: order.quantityKg })}
                       </p>
                       <p className="mt-0.5 text-xs break-words text-muted-foreground">
-                        <span className="text-muted-foreground/70">Deliver to </span>
+                        <span className="text-muted-foreground/70">{t("deliverTo")} </span>
                         {order.deliveryAddress}
                       </p>
                       <div className="mt-2 flex gap-2">
@@ -336,17 +335,17 @@ export default function BatchOrdersPage({
                           {deliveringId === order._id ? (
                             <>
                               <Loader2 aria-hidden className="animate-spin motion-reduce:animate-none" />
-                              Delivering…
+                              {t("delivering")}
                             </>
                           ) : (
                             <>
                               <CheckCircle2 aria-hidden className="size-3.5" />
-                              Mark as delivered
+                              {t("markAsDelivered")}
                             </>
                           )}
                         </Button>
                       ) : isEligibleForDelivery(order) ? (
-                        <p className="mt-2 text-xs text-muted-foreground">Awaiting dispatch</p>
+                        <p className="mt-2 text-xs text-muted-foreground">{t("awaitingDispatch")}</p>
                       ) : null}
                     </li>
                   ))}
@@ -365,16 +364,13 @@ export default function BatchOrdersPage({
       >
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogTitle>Mark all orders as delivered?</AlertDialogTitle>
+            <AlertDialogTitle>{t("markAllDeliveredQuestion")}</AlertDialogTitle>
             <AlertDialogDescription>
-              {eligibleCount} eligible paid{" "}
-              {eligibleCount === 1 ? "order" : "orders"} in this harvest will
-              be marked as delivered. Orders already delivered, or not yet
-              paid, will not be changed.
+              {t("markAllDeliveredConfirmation", { count: eligibleCount })}
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogCancel disabled={bulkBusy}>Cancel</AlertDialogCancel>
+            <AlertDialogCancel disabled={bulkBusy}>{tCommon("cancel")}</AlertDialogCancel>
             <AlertDialogAction
               disabled={bulkBusy}
               onClick={(event) => {
@@ -386,10 +382,10 @@ export default function BatchOrdersPage({
               {bulkBusy ? (
                 <>
                   <Loader2 aria-hidden className="animate-spin motion-reduce:animate-none" />
-                  Marking…
+                  {t("marking")}
                 </>
               ) : (
-                "Mark all as delivered"
+                t("markAllDelivered")
               )}
             </AlertDialogAction>
           </AlertDialogFooter>

@@ -1,14 +1,16 @@
 import { Star } from "lucide-react";
+import { useTranslations } from "next-intl";
 import { cn } from "@/lib/utils";
 import { CustomerAvatar } from "./CustomerAvatar";
 import type { BuyerTestimonial } from "./mock-testimonials";
 
 /** Star row rendered only when real rating data exists. */
 export function TestimonialStars({ rating }: { rating: number }) {
+  const t = useTranslations("home");
   return (
     <span
       role="img"
-      aria-label={`Rated ${rating} out of 5`}
+      aria-label={t("ratedOutOf", { rating })}
       className="flex items-center gap-0.5"
     >
       {Array.from({ length: 5 }, (_, i) => (

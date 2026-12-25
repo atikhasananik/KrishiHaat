@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useTranslations } from "next-intl";
 import { ApiError } from "@/lib/api/client";
 import type { ChatService } from "@/lib/ai-assistant/chat-service";
 import {
@@ -20,26 +21,22 @@ import {
   type Conversation,
 } from "@/lib/ai-assistant/types";
 
-const ERROR_MESSAGE =
-  "Something went wrong while getting a reply. Please check your connection and try again.";
-
-/** Friendly bubble copy per backend failure (server messages pass through for 502). */
-function friendlyErrorMessage(error: unknown): string {
+function friendlyErrorMessage(
+  error: unknown,
+  t: ReturnType<typeof useTranslations<"aiAssistant">>,
+): string {
   if (error instanceof ApiError) {
     if (error.status === 401) {
-      return "Your session has expired. Please log in again to continue.";
+      return t("errorSession");
     }
     if (error.status === 429) {
-      return "Krishi AI is receiving messages too quickly right now. Please wait a moment and try again.";
-    }
-    if (error.status === 502) {
-      return error.message || ERROR_MESSAGE;
+      return t("errorRate");
     }
     if (error.status === 400) {
-      return "Please check your message and try again.";
+      return t("errorInvalidMessage");
     }
   }
-  return ERROR_MESSAGE;
+  return t("errorGeneric");
 }
 
 interface UseKrishiAiChatOptions {
@@ -58,6 +55,7 @@ interface UseKrishiAiChatOptions {
  * welcome state); the conversation record is created on the first message.
  */
 export function useKrishiAiChat({ service = groqChatService }: UseKrishiAiChatOptions = {}) {
+  const t = useTranslations("aiAssistant");
   const [conversations, setConversations] = useState<Conversation[]>([]);
   const [activeConversationId, setActiveConversationId] = useState<string | null>(null);
   const [isResponding, setIsResponding] = useState(false);
@@ -156,7 +154,7 @@ export function useKrishiAiChat({ service = groqChatService }: UseKrishiAiChatOp
           if (isNewConversation) {
             const conversation: Conversation = {
               id: conversationId,
-              title: deriveConversationTitle(text),
+              title: deriveConversationTitle(text, t("newConversation")),
               messages: [userMessage],
               createdAt: now,
               updatedAt: now,
@@ -183,6 +181,11 @@ export function useKrishiAiChat({ service = groqChatService }: UseKrishiAiChatOp
           timestamp: new Date().toISOString(),
           intent: result.intent,
           batches: result.batches,
+          ...(result.crops ? { crops: result.crops } : {}),
+          ...(result.suggestions ? { suggestions: result.suggestions } : {}),
+          ...(result.totalAvailableKg !== undefined
+            ? { totalAvailableKg: result.totalAvailableKg }
+            : {}),
         });
       } catch (error) {
         if (seq !== requestSeqRef.current) return;
@@ -190,7 +193,7 @@ export function useKrishiAiChat({ service = groqChatService }: UseKrishiAiChatOp
           id: createId(),
           conversationId,
           role: "assistant",
-          content: friendlyErrorMessage(error),
+          content: friendlyErrorMessage(error, t),
           timestamp: new Date().toISOString(),
           status: "error",
         });
@@ -200,7 +203,7 @@ export function useKrishiAiChat({ service = groqChatService }: UseKrishiAiChatOp
         }
       }
     },
-    [activeConversationId, activeMessages, appendAssistantMessage, isResponding],
+    [activeConversationId, activeMessages, appendAssistantMessage, isResponding, t],
   );
 
   /** Removes an error bubble and re-asks its preceding user message. */

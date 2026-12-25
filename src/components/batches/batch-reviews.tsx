@@ -1,11 +1,13 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { useLocale, useTranslations } from "next-intl";
 import { BadgeCheck, Loader2, RefreshCw, Star } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { listBatchReviews, type Review, type ReviewPage } from "@/lib/api";
 import { formatDate } from "@/lib/dashboard/format";
+import { INTL_LOCALES } from "@/i18n/config";
 
 export function BatchReviews({
   batchId,
@@ -14,6 +16,9 @@ export function BatchReviews({
   batchId: string;
   totalReviews: number;
 }) {
+  const t = useTranslations("batches");
+  const locale = useLocale();
+  const dateLocale = INTL_LOCALES[locale === "bn" ? "bn" : "en"].date;
   const [page, setPage] = useState<ReviewPage | null>(null);
   const [reviews, setReviews] = useState<Review[]>([]);
   const [loadedBatchId, setLoadedBatchId] = useState<string | null>(null);
@@ -42,15 +47,12 @@ export function BatchReviews({
         setLoadedBatchId(batchId);
         setLoadError(null);
       })
-      .catch((loadError: unknown) => {
+      .catch(() => {
         if (!cancelled) {
           setLoadedBatchId(batchId);
           setLoadError({
             batchId,
-            message:
-              loadError instanceof Error
-                ? loadError.message
-                : "Could not load reviews.",
+            message: t("couldNotLoadReviews"),
           });
         }
       });
@@ -58,7 +60,7 @@ export function BatchReviews({
     return () => {
       cancelled = true;
     };
-  }, [batchId, retryKey, totalReviews]);
+  }, [batchId, retryKey, t, totalReviews]);
 
   const loadMore = async () => {
     if (!page?.hasNextPage || loadingMore) return;
@@ -72,12 +74,8 @@ export function BatchReviews({
       );
       setPage(nextPage);
       setReviews((current) => [...current, ...nextPage.reviews]);
-    } catch (loadError) {
-      setMoreError(
-        loadError instanceof Error
-          ? loadError.message
-          : "Could not load more reviews.",
-      );
+    } catch {
+      setMoreError(t("couldNotLoadMoreReviews"));
     } finally {
       setLoadingMore(false);
     }
@@ -92,16 +90,16 @@ export function BatchReviews({
         id="batch-reviews-heading"
         className="font-display text-xl font-semibold text-brand-900"
       >
-        Buyer reviews
+        {t("buyerReviews")}
       </h2>
       {totalReviews === 0 ? (
         <p className="mt-3 text-sm text-muted-foreground">
-          No reviews yet. Buyers can share their experience after delivery.
+          {t("noReviewsDescription")}
         </p>
       ) : loading ? (
         <div
           aria-busy="true"
-          aria-label="Loading reviews"
+          aria-label={t("loadingReviews")}
           className="mt-4 max-w-3xl space-y-4"
         >
           {[0, 1, 2].map((item) => (
@@ -126,7 +124,7 @@ export function BatchReviews({
             }}
           >
             <RefreshCw aria-hidden className="size-3.5" />
-            Try again
+            {t("tryAgain")}
           </Button>
         </div>
       ) : (
@@ -137,7 +135,7 @@ export function BatchReviews({
                 <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
                   <span
                     role="img"
-                    aria-label={`${review.rating} out of 5 stars`}
+                    aria-label={t("ratingOutOf", { rating: review.rating })}
                     className="inline-flex items-center gap-0.5 text-brand-700"
                   >
                     {Array.from({ length: 5 }, (_, index) => (
@@ -156,12 +154,12 @@ export function BatchReviews({
                     dateTime={review.createdAt}
                     className="text-xs text-muted-foreground"
                   >
-                    {formatDate(review.createdAt)}
+                    {formatDate(review.createdAt, dateLocale)}
                   </time>
                   {review.verifiedPurchase ? (
                     <span className="inline-flex items-center gap-1 text-xs text-brand-700">
                       <BadgeCheck aria-hidden className="size-3.5" />
-                      Verified purchase
+                      {t("verifiedPurchase")}
                     </span>
                   ) : null}
                 </div>
@@ -190,7 +188,7 @@ export function BatchReviews({
                   className="size-4 animate-spin motion-reduce:animate-none"
                 />
               ) : null}
-              Load more reviews
+              {t("loadMoreReviews")}
             </Button>
           ) : null}
         </div>

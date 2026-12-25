@@ -1,6 +1,7 @@
 "use client";
 
 import { ShieldCheck } from "lucide-react";
+import { useTranslations } from "next-intl";
 import { Badge } from "@/components/ui/badge";
 import { DashboardPageHeader } from "@/components/dashboard/shared/dashboard-page-header";
 import { AccountIdentityCard } from "@/components/dashboard/shared/account-identity-card";
@@ -9,8 +10,11 @@ import { ProfileForm } from "@/components/dashboard/profile/profile-form";
 import { useSession } from "@/lib/auth/auth-client";
 import { formatDate } from "@/lib/dashboard/format";
 import { normalizeDashboardRole } from "@/lib/dashboard/navigation";
+import { districtMessageKey } from "@/lib/districts";
 
 export default function ProfilePage() {
+  const t = useTranslations("dashboard");
+  const tDistricts = useTranslations("districts");
   const { data: session } = useSession();
   const user = session?.user;
   if (!user) return null;
@@ -20,8 +24,8 @@ export default function ProfilePage() {
   return (
     <div className="mx-auto w-full max-w-6xl">
       <DashboardPageHeader
-        title="Profile"
-        description="The details other people on KrishiHaat see, and how we reach you."
+        title={t("profile")}
+        description={t("profileDescription")}
       />
 
       <div className="mt-6 grid gap-5 lg:grid-cols-[1fr_1.35fr]">
@@ -34,50 +38,48 @@ export default function ProfilePage() {
               role,
             }}
             items={[
-              { label: "Phone", value: user.phone || "Not added yet" },
-              { label: "District", value: user.district || "Not added yet" },
+              { label: t("phone"), value: user.phone || t("notAdded") },
+              { label: t("district"), value: user.district ? tDistricts(districtMessageKey(user.district)) : t("notAdded") },
               ...(role === "operator"
                 ? [
                     {
-                      label: "Farm / group",
-                      value: user.farmName || "Not added yet",
+                      label: t("farmGroup"),
+                      value: user.farmName || t("notAdded"),
                     },
                     {
-                      label: "Verification",
+                      label: t("verification"),
                       value: user.isVerified ? (
                         <Badge
                           variant="secondary"
                           className="bg-brand-100 text-brand-900"
                         >
                           <ShieldCheck aria-hidden className="size-3" />
-                          Verified
+                          {t("verified")}
                         </Badge>
                       ) : (
                         <Badge
                           variant="secondary"
                           className="bg-warning-soft text-warning"
                         >
-                          Pending review
+                          {t("pendingReview")}
                         </Badge>
                       ),
                     },
                   ]
                 : []),
-              { label: "Member since", value: formatDate(user.createdAt) },
+              { label: t("memberSince"), value: formatDate(user.createdAt) },
             ]}
           />
 
           <p className="rounded-2xl border border-line bg-card px-5 py-4 text-xs leading-relaxed text-muted-foreground">
-            Email address and account role are managed by KrishiHaat and cannot
-            be edited here. Need them changed? Contact platform support.
+            {t("accountManaged")}
           </p>
         </div>
 
         <div className="rounded-2xl border border-line bg-card p-5 md:p-6">
-          <h2 className="text-sm font-semibold text-ink">Account details</h2>
+          <h2 className="text-sm font-semibold text-ink">{t("accountDetails")}</h2>
           <p className="mt-1 mb-5 text-xs leading-relaxed text-muted-foreground">
-            Keep your contact and delivery details current so orders and
-            harvest updates reach the right place.
+            {t("accountDetailsDescription")}
           </p>
           <ProfileForm />
         </div>

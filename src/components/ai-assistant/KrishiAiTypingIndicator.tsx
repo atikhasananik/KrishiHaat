@@ -1,6 +1,7 @@
 "use client";
 
 import { motion, useReducedMotion } from "motion/react";
+import { useTranslations } from "next-intl";
 
 /**
  * "Krishi AI is thinking" indicator: bare dots in the message flow.
@@ -8,10 +9,11 @@ import { motion, useReducedMotion } from "motion/react";
  * scroll container. Static under prefers-reduced-motion (§21/§22).
  */
 export function KrishiAiTypingIndicator() {
+  const t = useTranslations("aiAssistant");
   const reduceMotion = useReducedMotion() ?? false;
 
   return (
-    <div role="status" aria-label="Krishi AI is thinking" className="flex items-center gap-1.5 px-1 py-2">
+    <div role="status" aria-label={t("thinking")} className="flex items-center gap-1.5 px-1 py-2">
       {[0, 1, 2].map((index) =>
         reduceMotion ? (
           <span key={index} aria-hidden className="size-1.5 rounded-full bg-muted-foreground" />
@@ -30,7 +32,7 @@ export function KrishiAiTypingIndicator() {
           />
         ),
       )}
-      <span className="sr-only">Krishi AI is thinking…</span>
+      <span className="sr-only">{t("thinking")}</span>
     </div>
   );
 }

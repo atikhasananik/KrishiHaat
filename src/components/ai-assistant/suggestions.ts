@@ -1,94 +1,43 @@
 import {
-  CalendarRange,
-  ClipboardCheck,
-  FlaskConical,
-  Leaf,
   MapPin,
-  Package,
   Scale,
   ShoppingBasket,
-  Store,
+  Sparkles,
   Sun,
-  Wheat,
   type LucideIcon,
 } from "lucide-react";
 
 /**
- * Suggested prompts for Krishi AI.
- *
- * These are entry points into the conversation, not claims: marketplace
- * answers are grounded in the backend's live open-batch context, and the
- * assistant is instructed to say plainly when nothing suitable is open.
+ * Suggested prompts for the empty conversation (greeting stage).
+ * Follow-up chips during a conversation come from the server and depend on
+ * the detected intent (see `intentSuggestions` in the API service), so the
+ * suggestions a user sees change with what they asked. Every prompt here is
+ * verified to route to the intended backend handler.
  */
 export interface SuggestedPrompt {
-  label: string;
-  prompt: string;
+  id: "help" | "exploreCrops" | "howItWorks" | "cheapestBatch" | "nearGazipur";
   icon: LucideIcon;
 }
 
 export const WELCOME_SUGGESTIONS: SuggestedPrompt[] = [
   {
-    label: "How can I improve rice production?",
-    prompt: "How can I improve rice production?",
-    icon: Wheat,
+    id: "help",
+    icon: Sparkles,
   },
   {
-    label: "Which crops are suitable for this season?",
-    prompt: "Which crops are suitable for this season?",
+    id: "exploreCrops",
     icon: Sun,
   },
   {
-    label: "How does harvest pre-ordering work?",
-    prompt: "How does harvest pre-ordering work?",
+    id: "howItWorks",
     icon: ShoppingBasket,
   },
   {
-    label: "Find available harvest batches near me.",
-    prompt: "Find available harvest batches near me.",
-    icon: MapPin,
-  },
-];
-
-/** Contextual chips shown once a conversation is under way. */
-export const CONTEXTUAL_SUGGESTIONS: SuggestedPrompt[] = [
-  {
-    label: "Identify common rice diseases",
-    prompt: "How can I identify common rice diseases?",
-    icon: Leaf,
-  },
-  {
-    label: "Tomato fertilizer schedule",
-    prompt: "What is a suitable fertilizer schedule for tomatoes?",
-    icon: FlaskConical,
-  },
-  {
-    label: "Store harvested vegetables",
-    prompt: "How should I store harvested vegetables?",
-    icon: Package,
-  },
-  {
-    label: "How does KrishiHaat work?",
-    prompt: "How does KrishiHaat work?",
-    icon: Store,
-  },
-  {
-    label: "Pre-order a harvest batch",
-    prompt: "How can I pre-order a harvest batch?",
-    icon: ShoppingBasket,
-  },
-  {
-    label: "What does available quantity mean?",
-    prompt: "What does available quantity mean?",
+    id: "cheapestBatch",
     icon: Scale,
   },
   {
-    label: "Plan a seasonal harvest",
-    prompt: "How should I plan a seasonal harvest?",
-    icon: CalendarRange,
-  },
-  {
-    label: "Checks before pre-ordering",
-    prompt: "What information should I check before pre-ordering?",
-    icon: ClipboardCheck,
+    id: "nearGazipur",
+    icon: MapPin,
   },
 ];

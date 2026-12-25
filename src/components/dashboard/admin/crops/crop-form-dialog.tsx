@@ -1,6 +1,7 @@
 "use client";
 
 import * as React from "react";
+import { useTranslations } from "next-intl";
 import { Loader2 } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
@@ -24,7 +25,6 @@ import { Textarea } from "@/components/ui/textarea";
 import { FormField } from "@/components/forms/FormField";
 import { RegisterInput } from "@/components/forms/RegisterInput";
 import {
-  ApiError,
   CROP_CATEGORIES,
   createCrop,
   updateCrop,
@@ -46,6 +46,7 @@ export function CropFormDialog({
   onClose: () => void;
   onSaved: () => void;
 }) {
+  const t = useTranslations("adminDashboard");
   const editing = !!crop;
   const [name, setName] = React.useState(crop?.name ?? "");
   const [category, setCategory] = React.useState<CropCategory>(
@@ -66,6 +67,13 @@ export function CropFormDialog({
     const { errors: nextErrors, input } = validateCropForm(
       { name, image, season, description },
       category,
+      {
+        nameRequired: t("nameRequired"),
+        imageRequired: t("imageRequired"),
+        imageInvalid: t("imageInvalid"),
+        seasonRequired: t("seasonRequired"),
+        descriptionRequired: t("descriptionRequired"),
+      },
     );
     setErrors(nextErrors);
     if (!input) return;
@@ -74,20 +82,15 @@ export function CropFormDialog({
     try {
       if (editing) {
         await updateCrop(crop._id, input);
-        toast.success("Crop updated");
+        toast.success(t("cropUpdated"));
       } else {
         await createCrop(input);
-        toast.success("Crop added");
+        toast.success(t("cropAdded"));
       }
       onSaved();
       onClose();
-    } catch (error) {
-      if (error instanceof ApiError) {
-        setErrors(error.errors ?? {});
-        toast.error(error.message);
-      } else {
-        toast.error("Could not save the crop. Try again.");
-      }
+    } catch {
+      toast.error(t("couldNotSaveCrop"));
     } finally {
       setSaving(false);
     }
@@ -98,23 +101,22 @@ export function CropFormDialog({
       <DialogContent className="sm:max-w-lg">
         <DialogHeader>
           <DialogTitle>
-            {editing ? "Edit crop" : "Add a crop"}
+            {editing ? t("editCrop") : t("addCrop")}
           </DialogTitle>
           <DialogDescription>
-            Crops are the catalogue harvests are built from. Inactive crops
-            stay in history but cannot be used for new harvests.
+            {t("cropFormDescription")}
           </DialogDescription>
         </DialogHeader>
 
         <form onSubmit={handleSubmit} noValidate>
           <RegisterInput
             id="cropName"
-            label="Crop name"
+            label={t("cropName")}
             required
             value={name}
             error={errors.name}
             onChange={(event) => setName(event.target.value)}
-            placeholder="e.g. Bari Mango"
+            placeholder={t("cropNamePlaceholder")}
           />
 
           <div className="mb-5">
@@ -122,7 +124,7 @@ export function CropFormDialog({
               htmlFor="cropCategory"
               className="mb-1.5 block text-sm font-medium text-ink"
             >
-              Category
+              {t("category")}
             </label>
             <Select
               value={category}
@@ -136,7 +138,19 @@ export function CropFormDialog({
               <SelectContent>
                 {CROP_CATEGORIES.map((option) => (
                   <SelectItem key={option} value={option}>
-                    {option}
+                    {t(
+                      option === "Fruit"
+                        ? "categoryFruit"
+                        : option === "Vegetable"
+                          ? "categoryVegetable"
+                          : option === "Rice & Grain"
+                            ? "categoryGrain"
+                            : option === "Fish"
+                              ? "categoryFish"
+                              : option === "Honey & Dairy"
+                                ? "categoryDairy"
+                                : "categorySpice",
+                    )}
                   </SelectItem>
                 ))}
               </SelectContent>
@@ -150,29 +164,29 @@ export function CropFormDialog({
 
           <RegisterInput
             id="cropImage"
-            label="Image URL"
+            label={t("imageUrl")}
             required
             type="url"
             value={image}
             error={errors.image}
-            helper="A direct https image link, or a same-site path such as /images/crops/mango.webp."
+            helper={t("imageUrlHelper")}
             onChange={(event) => setImage(event.target.value)}
-            placeholder="https://…/mango.jpg"
+            placeholder={t("imageUrlPlaceholder")}
           />
 
           <RegisterInput
             id="cropSeason"
-            label="Season"
+            label={t("season")}
             required
             value={season}
             error={errors.season}
             onChange={(event) => setSeason(event.target.value)}
-            placeholder="e.g. May to July"
+            placeholder={t("seasonPlaceholder")}
           />
 
           <FormField
             id="cropDescription"
-            label="Description"
+            label={t("description")}
             required
             error={errors.description}
           >
@@ -180,14 +194,14 @@ export function CropFormDialog({
               id="cropDescription"
               value={description}
               onChange={(event) => setDescription(event.target.value)}
-              placeholder="What makes this crop worth pre-ordering?"
+              placeholder={t("cropDescriptionPlaceholder")}
               className="min-h-24"
             />
           </FormField>
 
           <DialogFooter className="mt-2">
             <DialogClose render={<Button variant="outline" type="button" />}>
-              Cancel
+              {t("cancel")}
             </DialogClose>
             <Button type="submit" disabled={saving} className="gap-1.5">
               {saving ? (
@@ -196,12 +210,12 @@ export function CropFormDialog({
                     aria-hidden
                     className="animate-spin motion-reduce:animate-none"
                   />
-                  Saving…
+                  {t("saving")}
                 </>
               ) : editing ? (
-                "Save changes"
+                t("saveChanges")
               ) : (
-                "Add crop"
+                t("addCrop")
               )}
             </Button>
           </DialogFooter>

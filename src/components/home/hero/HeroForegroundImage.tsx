@@ -2,6 +2,7 @@
 
 import Image from "next/image";
 import { motion } from "motion/react";
+import { useTranslations } from "next-intl";
 import { cn } from "@/lib/utils";
 import type { HeroSlide } from "./slides";
 
@@ -18,6 +19,7 @@ export function HeroForegroundImage({
   activeIndex: number;
   reduceMotion: boolean;
 }) {
+  const t = useTranslations("home");
   return (
     <div className="relative aspect-[16/10] overflow-hidden rounded-2xl shadow-2xl ring-1 ring-white/25 lg:aspect-[4/3]">
       {slides.map((slide, i) => {
@@ -37,7 +39,7 @@ export function HeroForegroundImage({
           >
             <Image
               src={slide.src}
-              alt={active ? slide.alt : ""}
+              alt={active ? t(`hero.${slide.id}.alt`) : ""}
               fill
               priority={i === 0}
               sizes="(min-width: 1280px) 480px, (min-width: 1024px) 40vw, (min-width: 768px) calc(100vw - 48px), calc(100vw - 32px)"

@@ -1,3 +1,4 @@
+import { getTranslations } from "next-intl/server";
 import { FooterBrand } from "./FooterBrand";
 import { FooterNavigation } from "./FooterNavigation";
 
@@ -6,12 +7,13 @@ import { FooterNavigation } from "./FooterNavigation";
  * year left, brand tagline right. Privacy/Terms links omitted until those
  * pages exist.
  */
-function FooterBottomBar() {
+async function FooterBottomBar() {
+  const t = await getTranslations("footer");
   const year = new Date().getFullYear();
   return (
     <div className="mt-14 flex flex-col gap-2 border-t border-white/10 pt-7 text-sm text-cream/60 sm:flex-row sm:items-center sm:justify-between">
-      <p>© {year} KrishiHaat. All rights reserved.</p>
-      <p>KrishiHaat — farm to home, pre-ordered.</p>
+      <p>{t("copyright", { year })}</p>
+      <p>{t("bottomTagline")}</p>
     </div>
   );
 }

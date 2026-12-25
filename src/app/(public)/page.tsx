@@ -7,14 +7,17 @@ import { FieldsToTableSection } from "@/components/home/fields-to-table/FieldsTo
 import { BuyerTestimonialsSection } from "@/components/home/buyer-testimonials/BuyerTestimonialsSection";
 import { FaqSection } from "@/components/home/faq/FaqSection";
 import { buildPageMetadata } from "@/lib/seo/metadata";
+import { getTranslations } from "next-intl/server";
 
-export const metadata: Metadata = buildPageMetadata({
-  title: "KrishiHaat — Fresh Harvest, Direct from Farmers",
-  absoluteTitle: true,
-  description:
-    "Discover fresh agricultural produce directly from farmers through KrishiHaat's harvest pre-order marketplace in Bangladesh.",
-  path: "/",
-});
+export async function generateMetadata(): Promise<Metadata> {
+  const t = await getTranslations("home");
+  return buildPageMetadata({
+    title: t("metadataTitle"),
+    absoluteTitle: true,
+    description: t("metadataDescription"),
+    path: "/",
+  });
+}
 
 export default function Home() {
   return (

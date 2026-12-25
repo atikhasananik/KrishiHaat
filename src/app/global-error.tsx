@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect } from "react";
+import { useEffect, useSyncExternalStore } from "react";
 
 /**
  * Last-resort fallback for failures in the root layout itself. It replaces
@@ -40,6 +40,12 @@ export default function GlobalError({
   error: unknown;
   retry: () => void;
 }) {
+  const locale = useSyncExternalStore(
+    subscribeLocale,
+    getBrowserLocale,
+    getServerLocale,
+  );
+
   useEffect(() => {
     if (process.env.NODE_ENV === "development") {
       console.error("[KrishiHaat] Global error boundary caught:", error);
@@ -57,8 +63,27 @@ export default function GlobalError({
     });
   }, [error]);
 
+  const copy =
+    locale === "bn"
+      ? {
+          errorTitle: "কিছু সমস্যা হয়েছে",
+          errorDescription:
+            "এই মুহূর্তে KrishiHaat লোড করা যায়নি। আবার চেষ্টা করুন অথবা হোমে ফিরে যান।",
+          tryAgain: "আবার চেষ্টা করুন",
+          backHome: "হোমে ফিরে যান",
+        }
+      : locale === "en"
+        ? {
+            errorTitle: "Something went wrong",
+            errorDescription:
+              "We couldn’t load KrishiHaat right now. Please try again or return to the home page.",
+            tryAgain: "Try Again",
+            backHome: "Back to Home",
+          }
+        : null;
+
   return (
-    <html lang="en">
+    <html lang={locale ?? "en"}>
       <head>
         <style>{THEME_STYLES}</style>
       </head>
@@ -72,7 +97,7 @@ export default function GlobalError({
             "system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif",
         }}
       >
-        <title>Something went wrong | KrishiHaat</title>
+        <title>{copy ? `${copy.errorTitle} | KrishiHaat` : "KrishiHaat"}</title>
         <main
           style={{
             display: "flex",
@@ -109,7 +134,7 @@ export default function GlobalError({
               color: "var(--ge-brand)",
             }}
           >
-            Something went wrong
+            {copy?.errorTitle}
           </h1>
           <p
             style={{
@@ -120,8 +145,7 @@ export default function GlobalError({
               color: "var(--ge-muted)",
             }}
           >
-            We couldn&rsquo;t load KrishiHaat right now. Please try again or
-            return to the home page.
+            {copy?.errorDescription}
           </p>
           <div
             style={{
@@ -147,7 +171,7 @@ export default function GlobalError({
                 cursor: "pointer",
               }}
             >
-              Try Again
+              {copy?.tryAgain}
             </button>
             {/* A hard navigation is intentional in global-error: the root
                 layout/router may be the part that failed. */}
@@ -167,11 +191,27 @@ export default function GlobalError({
                 textDecoration: "none",
               }}
             >
-              Back to Home
+              {copy?.backHome}
             </a>
           </div>
         </main>
       </body>
     </html>
   );
+}
+
+function getBrowserLocale(): "en" | "bn" {
+  const savedLocale = document.cookie
+    .split("; ")
+    .find((cookie) => cookie.startsWith("krishihaat-locale="))
+    ?.split("=")[1];
+  return savedLocale === "bn" ? "bn" : "en";
+}
+
+function getServerLocale(): null {
+  return null;
+}
+
+function subscribeLocale(): () => void {
+  return () => {};
 }

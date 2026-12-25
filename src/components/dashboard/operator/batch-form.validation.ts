@@ -16,6 +16,23 @@ export interface BatchFormValues {
   deliveryCharge: string;
 }
 
+export interface BatchFormValidationMessages {
+  chooseCrop: string;
+  chooseActiveCrop: string;
+  titleRequired: string;
+  descriptionRequired: string;
+  uploadImage: string;
+  invalidImage: string;
+  chooseDistrict: string;
+  chooseHarvestDate: string;
+  futureHarvestDate: string;
+  positiveWholeKg: string;
+  minimumExceedsTotal: string;
+  positivePrice: string;
+  belowSoldKg: (soldKg: number) => string;
+  positiveDeliveryCharge: string;
+}
+
 /**
  * Pure batch-form validation + payload building (extracted unchanged
  * from BatchForm). Mirrors the server rules for UX; the server remains
@@ -23,7 +40,15 @@ export interface BatchFormValues {
  */
 export function validateBatchForm(
   values: BatchFormValues,
-  { crops, initial }: { crops: Crop[] | null; initial?: Batch | null },
+  {
+    crops,
+    initial,
+    messages,
+  }: {
+    crops: Crop[] | null;
+    initial?: Batch | null;
+    messages: BatchFormValidationMessages;
+  },
 ): { errors: FieldErrors; payload: BatchInput | null } {
   const editing = !!initial;
   const {
@@ -41,47 +66,47 @@ export function validateBatchForm(
 
     const next: FieldErrors = {};
     const activeCrop = crops?.some((crop) => crop._id === cropId);
-    if (!cropId) next.cropId = "Choose a crop.";
+    if (!cropId) next.cropId = messages.chooseCrop;
     else if (!activeCrop)
-      next.cropId = "Choose an active crop from the list.";
+      next.cropId = messages.chooseActiveCrop;
 
-    if (!title.trim()) next.title = "Title is required.";
-    if (!description.trim()) next.description = "Description is required.";
+    if (!title.trim()) next.title = messages.titleRequired;
+    if (!description.trim()) next.description = messages.descriptionRequired;
 
     // The image value only ever holds a backend-returned ImgBB URL
     // (upload component) or the batch's existing hosted URL (edit).
-    if (!image.trim()) next.image = "Upload a harvest image first.";
+    if (!image.trim()) next.image = messages.uploadImage;
     else if (!/^https?:\/\/\S+$/i.test(image.trim()))
-      next.image = "Uploaded image link is invalid. Please upload again.";
+      next.image = messages.invalidImage;
 
-    if (!district) next.district = "Choose the harvest district.";
+    if (!district) next.district = messages.chooseDistrict;
 
     const harvest = new Date(`${harvestDate}T00:00:00`);
     if (!harvestDate || Number.isNaN(harvest.getTime()))
-      next.harvestDate = "Choose a harvest date.";
+      next.harvestDate = messages.chooseHarvestDate;
     else if (harvest.getTime() <= Date.now())
-      next.harvestDate = "Harvest date must be in the future.";
+      next.harvestDate = messages.futureHarvestDate;
 
     const kg = Number(totalKg);
     if (!Number.isInteger(kg) || kg <= 0)
-      next.totalKg = "Enter a positive whole number of kg.";
+      next.totalKg = messages.positiveWholeKg;
 
     const minKg = Number(minOrderKg);
     if (!Number.isInteger(minKg) || minKg <= 0)
-      next.minOrderKg = "Enter a positive whole number of kg.";
+      next.minOrderKg = messages.positiveWholeKg;
     else if (Number.isInteger(kg) && minKg > kg)
-      next.minOrderKg = "Minimum order cannot exceed total kg.";
+      next.minOrderKg = messages.minimumExceedsTotal;
 
     const price = Number(pricePerKg);
     if (!Number.isFinite(price) || price <= 0)
-      next.pricePerKg = "Enter a positive price.";
+      next.pricePerKg = messages.positivePrice;
 
     if (editing && initial && Number.isInteger(kg) && kg < initial.soldKg)
-      next.totalKg = `Cannot be below the ${initial.soldKg} kg already sold.`;
+      next.totalKg = messages.belowSoldKg(initial.soldKg);
 
     const delivery = Number(deliveryCharge);
     if (!Number.isFinite(delivery) || delivery <= 0)
-      next.deliveryCharge = "Enter a positive delivery charge.";
+      next.deliveryCharge = messages.positiveDeliveryCharge;
 
   if (Object.keys(next).length > 0) return { errors: next, payload: null };
 

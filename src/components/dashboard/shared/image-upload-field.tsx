@@ -14,6 +14,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { ApiError } from "@/lib/api";
+import { useTranslations } from "next-intl";
 
 const MAX_IMAGE_BYTES = 5 * 1024 * 1024;
 const ALLOWED_IMAGE_TYPES = ["image/jpeg", "image/png", "image/webp"] as const;
@@ -31,7 +32,7 @@ export function ImageUploadField({
   onUploadedUrlChange,
   onUploadingChange,
   error,
-  label = "Image",
+  label,
   required = false,
   upload,
 }: {
@@ -44,6 +45,7 @@ export function ImageUploadField({
   required?: boolean;
   upload: (file: File) => Promise<{ url: string }>;
 }) {
+  const t = useTranslations("common");
   const inputRef = React.useRef<HTMLInputElement>(null);
   const [status, setStatus] = React.useState<UploadStatus>(
     uploadedUrl ? "done" : "idle",
@@ -87,18 +89,14 @@ export function ImageUploadField({
         if (!url) throw lastError ?? new Error("upload failed");
         onUploadedUrlChange(url);
         setStatus("done");
-      } catch (uploadErr) {
+      } catch {
         setStatus("error");
-        setUploadError(
-          uploadErr instanceof ApiError
-            ? uploadErr.message
-            : "Image upload failed. Please try again.",
-        );
+        setUploadError(t("imageUploadFailed"));
       } finally {
         onUploadingChange?.(false);
       }
     },
-    [onUploadedUrlChange, onUploadingChange, upload],
+    [onUploadedUrlChange, onUploadingChange, upload, t],
   );
 
   const acceptFile = React.useCallback(
@@ -106,12 +104,12 @@ export function ImageUploadField({
       if (!file) return;
       if (!(ALLOWED_IMAGE_TYPES as readonly string[]).includes(file.type)) {
         setStatus("error");
-        setUploadError("Only JPEG, PNG or WEBP images are accepted.");
+        setUploadError(t("imageTypesAccepted"));
         return;
       }
       if (file.size > MAX_IMAGE_BYTES) {
         setStatus("error");
-        setUploadError("Image is too large. Maximum size is 5 MB.");
+        setUploadError(t("imageTooLarge"));
         return;
       }
 
@@ -137,7 +135,7 @@ export function ImageUploadField({
         await startUpload(toUpload);
       })();
     },
-    [onUploadedUrlChange, revokePreview, startUpload],
+    [onUploadedUrlChange, revokePreview, startUpload, t],
   );
 
   const handleRemove = () => {
@@ -159,7 +157,7 @@ export function ImageUploadField({
   return (
     <div className="mb-5">
       <span className="mb-1.5 block text-sm font-medium text-ink">
-        {label}
+        {label ?? t("image")}
         {required ? (
           <span aria-hidden className="text-destructive">
             {" "}
@@ -186,24 +184,24 @@ export function ImageUploadField({
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img
             src={shownPreview}
-            alt="Image preview"
+            alt={t("imagePreview")}
             className="aspect-[16/9] w-full bg-sand object-cover"
           />
           <div className="flex flex-wrap items-center gap-2 bg-card px-3 py-2.5">
             {status === "done" ? (
               <span className="inline-flex items-center gap-1.5 text-xs font-medium text-brand-700">
                 <CheckCircle2 aria-hidden className="size-4" />
-                {fileName ?? "Image uploaded"}
+                {fileName ?? t("imageUploaded")}
               </span>
             ) : status === "uploading" ? (
               <span className="inline-flex items-center gap-1.5 text-xs font-medium text-muted-foreground">
                 <Loader2 aria-hidden className="size-4 animate-spin motion-reduce:animate-none" />
-                Uploading{fileName ? ` ${fileName}` : ""}…
+                {t("uploadingImage", { fileName: fileName ? ` ${fileName}` : "" })}
               </span>
             ) : (
               <span className="inline-flex items-center gap-1.5 text-xs font-medium text-destructive">
                 <TriangleAlert aria-hidden className="size-4" />
-                Upload failed
+                {t("uploadFailed")}
               </span>
             )}
             <span className="ml-auto flex gap-1.5">
@@ -216,7 +214,7 @@ export function ImageUploadField({
                   onClick={() => void startUpload(localFile)}
                 >
                   <RefreshCw aria-hidden className="size-3" />
-                  Retry
+                  {t("tryAgain")}
                 </Button>
               ) : null}
               <Button
@@ -228,7 +226,7 @@ export function ImageUploadField({
                 onClick={() => inputRef.current?.click()}
               >
                 <Upload aria-hidden className="size-3" />
-                Replace
+                {t("replace")}
               </Button>
               <Button
                 type="button"
@@ -239,7 +237,7 @@ export function ImageUploadField({
                 onClick={handleRemove}
               >
                 <Trash2 aria-hidden className="size-3" />
-                Remove
+                {t("remove")}
               </Button>
             </span>
           </div>
@@ -270,10 +268,10 @@ export function ImageUploadField({
             <ImagePlus aria-hidden className="size-5 text-brand-900" strokeWidth={1.7} />
           </span>
           <span className="text-sm font-medium text-ink">
-            Drop an image here, or click to choose
+            {t("dropImage")}
           </span>
           <span className="text-xs text-muted-foreground">
-            JPEG, PNG or WEBP — up to 5 MB. JPEG photos upload most reliably.
+            {t("imageUploadHelp")}
           </span>
         </button>
       )}
@@ -288,7 +286,7 @@ export function ImageUploadField({
         </p>
       ) : (
         <p className="mt-1.5 text-xs text-muted-foreground">
-          The image is uploaded securely and its hosted link is saved.
+          {t("imageSavedHelp")}
         </p>
       )}
     </div>

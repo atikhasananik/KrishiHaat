@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { useTranslations } from "next-intl";
 import { Loader2, Trash2 } from "lucide-react";
 import {
   AlertDialog,
@@ -25,6 +26,7 @@ export function DeleteCropDialog({
   onClose: () => void;
   onConfirm: (crop: Crop) => Promise<void>;
 }) {
+  const t = useTranslations("adminDashboard");
   const [deleting, setDeleting] = useState(false);
 
   const confirm = async () => {
@@ -44,14 +46,13 @@ export function DeleteCropDialog({
           <AlertDialogMedia className="bg-destructive-soft text-destructive">
             <Trash2 aria-hidden />
           </AlertDialogMedia>
-          <AlertDialogTitle>Delete “{crop.name}”?</AlertDialogTitle>
+          <AlertDialogTitle>{t("deleteCropConfirmationTitle", { name: crop.name })}</AlertDialogTitle>
           <AlertDialogDescription>
-            This cannot be undone. If any harvest uses this crop the server
-            will refuse the delete; deactivate it instead to keep history.
+            {t("deleteCropConfirmation")}
           </AlertDialogDescription>
         </AlertDialogHeader>
         <AlertDialogFooter>
-          <AlertDialogCancel disabled={deleting}>Cancel</AlertDialogCancel>
+          <AlertDialogCancel disabled={deleting}>{t("cancel")}</AlertDialogCancel>
           <AlertDialogAction
             variant="destructive"
             onClick={(event) => {
@@ -67,10 +68,10 @@ export function DeleteCropDialog({
                   aria-hidden
                   className="animate-spin motion-reduce:animate-none"
                 />
-                Deleting…
+                {t("deleting")}
               </>
             ) : (
-              "Delete crop"
+              t("deleteCrop")
             )}
           </AlertDialogAction>
         </AlertDialogFooter>

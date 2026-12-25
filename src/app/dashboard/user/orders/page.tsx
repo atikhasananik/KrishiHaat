@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { useTranslations } from "next-intl";
 import { useSession } from "@/lib/auth/auth-client";
 import Link from "next/link";
 import { RefreshCw, ShoppingBag, TriangleAlert } from "lucide-react";
@@ -13,7 +14,6 @@ import { OrdersTable } from "@/components/dashboard/user/orders/orders-table";
 import { OrderReviewDialog } from "@/components/dashboard/user/orders/order-review-dialog";
 import { cn } from "@/lib/utils";
 import {
-  ApiError,
   listMyOrders,
   payOrder,
   ORDER_STATUSES,
@@ -30,6 +30,8 @@ const FILTERS: { label: string; value: OrderStatus | undefined }[] = [
 ];
 
 export default function MyOrdersPage() {
+  const t = useTranslations("dashboard");
+  const tCommon = useTranslations("common");
   const [status, setStatus] = useState<OrderStatus | undefined>(undefined);
   const [orders, setOrders] = useState<Order[] | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -49,20 +51,16 @@ export default function MyOrdersPage() {
           setOrders(data);
           setError(null);
         }
-      } catch (loadError) {
+      } catch {
         if (!cancelled) {
-          setError(
-            loadError instanceof ApiError
-              ? loadError.message
-              : "Could not load your orders.",
-          );
+          setError(t("couldNotLoadOrders"));
         }
       }
     })();
     return () => {
       cancelled = true;
     };
-  }, [reloadKey, status, session?.user.id, isPending, session]);
+  }, [reloadKey, status, session?.user.id, isPending, session, t]);
 
   const refresh = () => setReloadKey((key) => key + 1);
 
@@ -78,12 +76,8 @@ export default function MyOrdersPage() {
     try {
       const { gatewayUrl } = await payOrder(order._id);
       window.location.assign(gatewayUrl);
-    } catch (payError) {
-      toast.error(
-        payError instanceof ApiError
-          ? payError.message
-          : "Could not start payment. Try again.",
-      );
+    } catch {
+      toast.error(t("couldNotStartPayment"));
     } finally {
       setPayingId(null);
     }
@@ -103,16 +97,16 @@ export default function MyOrdersPage() {
   return (
     <div className="mx-auto w-full max-w-6xl">
       <DashboardPageHeader
-        title="My orders"
-        description="Every harvest pre-order you have placed, its payment state and delivery progress."
+        title={t("myOrders")}
+        description={t("myOrdersDescription")}
         actions={
           <Button render={<Link href="/batches" />} className="h-9 text-[13px]">
-            Browse harvests
+            {t("browseHarvests")}
           </Button>
         }
       />
 
-      <div className="mt-5 flex flex-wrap gap-1.5" role="group" aria-label="Filter by order status">
+      <div className="mt-5 flex flex-wrap gap-1.5" role="group" aria-label={t("filterOrderStatus")}>
         {FILTERS.map((filter) => {
           const active = filter.value === status;
           return (
@@ -128,7 +122,7 @@ export default function MyOrdersPage() {
                   : "border-line bg-card text-muted-foreground hover:border-brand-700/40 hover:text-brand-900",
               )}
             >
-              {filter.label}
+              {filter.value ? tCommon(filter.value) : t("all")}
             </button>
           );
         })}
@@ -136,7 +130,7 @@ export default function MyOrdersPage() {
 
       <div className="mt-4 overflow-hidden rounded-2xl border border-line bg-card">
         {loading ? (
-          <div aria-busy="true" aria-label="Loading orders" className="p-4 md:p-5">
+          <div aria-busy="true" aria-label={t("loadingOrders")} className="p-4 md:p-5">
             <div className="grid gap-3 md:hidden" aria-hidden="true">
               {[0, 1, 2].map((row) => (
                 <div key={row} className="space-y-2.5 rounded-xl border border-line p-3">
@@ -165,31 +159,35 @@ export default function MyOrdersPage() {
               <TriangleAlert aria-hidden className="size-5 text-destructive" strokeWidth={1.7} />
             </span>
             <h2 className="font-display mt-4 text-base font-semibold text-brand-900">
-              Orders didn&rsquo;t load
+              {t("ordersDidNotLoad")}
             </h2>
             <p className="mt-1.5 max-w-sm text-sm text-muted-foreground">{error}</p>
             <Button variant="outline" onClick={refresh} className="mt-5 h-9 gap-1.5 text-[13px]">
               <RefreshCw aria-hidden className="size-3.5" />
-              Try again
+              {t("tryAgain")}
             </Button>
           </div>
         ) : orders && orders.length === 0 ? (
           <EmptyState
             icon={ShoppingBag}
-            title={status ? `No ${status} orders` : "No orders yet"}
+            title={
+              status
+                ? t("noOrdersForStatus", { status: tCommon(status) })
+                : t("noOrdersYet")
+            }
             description={
               status
-                ? "Nothing matches this filter. Try another status."
-                : "When you pre-order a harvest it will appear here with its payment and delivery state."
+                ? t("noOrdersMatchFilter")
+                : t("noOrdersDescription")
             }
             action={
               status ? (
                 <Button variant="outline" onClick={() => chooseFilter(undefined)} className="h-9 text-[13px]">
-                  Show all orders
+                  {t("showAllOrders")}
                 </Button>
               ) : (
                 <Button render={<Link href="/batches" />} className="h-9 text-[13px]">
-                  Browse harvests
+                  {t("browseHarvests")}
                 </Button>
               )
             }

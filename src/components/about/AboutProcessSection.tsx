@@ -1,6 +1,7 @@
 "use client";
 
 import { motion, useReducedMotion } from "motion/react";
+import { useTranslations } from "next-intl";
 import { ProcessStep } from "@/components/home/how-it-works/ProcessStep";
 import { ABOUT_PROCESS_STEPS } from "./about-process-steps";
 import { Reveal } from "./Reveal";
@@ -8,6 +9,13 @@ import { SectionHeading } from "./SectionHeading";
 
 export function AboutProcessSection() {
   const reduceMotion = useReducedMotion() ?? false;
+  const t = useTranslations("about");
+  const steps = ABOUT_PROCESS_STEPS.map((step) => ({
+    ...step,
+    title: t(`process.${step.id}.title`),
+    description: t(`process.${step.id}.description`),
+    note: step.note ? t(`process.${step.id}.note`) : undefined,
+  }));
 
   return (
     <section
@@ -19,8 +27,8 @@ export function AboutProcessSection() {
         <Reveal>
           <SectionHeading
             id="about-process-heading"
-            title="From choosing a harvest to following its journey."
-            description="A straightforward pre-order flow, with clear batch details and order status along the way."
+            title={t("processTitle")}
+            description={t("processDescription")}
             align="center"
           />
         </Reveal>
@@ -43,7 +51,7 @@ export function AboutProcessSection() {
           />
 
           <ol className="grid gap-10 sm:grid-cols-2 lg:grid-cols-4 lg:gap-8">
-            {ABOUT_PROCESS_STEPS.map((step, index) => (
+            {steps.map((step, index) => (
               <ProcessStep
                 key={step.id}
                 step={step}

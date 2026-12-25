@@ -1,12 +1,15 @@
 "use client";
 
 import { usePathname } from "next/navigation";
+import { useTranslations } from "next-intl";
 import { Separator } from "@/components/ui/separator";
 import { SidebarTrigger } from "@/components/ui/sidebar";
 import {
   UserMenu,
   type NavbarUser,
 } from "@/components/layout/navbar/UserMenu";
+import { LanguageSwitcher } from "@/components/i18n/language-switcher";
+import { NotificationBell } from "@/components/notifications/notification-bell";
 import { ThemeToggle } from "@/components/layout/navbar/ThemeToggle";
 import {
   findActiveNavItem,
@@ -15,8 +18,8 @@ import {
 import { DashboardBreadcrumb } from "./dashboard-breadcrumb";
 
 /**
- * Sticky 64px dashboard topbar: sidebar toggle, breadcrumbs, account
- * menu. No search or notification bell until those features are real.
+ * Sticky 64px dashboard topbar: sidebar toggle, breadcrumbs,
+ * notification bell, account menu.
  */
 export function DashboardHeader({
   user,
@@ -28,7 +31,23 @@ export function DashboardHeader({
   onSignOut: () => void;
 }) {
   const pathname = usePathname();
-  const title = findActiveNavItem(pathname, role)?.label ?? "Dashboard";
+  const t = useTranslations("dashboardNavigation");
+  const tCommon = useTranslations("common");
+  const active = findActiveNavItem(pathname, role);
+  const itemKeys: Record<string, string> = {
+    Overview: "overview",
+    "My orders": "myOrders",
+    Payments: "payments",
+    Wishlist: "wishlist",
+    "My batches": "myBatches",
+    "Add batch": "addBatch",
+    Crops: "crops",
+    Users: "users",
+    Batches: "batches",
+    Transactions: "transactions",
+    Profile: "profile",
+  };
+  const title = active ? t(itemKeys[active.label]) : tCommon("dashboard");
 
   return (
     <header className="sticky top-0 z-20 flex h-16 shrink-0 items-center gap-3 border-b border-line bg-card px-4 md:px-6">
@@ -41,6 +60,8 @@ export function DashboardHeader({
         <DashboardBreadcrumb role={role} />
       </div>
       <div className="ml-auto flex items-center gap-2">
+        <LanguageSwitcher />
+        <NotificationBell />
         <ThemeToggle className="text-ink" />
         <UserMenu
           user={user}

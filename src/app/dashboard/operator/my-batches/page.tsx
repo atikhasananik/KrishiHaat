@@ -25,7 +25,6 @@ import {
 } from "@/components/dashboard/operator/my-batches/batch-dialogs";
 import { useSession } from "@/lib/auth/auth-client";
 import {
-  ApiError,
   CROP_CATEGORIES,
   deleteBatch,
   listMyBatches,
@@ -35,22 +34,25 @@ import {
   type BatchStatus,
   type CropCategory,
 } from "@/lib/api";
+import { useTranslations } from "next-intl";
 
 const DEFAULT_LIMIT = 9;
 const SORT_OPTIONS = [
-  { value: "createdAt:desc", label: "Newest first" },
-  { value: "createdAt:asc", label: "Oldest first" },
-  { value: "harvestDate:asc", label: "Harvest soonest" },
-  { value: "pricePerKg:asc", label: "Price: low to high" },
-  { value: "pricePerKg:desc", label: "Price: high to low" },
-  { value: "title:asc", label: "Name: A to Z" },
+  { value: "createdAt:desc", key: "newestFirst" },
+  { value: "createdAt:asc", key: "oldestFirst" },
+  { value: "harvestDate:asc", key: "harvestSoonest" },
+  { value: "pricePerKg:asc", key: "priceLowToHigh" },
+  { value: "pricePerKg:desc", key: "priceHighToLow" },
+  { value: "title:asc", key: "nameAToZ" },
 ] as const;
 
-function messageFor(error: unknown, fallback: string) {
-  return error instanceof ApiError ? error.message : fallback;
+function messageFor(_error: unknown, fallback: string) {
+  return fallback;
 }
 
 export default function OperatorHarvestsPage() {
+  const t = useTranslations("operatorDashboard");
+  const tCommon = useTranslations("common");
   const { data: session } = useSession();
   const verified = !!session?.user.isVerified;
   const searchParams = useSearchParams();
@@ -152,7 +154,7 @@ export default function OperatorHarvestsPage() {
         }
       } catch (loadError) {
         if (!cancelled) {
-          setError(messageFor(loadError, "Could not load your harvests."));
+          setError(messageFor(loadError, t("couldNotLoadHarvests")));
         }
       } finally {
         if (!cancelled) setLoadedKey(fetchKey);
@@ -163,7 +165,7 @@ export default function OperatorHarvestsPage() {
     };
     // fetchKey includes every URL/filter state and manual reload.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [fetchKey]);
+  }, [fetchKey, t]);
 
   const refresh = () => setReloadKey((key) => key + 1);
 
@@ -183,11 +185,11 @@ export default function OperatorHarvestsPage() {
     setDeleteBusy(true);
     try {
       await deleteBatch(deleting._id);
-      toast.success("Harvest deleted");
+      toast.success(t("harvestDeleted"));
       setDeleting(null);
       refresh();
     } catch (deleteError) {
-      toast.error(messageFor(deleteError, "Could not delete the harvest."));
+      toast.error(messageFor(deleteError, t("couldNotDeleteHarvest")));
     } finally {
       setDeleteBusy(false);
     }
@@ -197,11 +199,11 @@ export default function OperatorHarvestsPage() {
     try {
       await transitionBatchStatus(batch._id, status);
       toast.success(
-        status === "dispatched" ? "Marked as dispatched" : "Harvest cancelled",
+        status === "dispatched" ? t("markedDispatched") : t("harvestCancelled"),
       );
       refresh();
     } catch (statusError) {
-      toast.error(messageFor(statusError, "Could not update the harvest."));
+      toast.error(messageFor(statusError, t("couldNotUpdateHarvest")));
     }
   };
 
@@ -210,11 +212,11 @@ export default function OperatorHarvestsPage() {
     setCancelBusy(true);
     try {
       await transitionBatchStatus(cancelling._id, "cancelled");
-      toast.success("Harvest cancelled");
+      toast.success(t("harvestCancelled"));
       setCancelling(null);
       refresh();
     } catch (cancelError) {
-      toast.error(messageFor(cancelError, "Could not cancel the harvest."));
+      toast.error(messageFor(cancelError, t("couldNotCancelHarvest")));
     } finally {
       setCancelBusy(false);
     }
@@ -223,18 +225,18 @@ export default function OperatorHarvestsPage() {
   return (
     <div className="mx-auto w-full max-w-6xl">
       <DashboardPageHeader
-        title="My harvests"
-        description="Every harvest you have published, with its live stock and pre-orders."
+        title={t("myHarvests")}
+        description={t("myHarvestsDescription")}
         actions={
           verified ? (
             <Button render={<Link href="/dashboard/operator/add-batch" />} className="h-9 gap-1.5 text-[13px]">
               <Plus aria-hidden className="size-3.5" />
-              Add harvest
+              {t("addHarvest")}
             </Button>
           ) : (
-            <Button disabled title="Available after verification" className="h-9 gap-1.5 text-[13px]">
+            <Button disabled title={t("availableAfterVerification")} className="h-9 gap-1.5 text-[13px]">
               <Plus aria-hidden className="size-3.5" />
-              Add harvest
+              {t("addHarvest")}
             </Button>
           )
         }
@@ -244,8 +246,8 @@ export default function OperatorHarvestsPage() {
         <div className="mt-5 flex items-start gap-3 rounded-2xl border border-harvest/35 bg-harvest/10 px-4 py-3.5 text-sm text-warning">
           <ShieldAlert aria-hidden className="mt-0.5 size-4 shrink-0" />
           <p className="leading-relaxed">
-            <span className="font-semibold">Verification pending.</span> An
-            admin reviews farmer accounts before harvests can be published.
+            <span className="font-semibold">{t("verificationPending")}</span>{" "}
+            {t("harvestVerificationDescription")}
           </p>
         </div>
       ) : null}
@@ -259,8 +261,8 @@ export default function OperatorHarvestsPage() {
           <Input
             value={searchInput}
             onChange={(event) => setSearchInput(event.target.value)}
-            placeholder="Search harvest or crop"
-            aria-label="Search your harvests"
+            placeholder={t("searchHarvestOrCrop")}
+            aria-label={t("searchYourHarvests")}
             className="h-10 rounded-lg border-line bg-card pl-9 text-sm"
           />
         </div>
@@ -275,14 +277,14 @@ export default function OperatorHarvestsPage() {
               })
             }
           >
-            <SelectTrigger className="h-9 w-36 bg-card" aria-label="Filter by status">
-              <SelectValue placeholder="All statuses" />
+            <SelectTrigger className="h-9 w-36 bg-card" aria-label={t("filterByStatus")}>
+              <SelectValue placeholder={t("allStatuses")} />
             </SelectTrigger>
             <SelectContent>
-              <SelectItem value="all">All statuses</SelectItem>
+              <SelectItem value="all">{t("allStatuses")}</SelectItem>
               {["open", "dispatched", "delivered", "cancelled"].map((option) => (
                 <SelectItem key={option} value={option}>
-                  {option[0].toUpperCase() + option.slice(1)}
+                  {tCommon(option)}
                 </SelectItem>
               ))}
             </SelectContent>
@@ -297,11 +299,11 @@ export default function OperatorHarvestsPage() {
               })
             }
           >
-            <SelectTrigger className="h-9 w-40 bg-card" aria-label="Filter by category">
-              <SelectValue placeholder="All categories" />
+            <SelectTrigger className="h-9 w-40 bg-card" aria-label={t("filterByCategory")}>
+              <SelectValue placeholder={t("allCategories")} />
             </SelectTrigger>
             <SelectContent>
-              <SelectItem value="all">All categories</SelectItem>
+              <SelectItem value="all">{t("allCategories")}</SelectItem>
               {CROP_CATEGORIES.map((option) => (
                 <SelectItem key={option} value={option}>
                   {option}
@@ -324,13 +326,13 @@ export default function OperatorHarvestsPage() {
               });
             }}
           >
-            <SelectTrigger className="h-9 w-44 bg-card" aria-label="Sort harvests">
+            <SelectTrigger className="h-9 w-44 bg-card" aria-label={t("sortHarvests")}>
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
               {SORT_OPTIONS.map((option) => (
                 <SelectItem key={option.value} value={option.value}>
-                  {option.label}
+                  {t(option.key)}
                 </SelectItem>
               ))}
             </SelectContent>
@@ -342,19 +344,19 @@ export default function OperatorHarvestsPage() {
               onClick={clearAll}
               className="h-9 px-2 text-[13px] text-muted-foreground"
             >
-              Clear filters
+              {t("clearFilters")}
             </Button>
           ) : null}
 
           <span className="ml-auto text-xs text-muted-foreground tabular-nums">
-            {loading ? "Loading…" : data ? `${data.total} harvests` : ""}
+            {loading ? tCommon("loading") : data ? t("harvestCount", { count: data.total }) : ""}
           </span>
         </div>
       </div>
 
       <div className="mt-6 overflow-hidden rounded-2xl border border-line bg-card">
         {loading ? (
-          <div aria-busy="true" aria-label="Loading harvests" className="p-4 md:p-5">
+          <div aria-busy="true" aria-label={t("loadingHarvests")} className="p-4 md:p-5">
             <div className="grid gap-3 md:hidden" aria-hidden="true">
               {[0, 1, 2].map((row) => (
                 <div key={row} className="space-y-2.5 rounded-xl border border-line p-3">
@@ -383,12 +385,12 @@ export default function OperatorHarvestsPage() {
               <TriangleAlert aria-hidden className="size-5 text-destructive" strokeWidth={1.7} />
             </span>
             <h2 className="font-display mt-4 text-base font-semibold text-brand-900">
-              Your harvests didn&rsquo;t load
+              {t("harvestsDidNotLoad")}
             </h2>
             <p className="mt-1.5 max-w-sm text-sm text-muted-foreground">{error}</p>
             <Button variant="outline" onClick={retry} className="mt-5 h-9 gap-1.5 text-[13px]">
               <RefreshCw aria-hidden className="size-3.5" />
-              Try again
+              {t("tryAgain")}
             </Button>
           </div>
         ) : data && data.batches.length === 0 ? (
@@ -396,27 +398,27 @@ export default function OperatorHarvestsPage() {
             icon={Sprout}
             title={
               hasFilters
-                ? "No harvests match"
+                ? t("noHarvestsMatch")
                 : verified
-                  ? "No harvests published yet"
-                  : "Publishing unlocks after verification"
+                  ? t("noHarvestsPublished")
+                  : t("publishingAfterVerification")
             }
             description={
               hasFilters
-                ? "Try clearing the search or choosing a different status or category."
+                ? t("noHarvestsMatchDescription")
                 : verified
-                  ? "Publish an upcoming harvest with its crop, date, price and quantity so buyers can pre-order."
-                  : "Once an admin verifies your farm account, your first harvest can go live."
+                  ? t("noHarvestsPublishedDescription")
+                  : t("publishingAfterVerificationDescription")
             }
             action={
               hasFilters ? (
                 <Button variant="outline" onClick={clearAll} className="h-9 text-[13px]">
-                  Clear filters
+                  {t("clearFilters")}
                 </Button>
               ) : verified ? (
                 <Button render={<Link href="/dashboard/operator/add-batch" />} className="h-9 gap-1.5 text-[13px]">
                   <Plus aria-hidden className="size-3.5" />
-                  Add harvest
+                  {t("addHarvest")}
                 </Button>
               ) : undefined
             }
@@ -432,7 +434,7 @@ export default function OperatorHarvestsPage() {
             />
             {data.totalPages > 1 ? (
               <nav
-                aria-label="Harvest pages"
+                aria-label={t("harvestPages")}
                 className="flex items-center justify-center gap-3 border-t border-line px-4 py-3"
               >
                 <Button
@@ -443,10 +445,10 @@ export default function OperatorHarvestsPage() {
                   }
                   className="h-9 text-[13px]"
                 >
-                  Previous
+                  {tCommon("previous")}
                 </Button>
                 <span className="text-xs text-muted-foreground tabular-nums">
-                  Page {data.page} of {data.totalPages}
+                  {tCommon("page", { page: data.page, total: data.totalPages })}
                 </span>
                 <Button
                   variant="outline"
@@ -456,7 +458,7 @@ export default function OperatorHarvestsPage() {
                   }
                   className="h-9 text-[13px]"
                 >
-                  Next
+                  {tCommon("next")}
                 </Button>
               </nav>
             ) : null}

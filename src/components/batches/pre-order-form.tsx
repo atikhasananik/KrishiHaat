@@ -2,6 +2,7 @@
 
 import { useRef, useState } from "react";
 import Link from "next/link";
+import { useLocale, useTranslations } from "next-intl";
 import { Loader2 } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
@@ -10,7 +11,8 @@ import { RegisterInput } from "@/components/forms/RegisterInput";
 import { useSession } from "@/lib/auth/auth-client";
 import { formatBdt } from "@/lib/dashboard/format";
 import { DISTRICTS } from "@/lib/districts";
-import { ApiError, createOrder, type Batch } from "@/lib/api";
+import { createOrder, type Batch } from "@/lib/api";
+import { INTL_LOCALES } from "@/i18n/config";
 
 /** Session role, normalised the same way as the navbar identity. */
 function roleOf(role?: string | null) {
@@ -22,6 +24,10 @@ function roleOf(role?: string | null) {
  * server recomputes authoritatively and initiates Stripe Checkout.
  */
 export function PreOrderForm({ batch }: { batch: Batch }) {
+  const t = useTranslations("batches");
+  const tCommon = useTranslations("common");
+  const locale = useLocale();
+  const numberLocale = INTL_LOCALES[locale === "bn" ? "bn" : "en"].number;
   const { data: session, isPending } = useSession();
   const user = session?.user;
   const role = roleOf(user?.role);
@@ -51,10 +57,10 @@ export function PreOrderForm({ batch }: { batch: Batch }) {
     return (
       <div className="mt-5">
         <Button render={<Link href={`/login?returnTo=${encodeURIComponent(returnTo)}`} />} className="h-10 w-full">
-          Log in to pre-order
+          {t("logInToPreorder")}
         </Button>
         <p className="mt-2 text-center text-[11px] leading-relaxed text-muted-foreground">
-          Only signed-in buyers can place a pre-order.
+          {t("buyerOnly")}
         </p>
       </div>
     );
@@ -63,8 +69,9 @@ export function PreOrderForm({ batch }: { batch: Batch }) {
   if (role !== "user") {
     return (
       <p className="mt-5 rounded-xl bg-background px-3 py-3 text-center text-xs leading-relaxed text-muted-foreground">
-        Only buyer accounts can place pre-orders. You are signed in as an{" "}
-        {role === "operator" ? "operator" : "admin"}.
+        {t("buyerAccountsOnly", {
+          role: tCommon(role === "operator" ? "roleOperator" : "roleAdmin"),
+        })}
       </p>
     );
   }
@@ -72,8 +79,15 @@ export function PreOrderForm({ batch }: { batch: Batch }) {
   if (batch.status !== "open" || batch.soldOut) {
     return (
       <p className="mt-5 rounded-xl bg-background px-3 py-3 text-center text-xs leading-relaxed text-muted-foreground">
-        This harvest is {batch.soldOut ? "sold out" : batch.status} and can no
-        longer be pre-ordered.
+        {t("harvestUnavailableForPreorder", {
+          status: tCommon(
+            batch.soldOut
+              ? "soldOut"
+              : batch.status === "open"
+                ? "open"
+                : "cancelled",
+          ),
+        })}
       </p>
     );
   }
@@ -84,11 +98,14 @@ export function PreOrderForm({ batch }: { batch: Batch }) {
 
     const next: Record<string, string> = {};
     if (!Number.isInteger(qty) || qty < batch.minOrderKg || qty > batch.availableKg) {
-      next.quantityKg = `Choose ${batch.minOrderKg}–${batch.availableKg} kg.`;
+    next.quantityKg = t("quantityRange", {
+      min: batch.minOrderKg,
+      max: batch.availableKg,
+    });
     }
-    if (!phone.trim()) next.buyerPhone = "Phone number is required.";
-    if (!district) next.deliveryDistrict = "Choose your delivery district.";
-    if (!address.trim()) next.deliveryAddress = "Delivery address is required.";
+    if (!phone.trim()) next.buyerPhone = t("phoneRequired");
+    if (!district) next.deliveryDistrict = t("chooseDeliveryDistrict");
+    if (!address.trim()) next.deliveryAddress = t("addressRequired");
     setErrors(next);
     if (Object.keys(next).length > 0) return;
 
@@ -103,13 +120,8 @@ export function PreOrderForm({ batch }: { batch: Batch }) {
         deliveryAddress: address.trim(),
       });
       window.location.assign(gatewayUrl);
-    } catch (error) {
-      if (error instanceof ApiError) {
-        setErrors(error.errors ?? {});
-        toast.error(error.message);
-      } else {
-        toast.error("Could not place the pre-order. Try again.");
-      }
+    } catch {
+      toast.error(t("placeOrderFailed"));
       // Only reached on failure: on success the browser is navigating to
       // Stripe Checkout, so the button stays disabled in-flight.
       submittingRef.current = false;
@@ -121,7 +133,7 @@ export function PreOrderForm({ batch }: { batch: Batch }) {
     <form onSubmit={handleSubmit} noValidate aria-busy={submitting} className="mt-5">
       <RegisterInput
         id="orderQuantity"
-        label={`Quantity (min ${batch.minOrderKg} kg)`}
+        label={t("quantityMin", { count: batch.minOrderKg })}
         required
         type="number"
         inputMode="numeric"
@@ -135,7 +147,7 @@ export function PreOrderForm({ batch }: { batch: Batch }) {
       />
       <RegisterInput
         id="orderPhone"
-        label="Phone number"
+        label={tCommon("phone")}
         required
         type="tel"
         inputMode="tel"
@@ -147,7 +159,7 @@ export function PreOrderForm({ batch }: { batch: Batch }) {
       />
       <DistrictSelect
         id="orderDistrict"
-        label="Delivery district"
+        label={tCommon("district")}
         required
         districts={[...DISTRICTS]}
         value={district}
@@ -157,10 +169,10 @@ export function PreOrderForm({ batch }: { batch: Batch }) {
       />
       <RegisterInput
         id="orderAddress"
-        label="Delivery address"
+        label={t("deliveryAddress")}
         required
         autoComplete="street-address"
-        placeholder="House, road, area"
+        placeholder={t("deliveryAddressPlaceholder")}
         value={address}
         error={errors.deliveryAddress}
         disabled={submitting}
@@ -168,22 +180,22 @@ export function PreOrderForm({ batch }: { batch: Batch }) {
       />
 
       <div className="flex items-center justify-between rounded-xl bg-background px-3 py-2.5 text-sm">
-        <span className="text-muted-foreground">Total to pay</span>
-        <span className="font-semibold text-brand-900 tabular-nums">{formatBdt(total)}</span>
+        <span className="text-muted-foreground">{t("totalToPay")}</span>
+        <span className="font-semibold text-brand-900 tabular-nums">{formatBdt(total, numberLocale)}</span>
       </div>
 
       <Button type="submit" disabled={submitting} className="mt-3 h-10 w-full gap-1.5">
         {submitting ? (
           <>
             <Loader2 aria-hidden className="animate-spin motion-reduce:animate-none" />
-            Processing…
+            {t("processing")}
           </>
         ) : (
-          "Pre-order harvest"
+          t("preorderHarvest")
         )}
       </Button>
       <p className="mt-2 text-center text-[11px] leading-relaxed text-muted-foreground">
-        You&rsquo;ll be redirected to secure payment. Nothing is charged here.
+        {t("securePaymentNote")}
       </p>
     </form>
   );

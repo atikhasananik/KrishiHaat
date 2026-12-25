@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { useTranslations } from "next-intl";
 import { useSession } from "@/lib/auth/auth-client";
 import Link from "next/link";
 import { CreditCard, RefreshCw, TriangleAlert } from "lucide-react";
@@ -19,9 +20,10 @@ import { DashboardPageHeader } from "@/components/dashboard/shared/dashboard-pag
 import { EmptyState } from "@/components/dashboard/shared/empty-state";
 import { StatusBadge } from "@/components/dashboard/shared/status-badge";
 import { formatBdt, formatDateTime } from "@/lib/dashboard/format";
-import { ApiError, listMyPayments, type PaymentRecord } from "@/lib/api";
+import { listMyPayments, type PaymentRecord } from "@/lib/api";
 
 export default function BuyerPaymentsPage() {
+  const t = useTranslations("dashboard");
   const [payments, setPayments] = useState<PaymentRecord[] | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [reloadKey, setReloadKey] = useState(0);
@@ -38,33 +40,29 @@ export default function BuyerPaymentsPage() {
           setPayments(data);
           setError(null);
         }
-      } catch (loadError) {
+      } catch {
         if (!cancelled) {
-          setError(
-            loadError instanceof ApiError
-              ? loadError.message
-              : "Could not load your payments.",
-          );
+          setError(t("couldNotLoadPayments"));
         }
       }
     })();
     return () => {
       cancelled = true;
     };
-  }, [reloadKey, session?.user.id, isPending, session]);
+  }, [reloadKey, session?.user.id, isPending, session, t]);
 
   const loading = payments === null && !error;
 
   return (
     <div className="mx-auto w-full max-w-6xl">
       <DashboardPageHeader
-        title="Payment history"
-        description="Stripe Checkout attempts linked to your pre-orders."
+        title={t("paymentHistory")}
+        description={t("paymentHistoryDescription")}
       />
 
       <div className="mt-6 overflow-hidden rounded-2xl border border-line bg-card">
         {loading ? (
-          <div aria-busy="true" aria-label="Loading payments" className="p-4 md:p-5">
+          <div aria-busy="true" aria-label={t("loadingPayments")} className="p-4 md:p-5">
             <div className="grid gap-3 md:hidden" aria-hidden="true">
               {[0, 1, 2].map((row) => (
                 <div key={row} className="space-y-2.5 rounded-xl border border-line p-3">
@@ -92,22 +90,22 @@ export default function BuyerPaymentsPage() {
               <TriangleAlert aria-hidden className="size-5 text-destructive" strokeWidth={1.7} />
             </span>
             <h2 className="font-display mt-4 text-base font-semibold text-brand-900">
-              Payments didn&rsquo;t load
+              {t("paymentsDidNotLoad")}
             </h2>
             <p className="mt-1.5 max-w-sm text-sm text-muted-foreground">{error}</p>
             <Button variant="outline" onClick={() => setReloadKey((k) => k + 1)} className="mt-5 h-9 gap-1.5 text-[13px]">
               <RefreshCw aria-hidden className="size-3.5" />
-              Try again
+              {t("tryAgain")}
             </Button>
           </div>
         ) : payments && payments.length === 0 ? (
           <EmptyState
             icon={CreditCard}
-            title="No payments yet"
-            description="When you start checkout, its status will appear here — pending, successful, failed or expired."
+            title={t("noPayments")}
+            description={t("noPaymentsDescription")}
             action={
               <Button render={<Link href="/dashboard/user/orders" />} className="h-9 text-[13px]">
-                View my orders
+                {t("viewMyOrders")}
               </Button>
             }
           />
@@ -115,15 +113,15 @@ export default function BuyerPaymentsPage() {
           <>
             <div className="hidden md:block">
               <Table>
-                <TableCaption className="sr-only">Your payment history</TableCaption>
+                <TableCaption className="sr-only">{t("yourPaymentHistory")}</TableCaption>
                 <TableHeader>
                   <TableRow className="hover:bg-transparent">
-                    <TableHead className="pl-5 text-xs text-muted-foreground">Crop</TableHead>
-                    <TableHead className="text-xs text-muted-foreground">Amount</TableHead>
-                    <TableHead className="text-xs text-muted-foreground">Transaction ID</TableHead>
-                    <TableHead className="text-xs text-muted-foreground">Provider</TableHead>
-                    <TableHead className="text-xs text-muted-foreground">Status</TableHead>
-                    <TableHead className="pr-5 text-xs text-muted-foreground">Date</TableHead>
+                    <TableHead className="pl-5 text-xs text-muted-foreground">{t("crop")}</TableHead>
+                    <TableHead className="text-xs text-muted-foreground">{t("amount")}</TableHead>
+                    <TableHead className="text-xs text-muted-foreground">{t("transactionId")}</TableHead>
+                    <TableHead className="text-xs text-muted-foreground">{t("provider")}</TableHead>
+                    <TableHead className="text-xs text-muted-foreground">{t("status")}</TableHead>
+                    <TableHead className="pr-5 text-xs text-muted-foreground">{t("date")}</TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
@@ -153,11 +151,11 @@ export default function BuyerPaymentsPage() {
                     · Stripe Checkout
                   </p>
                   <p className="mt-1 flex min-w-0 gap-1.5 text-[11px] text-muted-foreground">
-                    <span className="shrink-0 text-muted-foreground/70">Tran ID</span>
+                    <span className="shrink-0 text-muted-foreground/70">{t("transactionId")}</span>
                     <span className="truncate font-mono">{payment.tranId}</span>
                   </p>
                   <p className="flex gap-1.5 text-[11px] text-muted-foreground tabular-nums">
-                    <span className="text-muted-foreground/70">Date</span>
+                    <span className="text-muted-foreground/70">{t("date")}</span>
                     <span>{formatDateTime(payment.createdAt)}</span>
                   </p>
                 </li>

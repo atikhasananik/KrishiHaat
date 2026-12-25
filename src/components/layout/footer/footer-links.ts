@@ -1,12 +1,25 @@
 import { ROLE_DASHBOARD_HREF } from "../navbar/nav-links";
 
+export type FooterHeadingKey = "explore" | "forFarmers" | "support";
+
+export type FooterLinkKey =
+  | "home"
+  | "harvestBatches"
+  | "cropsInSeason"
+  | "about"
+  | "becomeFarmer"
+  | "farmerDashboard"
+  | "howItWorks"
+  | "faq"
+  | "myOrders";
+
 export interface FooterLink {
-  label: string;
+  labelKey: FooterLinkKey;
   href: string;
 }
 
 export interface FooterColumn {
-  heading: string;
+  headingKey: FooterHeadingKey;
   links: FooterLink[];
 }
 
@@ -16,30 +29,31 @@ export interface FooterColumn {
  * PAGE-INVENTORY routes the navbar already links to. No Contact/Terms/
  * Privacy links until those pages exist; contact details deferred (C20).
  * Social links live in social-links.ts (placeholder hrefs, C21).
+ * Labels are `footer` namespace keys (ADR-018).
  */
 export const FOOTER_COLUMNS: FooterColumn[] = [
   {
-    heading: "Explore",
+    headingKey: "explore",
     links: [
-      { label: "Home", href: "/" },
-      { label: "Harvest Batches", href: "/batches" },
-      { label: "Crops in Season", href: "/#crops-in-season-heading" },
-      { label: "About", href: "/about" },
+      { labelKey: "home", href: "/" },
+      { labelKey: "harvestBatches", href: "/batches" },
+      { labelKey: "cropsInSeason", href: "/#crops-in-season-heading" },
+      { labelKey: "about", href: "/about" },
     ],
   },
   {
-    heading: "For Farmers",
+    headingKey: "forFarmers",
     links: [
-      { label: "Become a Farmer", href: "/register" },
-      { label: "Farmer Dashboard", href: ROLE_DASHBOARD_HREF.operator },
-      { label: "How It Works", href: "/#how-it-works-heading" },
+      { labelKey: "becomeFarmer", href: "/register" },
+      { labelKey: "farmerDashboard", href: ROLE_DASHBOARD_HREF.operator },
+      { labelKey: "howItWorks", href: "/#how-it-works-heading" },
     ],
   },
   {
-    heading: "Support",
+    headingKey: "support",
     links: [
-      { label: "Frequently Asked Questions", href: "/#faq-heading" },
-      { label: "My Orders", href: ROLE_DASHBOARD_HREF.user },
+      { labelKey: "faq", href: "/#faq-heading" },
+      { labelKey: "myOrders", href: ROLE_DASHBOARD_HREF.user },
     ],
   },
 ];

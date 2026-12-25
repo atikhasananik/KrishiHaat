@@ -1,6 +1,7 @@
 "use client";
 
 import { motion, useReducedMotion } from "motion/react";
+import { useTranslations } from "next-intl";
 import { ProcessStep } from "./ProcessStep";
 import { PROCESS_STEPS } from "./steps";
 
@@ -11,6 +12,13 @@ import { PROCESS_STEPS } from "./steps";
  */
 export function HowItWorksSection() {
   const reduceMotion = useReducedMotion() ?? false;
+  const t = useTranslations("home");
+  const steps = PROCESS_STEPS.map((step) => ({
+    ...step,
+    title: t(`process.${step.id}.title`),
+    description: t(`process.${step.id}.description`),
+    note: step.note ? t(`process.${step.id}.note`) : undefined,
+  }));
 
   return (
     <section aria-labelledby="how-it-works-heading" className="bg-sand">
@@ -24,18 +32,17 @@ export function HowItWorksSection() {
         >
           <p className="flex items-center justify-center gap-2.5 text-sm font-semibold text-leaf">
             <span aria-hidden className="h-px w-8 bg-leaf" />
-            How it works
+            {t("howItWorks")}
             <span aria-hidden className="h-px w-8 bg-leaf" />
           </p>
           <h2
             id="how-it-works-heading"
             className="font-display mt-4 scroll-mt-48 text-[24px] leading-[32px] font-semibold tracking-[-0.01em] text-brand-900 lg:text-[32px] lg:leading-[40px]"
           >
-            From Farm to Your Home, Made Simple.
+            {t("simpleJourney")}
           </h2>
           <p className="mt-4 text-base leading-relaxed text-muted-foreground lg:text-lg">
-            Discover fresh harvests, pre-order directly from farmers, and
-            receive quality agricultural products right after harvest.
+            {t("processDescription")}
           </p>
         </motion.div>
 
@@ -56,7 +63,7 @@ export function HowItWorksSection() {
           />
 
           <ol className="grid gap-10 sm:grid-cols-2 lg:grid-cols-4 lg:gap-8">
-            {PROCESS_STEPS.map((step, i) => (
+            {steps.map((step, i) => (
               <ProcessStep
                 key={step.id}
                 step={step}

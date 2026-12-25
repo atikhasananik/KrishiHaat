@@ -5,6 +5,7 @@ import { useEffect } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import { useSession } from "@/lib/auth/auth-client";
 import type { AppRole } from "@/lib/auth/auth-utils";
+import { useTranslations } from "next-intl";
 
 /**
  * Client-side route guard (UX only — the backend stays the security
@@ -19,6 +20,7 @@ export function ProtectedRoute({
   allowedRoles?: AppRole[];
 }) {
   const { data: session, isPending, refetch } = useSession();
+  const t = useTranslations("navigation");
   const router = useRouter();
   const pathname = usePathname();
   const refetchedRef = React.useRef(false);
@@ -39,7 +41,7 @@ export function ProtectedRoute({
     return (
       <div
         aria-busy="true"
-        aria-label="Checking your session"
+        aria-label={t("checkingSession")}
         className="mx-auto w-full max-w-7xl px-4 py-16 md:px-6 xl:px-8"
       >
         <div className="h-8 w-56 animate-pulse rounded-md bg-sand motion-reduce:animate-none" />
@@ -55,11 +57,10 @@ export function ProtectedRoute({
     return (
       <div className="mx-auto w-full max-w-7xl px-4 py-16 md:px-6 xl:px-8">
         <h1 className="font-display text-2xl font-semibold text-brand-900">
-          You don&rsquo;t have access to this page
+          {t("accessDenied")}
         </h1>
         <p className="mt-2 text-sm text-muted-foreground">
-          This area is for a different account type. Head back to your own
-          dashboard instead.
+          {t("differentAccountType")}
         </p>
       </div>
     );

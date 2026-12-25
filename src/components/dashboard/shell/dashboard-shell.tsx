@@ -2,6 +2,7 @@
 
 import type { CSSProperties } from "react";
 import { useRouter } from "next/navigation";
+import { useTranslations } from "next-intl";
 import { SidebarInset, SidebarProvider } from "@/components/ui/sidebar";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { Toaster } from "@/components/ui/sonner";
@@ -24,6 +25,7 @@ const shellVars = {
  */
 export function DashboardShell({ children }: { children: React.ReactNode }) {
   const router = useRouter();
+  const t = useTranslations("dashboard");
   const { data: session } = useSession();
   const role = normalizeDashboardRole(session?.user.role);
   const user = session ? toNavbarUser(session.user) : null;
@@ -43,7 +45,7 @@ export function DashboardShell({ children }: { children: React.ReactNode }) {
           data-print-hide
           className="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-50 focus:rounded-md focus:bg-card focus:px-3 focus:py-2 focus:text-sm focus:font-medium focus:text-brand-900 focus:ring-2 focus:ring-brand-700"
         >
-          Skip to content
+          {t("skipToContent")}
         </a>
         <div data-print-hide>
           <DashboardSidebar

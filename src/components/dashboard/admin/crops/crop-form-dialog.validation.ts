@@ -12,18 +12,24 @@ export interface CropFormValues {
 export function validateCropForm(
   values: CropFormValues,
   category: CropCategory,
+  messages: {
+    nameRequired: string;
+    imageRequired: string;
+    imageInvalid: string;
+    seasonRequired: string;
+    descriptionRequired: string;
+  },
 ): { errors: Record<string, string>; input: CropInput | null } {
   const { name, image, season, description } = values;
 
     const nextErrors: Record<string, string> = {};
-    if (!name.trim()) nextErrors.name = "Name is required.";
-    if (!image.trim()) nextErrors.image = "Image URL is required.";
+    if (!name.trim()) nextErrors.name = messages.nameRequired;
+    if (!image.trim()) nextErrors.image = messages.imageRequired;
     else if (!/^(\/[^/\s]\S*|https?:\/\/\S+)$/i.test(image.trim()))
-      nextErrors.image =
-        "Enter a valid http(s) image URL or a same-site path (e.g. /images/crops/mango.webp).";
-    if (!season.trim()) nextErrors.season = "Season is required.";
+      nextErrors.image = messages.imageInvalid;
+    if (!season.trim()) nextErrors.season = messages.seasonRequired;
     if (!description.trim())
-      nextErrors.description = "Description is required.";
+      nextErrors.description = messages.descriptionRequired;
   if (Object.keys(nextErrors).length > 0) return { errors: nextErrors, input: null };
 
     const input: CropInput = {

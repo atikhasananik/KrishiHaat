@@ -11,8 +11,9 @@ import {
 } from "@/components/ui/alert-dialog";
 import { RoleBadge } from "@/components/layout/navbar/UserMenu";
 import { cn } from "@/lib/utils";
+import { useTranslations } from "next-intl";
 import type { PlatformRole, PlatformUser } from "@/lib/api";
-import { roleChangeConsequence, ROLE_LABELS } from "./role-labels";
+import { roleChangeConsequenceKey } from "./role-labels";
 import { UserAvatar } from "./user-avatar";
 
 export function RoleChangeDialog({
@@ -28,6 +29,8 @@ export function RoleChangeDialog({
   onClose: () => void;
   onConfirm: () => void;
 }) {
+  const t = useTranslations("adminDashboard");
+  const tCommon = useTranslations("common");
   if (!target || !pendingRole) return null;
   return (
         <AlertDialog
@@ -37,10 +40,19 @@ export function RoleChangeDialog({
           <AlertDialogContent size="lg">
             <AlertDialogHeader>
               <AlertDialogTitle>
-                Change {target.name}&rsquo;s role?
+                {t("changeRoleConfirmation", { name: target.name })}
               </AlertDialogTitle>
               <AlertDialogDescription>
-                {roleChangeConsequence(target, pendingRole)}
+                {t(roleChangeConsequenceKey(target, pendingRole), {
+                  role: tCommon(
+                    pendingRole === "user"
+                      ? "roleBuyer"
+                      : pendingRole === "operator"
+                        ? "roleOperator"
+                        : "roleAdmin",
+                  ),
+                  resetNote: target.isVerified ? t("verificationResetNote") : "",
+                })}
               </AlertDialogDescription>
             </AlertDialogHeader>
             <div className="flex flex-col gap-3 rounded-xl border border-line bg-sand/50 px-4 py-3 sm:flex-row sm:items-center">
@@ -69,7 +81,7 @@ export function RoleChangeDialog({
             </div>
             <AlertDialogFooter>
               <AlertDialogCancel disabled={changing}>
-                Cancel
+                {t("cancel")}
               </AlertDialogCancel>
               <AlertDialogAction
                 disabled={changing}
@@ -87,10 +99,18 @@ export function RoleChangeDialog({
                 {changing ? (
                   <>
                     <Loader2 aria-hidden className="animate-spin motion-reduce:animate-none" />
-                    Changing role…
+                    {t("changingRole")}
                   </>
                 ) : (
-                  `Change role to ${ROLE_LABELS[pendingRole]}`
+                  t("changeRoleTo", {
+                    role: tCommon(
+                      pendingRole === "user"
+                        ? "roleBuyer"
+                        : pendingRole === "operator"
+                          ? "roleOperator"
+                          : "roleAdmin",
+                    ),
+                  })
                 )}
               </AlertDialogAction>
             </AlertDialogFooter>
