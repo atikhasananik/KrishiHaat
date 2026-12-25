@@ -3,6 +3,7 @@ import {
   BadgeCheck,
   CircleCheck,
   CreditCard,
+  Heart,
   PackageCheck,
   ShoppingBag,
   Star,
@@ -21,6 +22,7 @@ const TYPE_ICON: Record<NotificationType, LucideIcon> = {
   REVIEW_RECEIVED: Star,
   BATCH_APPROVED: BadgeCheck,
   BATCH_REJECTED: XCircle,
+  WISHLIST_SAVED: Heart,
 };
 
 /** "3 minutes ago", "yesterday"… — Intl.RelativeTimeFormat, en locale. */
