@@ -1,6 +1,7 @@
 "use client";
 
 import { motion } from "motion/react";
+import { useTranslations } from "next-intl";
 import { Quote } from "lucide-react";
 import {
   TestimonialAttribution,
@@ -15,6 +16,10 @@ export function FeaturedTestimonial({
   testimonial: BuyerTestimonial;
   reduceMotion: boolean;
 }) {
+  const t = useTranslations("home");
+  const quote = testimonial.id.startsWith("mock-")
+    ? t(`testimonials.${testimonial.id}`)
+    : testimonial.quote;
   return (
     <motion.figure
       initial={reduceMotion ? false : { opacity: 0, y: 16 }}
@@ -29,7 +34,7 @@ export function FeaturedTestimonial({
       />
       <blockquote className="relative flex-1">
         <p className="text-xl leading-relaxed font-medium text-brand-900 lg:text-2xl">
-          {testimonial.quote}
+          {quote}
         </p>
       </blockquote>
       {testimonial.rating ? (

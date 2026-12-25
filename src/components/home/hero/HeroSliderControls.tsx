@@ -1,6 +1,7 @@
 "use client";
 
 import { ChevronLeft, ChevronRight, Pause, Play } from "lucide-react";
+import { useTranslations } from "next-intl";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { HERO_AUTOPLAY_MS } from "./slides";
@@ -31,6 +32,7 @@ export function HeroSliderControls({
   onGoTo: (index: number) => void;
   onTogglePause: () => void;
 }) {
+  const t = useTranslations("home");
   return (
     <div className="flex items-center gap-3 sm:gap-4">
       <Button
@@ -38,13 +40,13 @@ export function HeroSliderControls({
         variant="ghost"
         size="icon"
         onClick={onPrevious}
-        aria-label="Previous slide"
+        aria-label={t("previousSlide")}
         className={controlButtonClassName}
       >
         <ChevronLeft aria-hidden className="size-5" />
       </Button>
 
-      <div className="flex items-center gap-2" role="group" aria-label="Choose slide">
+      <div className="flex items-center gap-2" role="group" aria-label={t("chooseSlide")}>
         {Array.from({ length: total }, (_, i) => {
           const state =
             i < activeIndex ? "done" : i === activeIndex ? "active" : "todo";
@@ -53,7 +55,7 @@ export function HeroSliderControls({
               key={i}
               type="button"
               onClick={() => onGoTo(i)}
-              aria-label={`Go to slide ${i + 1}`}
+              aria-label={t("goToSlide", { number: i + 1 })}
               aria-current={state === "active" ? "true" : undefined}
               className="flex h-11 items-center rounded-md focus-visible:ring-2 focus-visible:ring-white/80 focus-visible:outline-none"
             >
@@ -95,7 +97,7 @@ export function HeroSliderControls({
         variant="ghost"
         size="icon"
         onClick={onNext}
-        aria-label="Next slide"
+        aria-label={t("nextSlide")}
         className={controlButtonClassName}
       >
         <ChevronRight aria-hidden className="size-5" />
@@ -108,7 +110,7 @@ export function HeroSliderControls({
         onClick={onTogglePause}
         aria-pressed={userPaused}
         aria-label={
-          userPaused ? "Play automatic slideshow" : "Pause automatic slideshow"
+          userPaused ? t("playSlideshow") : t("pauseSlideshow")
         }
         className={cn(controlButtonClassName, "hidden sm:inline-flex")}
       >

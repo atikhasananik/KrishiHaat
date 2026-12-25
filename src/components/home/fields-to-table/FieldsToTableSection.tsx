@@ -1,6 +1,7 @@
 "use client";
 
 import { motion, useReducedMotion } from "motion/react";
+import { useTranslations } from "next-intl";
 import { JourneyStage } from "./JourneyStage";
 import { JOURNEY_STAGES } from "./stages";
 
@@ -11,6 +12,13 @@ import { JOURNEY_STAGES } from "./stages";
  */
 export function FieldsToTableSection() {
   const reduceMotion = useReducedMotion() ?? false;
+  const t = useTranslations("home");
+  const stages = JOURNEY_STAGES.map((stage) => ({
+    ...stage,
+    title: t(`journey.${stage.id}.title`),
+    description: t(`journey.${stage.id}.description`),
+    alt: t(`journey.${stage.id}.alt`),
+  }));
 
   return (
     <section
@@ -26,23 +34,21 @@ export function FieldsToTableSection() {
           className="max-w-2xl"
         >
           <p className="flex items-center gap-2.5 text-sm font-semibold text-leaf">
-            <span aria-hidden className="h-px w-8 bg-leaf" />A journey of
-            freshness
+            <span aria-hidden className="h-px w-8 bg-leaf" />{t("journeyKicker")}
           </p>
           <h2
             id="fields-to-table-heading"
             className="font-display mt-4 text-[24px] leading-[32px] font-semibold tracking-[-0.01em] text-cream lg:text-[32px] lg:leading-[40px]"
           >
-            From Our Fields to Your Table.
+            {t("fieldsToTable")}
           </h2>
           <p className="mt-4 text-base leading-relaxed text-cream/75 lg:text-lg">
-            Every product has a journey. Discover how your pre-order connects
-            you with local farmers and their seasonal harvests.
+            {t("journeyDescription")}
           </p>
         </motion.div>
 
         <ol className="mt-12 grid gap-10 sm:grid-cols-2 lg:mt-16 lg:grid-cols-4 lg:gap-8">
-          {JOURNEY_STAGES.map((stage, i) => (
+          {stages.map((stage, i) => (
             <JourneyStage
               key={stage.id}
               stage={stage}

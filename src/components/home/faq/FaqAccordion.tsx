@@ -1,6 +1,7 @@
 "use client";
 
 import { motion, useReducedMotion } from "motion/react";
+import { useTranslations } from "next-intl";
 import {
   Accordion,
   AccordionContent,
@@ -15,6 +16,7 @@ import { FAQS, type Faq } from "./faqs";
  * starts open. Numbers are visual-only (aria-hidden).
  */
 function FaqItem({ faq, number }: { faq: Faq; number: string }) {
+  const t = useTranslations("home");
   return (
     <AccordionItem value={faq.id} className="border-b border-line">
       <AccordionTrigger className="gap-4 px-1 py-5 lg:py-6">
@@ -26,12 +28,12 @@ function FaqItem({ faq, number }: { faq: Faq; number: string }) {
             {number}
           </span>
           <span className="flex-1 text-base font-semibold text-brand-900 transition-colors group-aria-expanded/accordion-trigger:text-brand-700 lg:text-lg">
-            {faq.question}
+            {t(`faq.${faq.id}.question`)}
           </span>
         </span>
       </AccordionTrigger>
       <AccordionContent className="pr-10 pb-6 pl-12 text-[15px] leading-relaxed text-muted-foreground lg:text-base">
-        {faq.answer}
+        {t(`faq.${faq.id}.answer`)}
       </AccordionContent>
     </AccordionItem>
   );

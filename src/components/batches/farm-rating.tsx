@@ -1,4 +1,5 @@
 import { Star } from "lucide-react";
+import { useTranslations } from "next-intl";
 import { cn } from "@/lib/utils";
 
 export function FarmRating({
@@ -10,10 +11,11 @@ export function FarmRating({
   totalReviews?: number;
   className?: string;
 }) {
+  const t = useTranslations("common");
   if (totalReviews === 0) {
     return (
       <p className={cn("min-h-5 text-xs text-muted-foreground", className)}>
-        No reviews yet
+        {t("noReviewsYet")}
       </p>
     );
   }
@@ -21,7 +23,10 @@ export function FarmRating({
   return (
     <p
       role="img"
-      aria-label={`Farm rating ${averageRating.toFixed(1)} out of 5 from ${totalReviews} ${totalReviews === 1 ? "review" : "reviews"}`}
+      aria-label={t("farmRating", {
+        rating: averageRating.toFixed(1),
+        count: totalReviews,
+      })}
       className={cn(
         "flex min-h-5 items-center gap-1 text-xs text-muted-foreground",
         className,
@@ -36,7 +41,7 @@ export function FarmRating({
         {averageRating.toFixed(1)}
       </span>
       <span>
-        ({totalReviews} {totalReviews === 1 ? "review" : "reviews"})
+        ({t("reviewCount", { count: totalReviews })})
       </span>
     </p>
   );

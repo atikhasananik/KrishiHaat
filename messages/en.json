@@ -54,7 +54,10 @@
     "inactive": "Inactive",
     "verified": "Verified",
     "unverified": "Unverified",
-    "refundPending": "Refund pending"
+    "refundPending": "Refund pending",
+    "noReviewsYet": "No reviews yet",
+    "farmRating": "Farm rating {rating} out of 5 from {count} reviews",
+    "reviewCount": "{count} reviews"
   },
   "dashboardNavigation": {
     "overview": "Overview",
@@ -122,21 +125,21 @@
     "googleEmailUnverified": "Your Google account's email must be verified before signing in.",
     "googleAccountLinked": "That Google account is linked to a different KrishiHaat account.",
     "googleNotConfigured": "Google sign-in is not configured on the server. Use email and password or contact support.",
-    "googleFailed": "Google sign-in failed. {retry}"
-    ,"fullNamePlaceholder": "e.g., Rima Ahmed"
-    ,"farmNamePlaceholder": "e.g., Himsagar Farmers"
-    ,"backHome": "Back to Home"
-    ,"loginEyebrow": "Welcome back"
-    ,"loginBrandHeading": "Your Harvest Journey Continues."
-    ,"loginBrandDescription": "Sign in to explore seasonal harvests, manage your orders, and stay connected with the farmers who grow your food."
-    ,"loginPointDiscover": "Discover seasonal harvests."
-    ,"loginPointOrders": "Manage your pre-orders."
-    ,"loginPointFarmers": "Stay connected with local farmers."
-    ,"registerBrandHeading": "Grow Together. Trade Better."
-    ,"registerBrandDescription": "Join a growing community connecting local farmers with people who value fresh, quality harvests."
-    ,"registerPointFarmers": "Connect with local farmers."
-    ,"registerPointDiscover": "Discover seasonal harvests."
-    ,"registerPointPreorder": "Experience a smarter way to pre-order."
+    "googleFailed": "Google sign-in failed. {retry}",
+    "fullNamePlaceholder": "e.g., Rima Ahmed",
+    "farmNamePlaceholder": "e.g., Himsagar Farmers",
+    "backHome": "Back to Home",
+    "loginEyebrow": "Welcome back",
+    "loginBrandHeading": "Your Harvest Journey Continues.",
+    "loginBrandDescription": "Sign in to explore seasonal harvests, manage your orders, and stay connected with the farmers who grow your food.",
+    "loginPointDiscover": "Discover seasonal harvests.",
+    "loginPointOrders": "Manage your pre-orders.",
+    "loginPointFarmers": "Stay connected with local farmers.",
+    "registerBrandHeading": "Grow Together. Trade Better.",
+    "registerBrandDescription": "Join a growing community connecting local farmers with people who value fresh, quality harvests.",
+    "registerPointFarmers": "Connect with local farmers.",
+    "registerPointDiscover": "Discover seasonal harvests.",
+    "registerPointPreorder": "Experience a smarter way to pre-order."
   },
   "forms": {
     "searchHarvests": "Search harvests…",
@@ -231,6 +234,7 @@
     "exploreAllCrops": "Explore All Crops",
     "loadingCrops": "Loading seasonal crops",
     "cropsEmpty": "Seasonal crops will appear here as soon as they are added to the catalogue.",
+    "cropAlt": "{name}, {season}",
     "journeyKicker": "A journey of freshness",
     "fieldsToTable": "From Our Fields to Your Table.",
     "journeyDescription": "Every product has a journey. Discover how your pre-order connects you with local farmers and their seasonal harvests.",
@@ -262,11 +266,18 @@
     "storiesComing": "Buyer stories are on their way",
     "storiesComingDescription": "Once pre-orders are delivered, real buyer stories will live here.",
     "browseBatches": "Browse Harvests",
+    "viewDetails": "View Details",
     "faqKicker": "Need a little help?",
     "faqHeading": "Got Questions? We’ve Got Answers.",
     "faqDescription": "Everything you need to know about ordering seasonal harvests, payments, farmers, and delivery through KrishiHaat.",
     "stillQuestions": "Still have questions?",
     "supportDescription": "KrishiHaat doesn’t offer live chat or direct messaging yet. For order questions, your buyer dashboard always shows the latest status.",
+    "testimonials": {
+      "mock-featured": "I ordered mango in kilograms weeks before the harvest and paid in full. When the harvest date came, I knew exactly which farm it came from — that kind of transparency is rare.",
+      "mock-supporting-1": "The price breakup was clear before I paid — quantity, price per kilo and delivery charge. No middlemen, and the vegetables actually tasted like they were just picked.",
+      "mock-supporting-2": "I liked seeing the harvest date and the farmer group on the listing itself. Ordering before harvest made me feel connected to where my food actually comes from."
+    },
+    "ratedOutOf": "Rated {rating} out of 5",
     "faq": {
       "what-is-krishihaat": {
         "question": "What is KrishiHaat?",
@@ -324,6 +335,7 @@
     "deliveryCharge": "Delivery charge",
     "stock": "Stock",
     "kgLeft": "{count} kg left",
+    "kgAvailable": "{count} kg available",
     "byFarm": "by {farm}",
     "imageAlt": "{crop} harvest from {farm}",
     "perKg": "per kg",

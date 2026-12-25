@@ -3,6 +3,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import { motion, useReducedMotion } from "motion/react";
+import { useTranslations } from "next-intl";
 import type { SeasonalCrop } from "./crop-types";
 
 export function CropCard({
@@ -13,6 +14,19 @@ export function CropCard({
   index: number;
 }) {
   const reduceMotion = useReducedMotion() ?? false;
+  const t = useTranslations("crops");
+  const tHome = useTranslations("home");
+  const categoryKeys: Record<string, string> = {
+    Fruit: "fruit",
+    Vegetable: "vegetable",
+    "Rice & Grain": "riceGrain",
+    Fish: "fish",
+    "Honey & Dairy": "honeyDairy",
+    Spice: "spice",
+  };
+  const category = categoryKeys[crop.category]
+    ? t(categoryKeys[crop.category])
+    : crop.category;
 
   return (
     <motion.li
@@ -33,7 +47,10 @@ export function CropCard({
         <div className="relative h-24 w-full overflow-hidden bg-sand sm:h-28">
           <Image
             src={crop.image}
-            alt={crop.alt}
+            alt={tHome("cropAlt", {
+              name: crop.name,
+              season: crop.harvestPeriod ?? "",
+            })}
             fill
             sizes="(min-width: 1024px) 300px, (min-width: 768px) 33vw, 50vw"
             className="object-cover transition-transform duration-300 group-hover:scale-[1.03] motion-reduce:transition-none"
@@ -45,8 +62,8 @@ export function CropCard({
           </span>
           <span className="mt-0.5 block truncate text-[11px] text-muted-foreground sm:text-xs">
             {crop.harvestPeriod
-              ? `${crop.category} · ${crop.harvestPeriod}`
-              : crop.category}
+              ? `${category} · ${crop.harvestPeriod}`
+              : category}
           </span>
         </span>
       </Link>

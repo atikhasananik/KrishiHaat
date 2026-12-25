@@ -54,7 +54,10 @@
     "inactive": "নিষ্ক্রিয়",
     "verified": "যাচাইকৃত",
     "unverified": "যাচাই হয়নি",
-    "refundPending": "ফেরত অপেক্ষমাণ"
+    "refundPending": "ফেরত অপেক্ষমাণ",
+    "noReviewsYet": "এখনো কোনো রিভিউ নেই",
+    "farmRating": "{count}টি রিভিউ থেকে খামারের রেটিং {rating} / ৫",
+    "reviewCount": "{count}টি রিভিউ"
   },
   "dashboardNavigation": {
     "overview": "সারসংক্ষেপ",
@@ -122,21 +125,21 @@
     "googleEmailUnverified": "সাইন ইন করার আগে আপনার Google অ্যাকাউন্টের ইমেইল যাচাই করতে হবে।",
     "googleAccountLinked": "এই Google অ্যাকাউন্টটি অন্য KrishiHaat অ্যাকাউন্টের সঙ্গে যুক্ত।",
     "googleNotConfigured": "সার্ভারে Google সাইন-ইন কনফিগার করা নেই। ইমেইল ও পাসওয়ার্ড ব্যবহার করুন অথবা সহায়তায় যোগাযোগ করুন।",
-    "googleFailed": "Google সাইন-ইন ব্যর্থ হয়েছে। {retry}"
-    ,"fullNamePlaceholder": "যেমন: রিমা আহমেদ"
-    ,"farmNamePlaceholder": "যেমন: হিমসাগর কৃষক দল"
-    ,"backHome": "হোমে ফিরে যান"
-    ,"loginEyebrow": "আবার স্বাগতম"
-    ,"loginBrandHeading": "আপনার ফসলের যাত্রা চলুক অবিরাম।"
-    ,"loginBrandDescription": "মৌসুমি ফসল খুঁজতে, অর্ডার পরিচালনা করতে এবং আপনার খাদ্য উৎপাদনকারী কৃষকদের সঙ্গে যুক্ত থাকতে সাইন ইন করুন।"
-    ,"loginPointDiscover": "মৌসুমি ফসল খুঁজুন।"
-    ,"loginPointOrders": "আপনার প্রি-অর্ডার পরিচালনা করুন।"
-    ,"loginPointFarmers": "স্থানীয় কৃষকদের সঙ্গে যুক্ত থাকুন।"
-    ,"registerBrandHeading": "একসঙ্গে এগিয়ে চলি, আরও ভালো বাণিজ্য করি।"
-    ,"registerBrandDescription": "তাজা ও মানসম্পন্ন ফসলের মূল্য দেন এমন মানুষের সঙ্গে স্থানীয় কৃষকদের যুক্ত করা ক্রমবর্ধমান কমিউনিটিতে যোগ দিন।"
-    ,"registerPointFarmers": "স্থানীয় কৃষকদের সঙ্গে যুক্ত হন।"
-    ,"registerPointDiscover": "মৌসুমি ফসল খুঁজুন।"
-    ,"registerPointPreorder": "আরও স্মার্ট উপায়ে প্রি-অর্ডার করুন।"
+    "googleFailed": "Google সাইন-ইন ব্যর্থ হয়েছে। {retry}",
+    "fullNamePlaceholder": "যেমন: রিমা আহমেদ",
+    "farmNamePlaceholder": "যেমন: হিমসাগর কৃষক দল",
+    "backHome": "হোমে ফিরে যান",
+    "loginEyebrow": "আবার স্বাগতম",
+    "loginBrandHeading": "আপনার ফসলের যাত্রা চলুক অবিরাম।",
+    "loginBrandDescription": "মৌসুমি ফসল খুঁজতে, অর্ডার পরিচালনা করতে এবং আপনার খাদ্য উৎপাদনকারী কৃষকদের সঙ্গে যুক্ত থাকতে সাইন ইন করুন।",
+    "loginPointDiscover": "মৌসুমি ফসল খুঁজুন।",
+    "loginPointOrders": "আপনার প্রি-অর্ডার পরিচালনা করুন।",
+    "loginPointFarmers": "স্থানীয় কৃষকদের সঙ্গে যুক্ত থাকুন।",
+    "registerBrandHeading": "একসঙ্গে এগিয়ে চলি, আরও ভালো বাণিজ্য করি।",
+    "registerBrandDescription": "তাজা ও মানসম্পন্ন ফসলের মূল্য দেন এমন মানুষের সঙ্গে স্থানীয় কৃষকদের যুক্ত করা ক্রমবর্ধমান কমিউনিটিতে যোগ দিন।",
+    "registerPointFarmers": "স্থানীয় কৃষকদের সঙ্গে যুক্ত হন।",
+    "registerPointDiscover": "মৌসুমি ফসল খুঁজুন।",
+    "registerPointPreorder": "আরও স্মার্ট উপায়ে প্রি-অর্ডার করুন।"
   },
   "forms": {
     "searchHarvests": "ফসল খুঁজুন…",
@@ -231,6 +234,7 @@
     "exploreAllCrops": "সব ফসল দেখুন",
     "loadingCrops": "মৌসুমি ফসল লোড হচ্ছে",
     "cropsEmpty": "ক্যাটালগে যোগ করা হলে মৌসুমি ফসল এখানে দেখা যাবে।",
+    "cropAlt": "{name}, {season}",
     "journeyKicker": "সতেজতার যাত্রা",
     "fieldsToTable": "আমাদের মাঠ থেকে আপনার টেবিলে।",
     "journeyDescription": "প্রতিটি পণ্যেরই একটি যাত্রা আছে। আপনার প্রি-অর্ডার কীভাবে আপনাকে স্থানীয় কৃষক ও তাঁদের মৌসুমি ফসলের সঙ্গে যুক্ত করে তা জানুন।",
@@ -262,11 +266,18 @@
     "storiesComing": "ক্রেতাদের গল্প শিগগির আসছে",
     "storiesComingDescription": "প্রি-অর্ডার ডেলিভারি শুরু হলে প্রকৃত ক্রেতাদের গল্প এখানে থাকবে।",
     "browseBatches": "ফসল দেখুন",
+    "viewDetails": "বিস্তারিত দেখুন",
     "faqKicker": "একটু সহায়তা দরকার?",
     "faqHeading": "প্রশ্ন আছে? উত্তরও আছে।",
     "faqDescription": "KrishiHaat-এর মাধ্যমে মৌসুমি ফসল অর্ডার, পেমেন্ট, কৃষক ও ডেলিভারি সম্পর্কে প্রয়োজনীয় তথ্য।",
     "stillQuestions": "এখনও প্রশ্ন আছে?",
     "supportDescription": "KrishiHaat-এ এখনো লাইভ চ্যাট বা সরাসরি বার্তার সুবিধা নেই। অর্ডার সম্পর্কে জানতে ক্রেতা ড্যাশবোর্ডে সর্বশেষ অবস্থা দেখুন।",
+    "testimonials": {
+      "mock-featured": "ফসল কাটার কয়েক সপ্তাহ আগে আমি কেজি হিসেবে আম প্রি-অর্ডার করে সম্পূর্ণ দাম পরিশোধ করেছি। ফসল কাটার সময় আমি ঠিক কোন খামার থেকে এসেছে তা জানতাম — এই স্বচ্ছতা বিরল।",
+      "mock-supporting-1": "পেমেন্টের আগে দাম ভেঙে দেখানো হয়েছিল—পরিমাণ, প্রতি কেজির দাম ও ডেলিভারি চার্জ। মধ্যস্বত্বভোগী নেই এবং সবজি সত্যিই সদ্য তোলার মতো স্বাদ ছিল।",
+      "mock-supporting-2": "তালিকায় ফসল কাটার তারিখ ও কৃষক দলের নাম দেখে আমি পছন্দ করেছি। ফসল কাটার আগে অর্ডার করায় আমার খাবারের উৎসের সঙ্গে নিজের সংযোগ অনুভূত হয়েছে।"
+    },
+    "ratedOutOf": "৫-এর মধ্যে রেটিং {rating}",
     "faq": {
       "what-is-krishihaat": {
         "question": "KrishiHaat কী?",
@@ -324,6 +335,7 @@
     "deliveryCharge": "ডেলিভারি চার্জ",
     "stock": "মজুত",
     "kgLeft": "{count} কেজি বাকি",
+    "kgAvailable": "{count} কেজি উপলব্ধ",
     "byFarm": "{farm}-এর",
     "imageAlt": "{farm} থেকে {crop} ফসল",
     "perKg": "প্রতি কেজি",

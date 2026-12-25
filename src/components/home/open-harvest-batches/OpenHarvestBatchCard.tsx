@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { useLocale, useTranslations } from "next-intl";
 import { CalendarDays, MapPin, Sprout } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -11,17 +12,31 @@ import { formatBdt, formatDate } from "@/lib/dashboard/format";
 import type { Batch } from "@/lib/api/batches";
 import { OpenHarvestBatchImage } from "./OpenHarvestBatchImage";
 import { FarmRating } from "@/components/batches/farm-rating";
+import { INTL_LOCALES } from "@/i18n/config";
 
 export function OpenHarvestBatchCard({ batch }: { batch: Batch }) {
+  const t = useTranslations("home");
+  const tBatches = useTranslations("batches");
+  const tCrops = useTranslations("crops");
+  const locale = useLocale();
+  const formats = INTL_LOCALES[locale === "bn" ? "bn" : "en"];
+  const categoryKey: Record<string, string> = {
+    Fruit: "fruit",
+    Vegetable: "vegetable",
+    "Rice & Grain": "riceGrain",
+    Fish: "fish",
+    "Honey & Dairy": "honeyDairy",
+    Spice: "spice",
+  };
   return (
     <Card className="h-full gap-0 rounded-2xl bg-card p-0 ring-1 ring-line transition-shadow duration-200 hover:shadow-md motion-reduce:transition-none">
       <div className="relative aspect-[4/3] overflow-hidden bg-sand">
         <OpenHarvestBatchImage
           src={batch.image}
-          alt={`${batch.cropName} harvest from ${batch.farmName}`}
+          alt={tBatches("imageAlt", { crop: batch.cropName, farm: batch.farmName })}
         />
         <Badge className="absolute top-3 left-3 border border-line bg-card/95 text-brand-900">
-          {batch.category}
+          {categoryKey[batch.category] ? tCrops(categoryKey[batch.category]) : batch.category}
         </Badge>
       </div>
 
@@ -62,17 +77,17 @@ export function OpenHarvestBatchCard({ batch }: { batch: Batch }) {
               className="size-4 shrink-0 text-brand-700"
               strokeWidth={1.8}
             />
-            <span className="truncate">{formatDate(batch.harvestDate)}</span>
+            <span className="truncate">{formatDate(batch.harvestDate, formats.date)}</span>
           </p>
         </div>
 
         <div className="mt-auto flex flex-wrap items-end justify-between gap-3 pt-5">
           <p className="min-w-0">
             <span className="block text-xs text-muted-foreground">
-              Price per kg
+              {tBatches("perKg")}
             </span>
             <span className="mt-0.5 block whitespace-nowrap text-xl font-semibold text-brand-900 tabular-nums">
-              {formatBdt(batch.pricePerKg)}
+              {formatBdt(batch.pricePerKg, formats.number)}
               <span className="text-sm font-normal text-muted-foreground">
                 /kg
               </span>
@@ -82,7 +97,7 @@ export function OpenHarvestBatchCard({ batch }: { batch: Batch }) {
             variant="outline"
             className="h-auto shrink-0 border-brand-900/20 bg-brand-100/60 px-2.5 py-1 text-brand-900"
           >
-            {batch.availableKg} kg available
+            {tBatches("kgAvailable", { count: batch.availableKg })}
           </Badge>
         </div>
 
@@ -91,7 +106,7 @@ export function OpenHarvestBatchCard({ batch }: { batch: Batch }) {
           render={<Link href={`/batches/${batch._id}`} />}
           className="mt-5 h-11 w-full bg-primary text-[15px] font-semibold text-white hover:bg-brand-950"
         >
-          View Details
+          {t("viewDetails")}
         </Button>
       </CardContent>
     </Card>
