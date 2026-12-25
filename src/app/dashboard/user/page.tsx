@@ -165,17 +165,17 @@ export default function BuyerDashboardPage() {
               Coming to you next
             </h2>
           </div>
-          <ul className="grid gap-3 sm:grid-cols-3">
+          <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
             {upcoming.map((order) => (
               <li
                 key={order._id}
-                className="rounded-2xl border border-line bg-card p-4"
+                className="min-w-0 rounded-2xl border border-line bg-card p-4"
               >
                 <div className="flex items-start gap-3">
                   <RemoteImage
                     src={order.image}
                     alt={order.batchTitle}
-                    className="size-11 shrink-0 rounded-lg"
+                    className="size-10 shrink-0 rounded-lg sm:size-11"
                   />
                   <div className="min-w-0 flex-1">
                     <p className="truncate text-sm font-semibold text-ink">
@@ -185,7 +185,7 @@ export default function BuyerDashboardPage() {
                       {order.farmName} · {order.quantityKg} kg
                     </p>
                   </div>
-                  <StatusBadge status={order.status} />
+                  <StatusBadge status={order.status} className="shrink-0" />
                 </div>
                 <p className="mt-3 text-xs text-muted-foreground">
                   Harvests{" "}
