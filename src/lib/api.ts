@@ -17,3 +17,4 @@ export * from "./api/stats";
 export * from "./api/orders";
 export * from "./api/payments";
 export * from "./api/reviews";
+export * from "./api/notifications";

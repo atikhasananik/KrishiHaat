@@ -1,5 +1,6 @@
 import { DesktopNavigation } from "./DesktopNavigation";
 import { AuthNav } from "@/components/auth/AuthNav";
+import { NotificationBell } from "@/components/notifications/notification-bell";
 import { NavbarLogo } from "./NavbarLogo";
 import { ThemeToggle } from "./ThemeToggle";
 
@@ -22,6 +23,7 @@ export function Navbar() {
         <DesktopNavigation className="hidden flex-1 items-center justify-center md:flex" />
         <div className="ml-auto flex items-center gap-1">
           <ThemeToggle />
+          <NotificationBell />
           <AuthNav />
         </div>
       </div>
