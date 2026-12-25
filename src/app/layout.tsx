@@ -1,5 +1,13 @@
 import type { Metadata } from "next";
-import { DM_Sans, Sora } from "next/font/google";
+import { cookies } from "next/headers";
+import { DM_Sans, Noto_Sans_Bengali, Sora } from "next/font/google";
+import { NextIntlClientProvider } from "next-intl";
+import { getMessages } from "next-intl/server";
+import {
+  DEFAULT_LOCALE,
+  isLocale,
+  LOCALE_COOKIE,
+} from "@/i18n/config";
 import { NotificationProvider } from "@/components/notifications/notification-provider";
 import { WishlistProvider } from "@/components/wishlist/wishlist-provider";
 import { SmoothScrollProvider } from "@/components/providers/SmoothScrollProvider";
@@ -23,6 +31,13 @@ const sora = Sora({
   variable: "--font-display",
   subsets: ["latin"],
   weight: ["600", "700"],
+});
+
+/** Bengali fallback (ADR-018): glyphs Sora/DM Sans lack fall through to this. */
+const notoBengali = Noto_Sans_Bengali({
+  variable: "--font-bn",
+  subsets: ["bengali"],
+  weight: ["400", "500", "600", "700"],
 });
 
 export const metadata: Metadata = {
@@ -53,19 +68,34 @@ export const metadata: Metadata = {
   },
 };
 
-export default function RootLayout({ children }: LayoutProps<"/">) {
+export default async function RootLayout({
+  children,
+}: LayoutProps<"/">) {
+  // Cookie-based locale (ADR-018): same source next-intl reads, so the
+  // lang attribute and client messages always agree (no hydration drift).
+  const cookieStore = await cookies();
+  const rawLocale = cookieStore.get(LOCALE_COOKIE)?.value;
+  const locale = isLocale(rawLocale) ? rawLocale : DEFAULT_LOCALE;
+  const messages = await getMessages({ locale });
+
   return (
-    <html lang="en" className="h-full antialiased" suppressHydrationWarning>
+    <html
+      lang={locale}
+      className="h-full antialiased"
+      suppressHydrationWarning
+    >
       <body
-        className={`${dmSans.variable} ${sora.variable} flex min-h-full flex-col font-sans antialiased`}
+        className={`${dmSans.variable} ${sora.variable} ${notoBengali.variable} flex min-h-full flex-col font-sans antialiased`}
       >
-        <ThemeProvider>
-          <NotificationProvider>
-            <WishlistProvider>
-              <SmoothScrollProvider>{children}</SmoothScrollProvider>
-            </WishlistProvider>
-          </NotificationProvider>
-        </ThemeProvider>
+        <NextIntlClientProvider locale={locale} messages={messages}>
+          <ThemeProvider>
+            <NotificationProvider>
+              <WishlistProvider>
+                <SmoothScrollProvider>{children}</SmoothScrollProvider>
+              </WishlistProvider>
+            </NotificationProvider>
+          </ThemeProvider>
+        </NextIntlClientProvider>
       </body>
     </html>
   );

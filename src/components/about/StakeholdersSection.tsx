@@ -1,4 +1,5 @@
 import { ShieldCheck, ShoppingBag, Sprout } from "lucide-react";
+import { useTranslations } from "next-intl";
 import {
   Card,
   CardContent,
@@ -6,56 +7,41 @@ import {
 import { Reveal } from "./Reveal";
 import { SectionHeading } from "./SectionHeading";
 
-const STAKEHOLDERS = [
-  {
-    title: "Buyers",
-    description:
-      "Discover upcoming harvests and order produce closer to its source.",
-    Icon: ShoppingBag,
-    responsibilities: [
-      "Compare crops, districts, dates, and prices.",
-      "Pre-order quantities by kilogram and pay online.",
-      "Track orders and review payment history.",
-    ],
-  },
-  {
-    title: "Farm operators",
-    description:
-      "Represent farming groups and make upcoming harvests visible to buyers.",
-    Icon: Sprout,
-    responsibilities: [
-      "Complete platform verification before publishing batches.",
-      "Manage batch details, quantities, and pricing.",
-      "Follow orders through fulfilment.",
-    ],
-  },
-  {
-    title: "Platform administration",
-    description:
-      "Maintain the platform’s crop information and operator trust gate.",
-    Icon: ShieldCheck,
-    responsibilities: [
-      "Manage the crop catalogue.",
-      "Verify farm operators.",
-      "Monitor users, batches, and transactions.",
-    ],
-  },
-];
-
 export function StakeholdersSection() {
+  const t = useTranslations("about");
+  const stakeholders = [
+    {
+      title: t("buyers"),
+      description: t("buyersDescription"),
+      Icon: ShoppingBag,
+      responsibilities: t.raw("buyerResponsibilities") as string[],
+    },
+    {
+      title: t("operators"),
+      description: t("operatorsDescription"),
+      Icon: Sprout,
+      responsibilities: t.raw("operatorResponsibilities") as string[],
+    },
+    {
+      title: t("admins"),
+      description: t("adminsDescription"),
+      Icon: ShieldCheck,
+      responsibilities: t.raw("adminResponsibilities") as string[],
+    },
+  ];
   return (
     <section aria-labelledby="stakeholders-heading" className="bg-card">
       <div className="mx-auto w-full max-w-7xl px-4 py-16 md:px-6 lg:py-24 xl:px-8">
         <Reveal>
           <SectionHeading
             id="stakeholders-heading"
-            title="A marketplace built around three roles."
-            description="Each part of the platform has a clear job in bringing an upcoming harvest to the people who want it."
+            title={t("stakeholdersTitle")}
+            description={t("stakeholdersDescription")}
           />
         </Reveal>
 
         <div className="mt-10 grid gap-5 md:grid-cols-3">
-          {STAKEHOLDERS.map(
+          {stakeholders.map(
             ({ title, description, Icon, responsibilities }, index) => (
               <Reveal key={title} delay={index * 0.05} className="h-full">
                 <Card className="h-full rounded-2xl bg-background ring-line/80">

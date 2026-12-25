@@ -6,66 +6,33 @@ import {
   Sprout,
   type LucideIcon,
 } from "lucide-react";
+import { useTranslations } from "next-intl";
 import { Reveal } from "./Reveal";
 import { SectionHeading } from "./SectionHeading";
 
-const BENEFITS: {
-  title: string;
-  description: string;
-  Icon: LucideIcon;
-}[] = [
-  {
-    title: "Closer to the source",
-    description:
-      "See the farm and district associated with an upcoming harvest batch.",
-    Icon: Sprout,
-  },
-  {
-    title: "Plan around a harvest",
-    description:
-      "Reserve produce before it is picked, based on the batch’s harvest date.",
-    Icon: ClipboardCheck,
-  },
-  {
-    title: "Know the batch details",
-    description:
-      "Review crop, location, harvest date, price per kilogram, and availability.",
-    Icon: MapPin,
-  },
-  {
-    title: "Verified operators",
-    description:
-      "Operators are verified by platform administration before they can publish batches.",
-    Icon: BadgeCheck,
-  },
-  {
-    title: "Payment validation",
-    description:
-      "Stripe payments are verified before the order is confirmed.",
-    Icon: CreditCard,
-  },
-  {
-    title: "Order status updates",
-    description:
-      "Follow an order as its batch moves through dispatch and delivery.",
-    Icon: ClipboardCheck,
-  },
-];
-
 export function BenefitsSection() {
+  const t = useTranslations("about");
+  const benefits: { title: string; description: string; Icon: LucideIcon }[] = [
+    { title: t("benefitCloser"), description: t("benefitCloserDescription"), Icon: Sprout },
+    { title: t("benefitPlan"), description: t("benefitPlanDescription"), Icon: ClipboardCheck },
+    { title: t("benefitDetails"), description: t("benefitDetailsDescription"), Icon: MapPin },
+    { title: t("benefitVerified"), description: t("benefitVerifiedDescription"), Icon: BadgeCheck },
+    { title: t("benefitPayment"), description: t("benefitPaymentDescription"), Icon: CreditCard },
+    { title: t("benefitStatus"), description: t("benefitStatusDescription"), Icon: ClipboardCheck },
+  ];
   return (
     <section aria-labelledby="benefits-heading" className="bg-background">
       <div className="mx-auto w-full max-w-7xl px-4 py-16 md:px-6 lg:py-24 xl:px-8">
         <Reveal>
           <SectionHeading
             id="benefits-heading"
-            title="Why choose KrishiHaat?"
-            description="Clear information and a pre-order flow bring buyers and farming communities closer to the same harvest."
+            title={t("benefitsTitle")}
+            description={t("benefitsDescription")}
           />
         </Reveal>
 
         <div className="mt-10 grid gap-x-8 sm:grid-cols-2 lg:grid-cols-3">
-          {BENEFITS.map(({ title, description, Icon }, index) => (
+          {benefits.map(({ title, description, Icon }, index) => (
             <Reveal key={title} delay={(index % 3) * 0.05}>
               <article className="h-full border-t border-line py-6">
                 <Icon

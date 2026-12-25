@@ -1,26 +1,26 @@
 import Image from "next/image";
 import Link from "next/link";
+import { useTranslations } from "next-intl";
 import { Button } from "@/components/ui/button";
 import { Reveal } from "./Reveal";
 
 export function AboutHero() {
+  const t = useTranslations("about");
   return (
     <section aria-labelledby="about-title" className="bg-background">
       <div className="mx-auto grid w-full max-w-7xl items-center gap-10 px-4 py-14 sm:py-16 md:px-6 lg:grid-cols-[0.92fr_1.08fr] lg:gap-16 lg:py-24 xl:px-8">
         <Reveal>
           <p className="text-sm font-semibold text-brand-700">
-            Our story at KrishiHaat
+            {t("storyKicker")}
           </p>
           <h1
             id="about-title"
             className="font-display mt-4 max-w-[13ch] text-4xl leading-[1.12] font-semibold tracking-[-0.03em] text-brand-900 sm:text-5xl lg:text-[3.5rem] xl:text-6xl"
           >
-            Bringing the Harvest Closer to Home.
+            {t("heroTitle")}
           </h1>
           <p className="mt-6 max-w-xl text-base leading-relaxed text-muted-foreground sm:text-lg sm:leading-8">
-            KrishiHaat connects verified farming communities directly with
-            buyers through a harvest pre-order marketplace. Discover upcoming
-            harvests, reserve what you need, and buy closer to the source.
+            {t("heroDescription")}
           </p>
           <div className="mt-8 flex flex-wrap gap-3">
             <Button
@@ -28,7 +28,7 @@ export function AboutHero() {
               render={<Link href="/batches" />}
               className="min-h-11 px-5"
             >
-              Explore harvests
+              {t("exploreHarvests")}
             </Button>
             <Button
               size="lg"
@@ -36,7 +36,7 @@ export function AboutHero() {
               render={<Link href="#how-it-works" />}
               className="min-h-11 px-5"
             >
-              How it works
+              {t("howItWorks")}
             </Button>
           </div>
         </Reveal>
@@ -45,7 +45,7 @@ export function AboutHero() {
           <figure className="group relative aspect-[16/10] overflow-hidden rounded-3xl ring-1 ring-brand-900/10 md:aspect-[4/3]">
             <Image
               src="/images/krishihaat-hero.webp"
-              alt="A farmer holding a basket of freshly harvested vegetables"
+              alt={t("heroAlt")}
               fill
               preload
               sizes="(min-width: 1024px) 52vw, 100vw"

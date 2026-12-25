@@ -7,6 +7,7 @@ import {
   UserMenu,
   type NavbarUser,
 } from "@/components/layout/navbar/UserMenu";
+import { LanguageSwitcher } from "@/components/i18n/language-switcher";
 import { NotificationBell } from "@/components/notifications/notification-bell";
 import { ThemeToggle } from "@/components/layout/navbar/ThemeToggle";
 import {
@@ -42,6 +43,7 @@ export function DashboardHeader({
         <DashboardBreadcrumb role={role} />
       </div>
       <div className="ml-auto flex items-center gap-2">
+        <LanguageSwitcher />
         <NotificationBell />
         <ThemeToggle className="text-ink" />
         <UserMenu

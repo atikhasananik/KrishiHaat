@@ -1,5 +1,5 @@
 import { Badge } from "@/components/ui/badge";
-import { humanizeStatus } from "@/lib/dashboard/format";
+import { useTranslations } from "next-intl";
 import { cn } from "@/lib/utils";
 
 /**
@@ -30,6 +30,26 @@ const STATUS_STYLES: Record<string, string> = {
   refund_pending: "bg-refund-soft text-refund",
 };
 
+const STATUS_KEYS: Record<string, string> = {
+  open: "open",
+  sold_out: "soldOut",
+  confirmed: "confirmed",
+  paid: "paid",
+  delivered: "delivered",
+  valid: "paid",
+  validated: "paid",
+  active: "active",
+  verified: "verified",
+  pending: "pending",
+  unpaid: "unpaid",
+  dispatched: "dispatched",
+  cancelled: "cancelled",
+  failed: "failed",
+  inactive: "inactive",
+  unverified: "unverified",
+  refund_pending: "refundPending",
+};
+
 export function StatusBadge({
   status,
   className,
@@ -38,6 +58,7 @@ export function StatusBadge({
   className?: string;
 }) {
   const key = status.toLowerCase();
+  const t = useTranslations("common");
   return (
     <Badge
       variant="secondary"
@@ -47,7 +68,7 @@ export function StatusBadge({
         className,
       )}
     >
-      {humanizeStatus(status)}
+      {STATUS_KEYS[key] ? t(STATUS_KEYS[key]) : status.replace(/_/g, " ")}
     </Badge>
   );
 }

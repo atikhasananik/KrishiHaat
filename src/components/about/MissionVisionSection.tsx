@@ -1,23 +1,14 @@
 import { Compass, Sprout } from "lucide-react";
+import { useTranslations } from "next-intl";
 import { Reveal } from "./Reveal";
 import { SectionHeading } from "./SectionHeading";
 
-const PURPOSES = [
-  {
-    title: "Our mission",
-    description:
-      "Make farm-to-home trade more direct and transparent by helping farming communities connect with buyers before harvest.",
-    Icon: Sprout,
-  },
-  {
-    title: "Our vision",
-    description:
-      "Build a more connected agricultural marketplace where farmer groups can plan around demand and buyers discover fresh produce closer to its source.",
-    Icon: Compass,
-  },
-];
-
 export function MissionVisionSection() {
+  const t = useTranslations("about");
+  const purposes = [
+    { title: t("mission"), description: t("missionDescription"), Icon: Sprout },
+    { title: t("vision"), description: t("visionDescription"), Icon: Compass },
+  ];
   return (
     <section
       aria-labelledby="purpose-heading"
@@ -27,14 +18,14 @@ export function MissionVisionSection() {
         <Reveal>
           <SectionHeading
             id="purpose-heading"
-            title="A clearer connection, before harvest."
-            description="A marketplace shaped around the people who grow food and the people who bring it home."
+            title={t("purposeTitle")}
+            description={t("purposeDescription")}
             tone="light"
           />
         </Reveal>
 
         <div className="mt-12 grid gap-10 sm:grid-cols-2 sm:gap-12">
-          {PURPOSES.map(({ title, description, Icon }, index) => (
+          {purposes.map(({ title, description, Icon }, index) => (
             <Reveal key={title} delay={index * 0.06}>
               <article className="h-full border-t border-cream/20 pt-6">
                 <Icon

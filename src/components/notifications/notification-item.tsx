@@ -25,8 +25,8 @@ const TYPE_ICON: Record<NotificationType, LucideIcon> = {
   WISHLIST_SAVED: Heart,
 };
 
-/** "3 minutes ago", "yesterday"… — Intl.RelativeTimeFormat, en locale. */
-export function formatRelativeTime(value: string): string {
+/** "3 minutes ago", "yesterday"… — Intl.RelativeTimeFormat (locale-aware). */
+export function formatRelativeTime(value: string, locale = "en"): string {
   const date = new Date(value);
   if (Number.isNaN(date.getTime())) return "";
   const seconds = Math.round((date.getTime() - Date.now()) / 1000);
@@ -38,13 +38,13 @@ export function formatRelativeTime(value: string): string {
     ["hour", 60 * 60],
     ["minute", 60],
   ];
-  const formatter = new Intl.RelativeTimeFormat("en", { numeric: "auto" });
+  const formatter = new Intl.RelativeTimeFormat(locale, { numeric: "auto" });
   for (const [unit, unitSeconds] of units) {
     if (Math.abs(seconds) >= unitSeconds) {
       return formatter.format(Math.round(seconds / unitSeconds), unit);
     }
   }
-  return "just now";
+  return locale.startsWith("bn") ? "এখনই" : "just now";
 }
 
 /**

@@ -2,6 +2,7 @@
 
 import * as React from "react";
 import { useRouter } from "next/navigation";
+import { useTranslations } from "next-intl";
 import { Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { signIn, useSession } from "@/lib/auth/auth-client";
@@ -20,6 +21,7 @@ import { PasswordInput } from "./PasswordInput";
  * (FR-AUTH-05/AC-003.2 — never reveal which field was wrong).
  */
 export function LoginForm() {
+  const t = useTranslations("auth");
   const router = useRouter();
   const { data: session, isPending, refetch } = useSession();
   const [email, setEmail] = React.useState("");
@@ -46,39 +48,36 @@ export function LoginForm() {
     const error = new URLSearchParams(window.location.search).get("error");
     if (!error || formError) return;
 
-    const retry = "Please try Google sign-in again.";
+    const retry = t("pleaseTryGoogleAgain");
     const messages: Record<string, string> = {
-      state_mismatch: `That Google sign-in expired or was already used. ${retry}`,
-      invalid_code: `Google returned an expired sign-in code. ${retry}`,
-      no_code: `Google sign-in did not finish. ${retry}`,
-      access_denied: "You cancelled Google sign-in.",
-      unable_to_get_user_info: `We couldn't read your Google profile. ${retry}`,
-      email_not_verified:
-        "Your Google account's email must be verified before signing in.",
-      account_already_linked_to_different_user:
-        "That Google account is linked to a different KrishiHaat account.",
-      oauth_provider_not_found:
-        "Google sign-in is not configured on the server. Use email and password or contact support.",
-      google: `Google sign-in failed. ${retry}`,
+      state_mismatch: t("googleExpired", { retry }),
+      invalid_code: t("googleCodeExpired", { retry }),
+      no_code: t("googleIncomplete", { retry }),
+      access_denied: t("googleCancelled"),
+      unable_to_get_user_info: t("googleProfileError", { retry }),
+      email_not_verified: t("googleEmailUnverified"),
+      account_already_linked_to_different_user: t("googleAccountLinked"),
+      oauth_provider_not_found: t("googleNotConfigured"),
+      google: t("googleFailed", { retry }),
     };
     // eslint-disable-next-line react-hooks/set-state-in-effect
-    setFormError(messages[error] ?? `Google sign-in failed (${error}). ${retry}`);
-  }, [formError]);
+    setFormError(messages[error] ?? t("googleFailed", { retry }));
+  }, [formError, t]);
 
   const handleSubmit = async () => {
     if (submitting) return;
     let invalid = false;
     if (!email.trim()) {
-      setEmailError("Email address is required.");
+      setEmailError(t("emailRequired"));
       invalid = true;
     } else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) {
-      setEmailError("Enter a valid email address.");
+      setEmailError(t("validEmail"));
       invalid = true;
     } else {
       setEmailError(undefined);
     }
     if (!password) {
-      setPasswordError("Password is required.");
+      setPasswordError(t("passwordRequired"));
       invalid = true;
     } else {
       setPasswordError(undefined);
@@ -94,7 +93,7 @@ export function LoginForm() {
     setSubmitting(false);
 
     if (error) {
-      setFormError("Email or password is incorrect.");
+      setFormError(t("incorrectCredentials"));
       return;
     }
 
@@ -117,7 +116,7 @@ export function LoginForm() {
     <div>
       <RegisterInput
         id="loginEmail"
-        label="Email Address"
+        label={t("emailAddress")}
         required
         type="email"
         autoComplete="email"
@@ -129,7 +128,7 @@ export function LoginForm() {
 
       <PasswordInput
         id="loginPassword"
-        label="Password"
+        label={t("password")}
         required
         error={passwordError}
         value={password}
@@ -155,10 +154,10 @@ export function LoginForm() {
               aria-hidden
               className="animate-spin motion-reduce:animate-none"
             />
-            Signing in…
+            {t("signingIn")}
           </>
         ) : (
-          "Sign In"
+          t("signIn")
         )}
       </Button>
     </div>

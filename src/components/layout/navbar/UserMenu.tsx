@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { Crown, LayoutDashboard, LogOut, UserRound } from "lucide-react";
+import { useTranslations } from "next-intl";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -25,10 +26,13 @@ export interface NavbarUser {
   role: NavbarRole;
 }
 
-const ROLE_LABEL: Record<NavbarRole, string> = {
-  user: "Buyer",
-  operator: "Operator",
-  admin: "Admin",
+const ROLE_LABEL_KEY: Record<
+  NavbarRole,
+  "roleBuyer" | "roleOperator" | "roleAdmin"
+> = {
+  user: "roleBuyer",
+  operator: "roleOperator",
+  admin: "roleAdmin",
 };
 
 /** One badge map for roles everywhere (COMPONENT-PLAN RoleBadge). */
@@ -39,11 +43,12 @@ export function RoleBadge({
   role: NavbarRole;
   superAdmin?: boolean;
 }) {
+  const t = useTranslations("common");
   if (superAdmin) {
     return (
       <Badge className="gap-1 bg-primary font-medium text-white hover:bg-primary">
         <Crown aria-hidden className="size-3" />
-        Super admin
+        {t("superAdmin")}
       </Badge>
     );
   }
@@ -57,7 +62,7 @@ export function RoleBadge({
         role === "user" && "bg-sand text-ink hover:bg-sand",
       )}
     >
-      {ROLE_LABEL[role]}
+      {t(ROLE_LABEL_KEY[role])}
     </Badge>
   );
 }
@@ -83,6 +88,7 @@ export function UserMenu({
   /** Rendered only where a profile route exists (dashboard). */
   profileHref?: string;
 }) {
+  const t = useTranslations("common");
   return (
     <DropdownMenu>
       <DropdownMenuTrigger
@@ -92,7 +98,7 @@ export function UserMenu({
             className="h-11 gap-2 rounded-full pr-3 pl-1 hover:bg-brand-100/70"
           />
         }
-        aria-label={`Account menu for ${user.name}`}
+        aria-label={t("accountMenu", { name: user.name })}
       >
         <Avatar className="size-9">
           {user.image ? <AvatarImage src={user.image} alt="" /> : null}
@@ -135,7 +141,7 @@ export function UserMenu({
             className="cursor-pointer px-2 py-2 text-[15px]"
           >
             <UserRound aria-hidden className="size-4" />
-            Profile
+            {t("profile")}
           </DropdownMenuItem>
         ) : null}
         <DropdownMenuItem
@@ -143,7 +149,7 @@ export function UserMenu({
           className="cursor-pointer px-2 py-2 text-[15px]"
         >
           <LayoutDashboard aria-hidden className="size-4" />
-          Dashboard
+          {t("dashboard")}
         </DropdownMenuItem>
         {onLogout ? (
           <DropdownMenuItem
@@ -152,7 +158,7 @@ export function UserMenu({
             className="cursor-pointer px-2 py-2 text-[15px]"
           >
             <LogOut aria-hidden className="size-4" />
-            Sign out
+            {t("logout")}
           </DropdownMenuItem>
         ) : null}
       </DropdownMenuContent>

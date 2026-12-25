@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { getTranslations } from "next-intl/server";
 import type { Metadata } from "next";
 import { RegisterForm } from "@/components/forms/RegisterForm";
 import { AuthBrandPanel } from "@/components/auth/AuthBrandPanel";
@@ -13,35 +14,33 @@ export const metadata: Metadata = buildPageMetadata({
   noIndex: true,
 });
 
-const registerBrandPanelProps = {
-  heading: "Grow Together. Trade Better.",
-  description:
-    "Join a growing community connecting local farmers with people who value fresh, quality harvests.",
-  points: [
-    "Connect with local farmers.",
-    "Discover seasonal harvests.",
-    "Experience a smarter way to pre-order.",
-  ],
-};
-
 /**
  * Registration page (P-07) — refined per owner direction: desktop
  * split-screen (branding panel ~42%, form panel ~58% capped at 560px),
  * with a "Back to Home" CTA at the top-left of the form panel.
  * Stacks on mobile (branding panel hidden).
  */
-export default function RegisterPage() {
+export default async function RegisterPage() {
+  const t = await getTranslations("auth");
+  const registerBrandPanelProps = {
+    heading: t("registerBrandHeading"),
+    description: t("registerBrandDescription"),
+    points: [
+      t("registerPointFarmers"),
+      t("registerPointDiscover"),
+      t("registerPointPreorder"),
+    ],
+  };
   return (
     <AuthSplitLayout
       left={<AuthBrandPanel {...registerBrandPanelProps} />}
       right={
         <>
           <h1 className="font-display mt-6 text-[24px] leading-[32px] font-semibold tracking-[-0.01em] text-brand-900 lg:text-[32px] lg:leading-[40px]">
-            Create your account
+            {t("registerTitle")}
           </h1>
           <p className="mt-2 text-sm text-muted-foreground">
-            Join KrishiHaat and become part of a smarter agricultural
-            marketplace.
+            {t("registerDescription")}
           </p>
 
           <div className="mt-8 rounded-2xl border border-line bg-card p-6 shadow-sm sm:p-8">
@@ -49,12 +48,12 @@ export default function RegisterPage() {
           </div>
 
           <p className="mt-6 text-center text-sm text-muted-foreground">
-            Already have an account?{" "}
+            {t("hasAccount")}{" "}
             <Link
               href="/login"
               className="font-medium text-brand-700 underline-offset-4 hover:underline"
             >
-              Sign in
+              {t("signInLink")}
             </Link>
           </p>
         </>

@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
+import { useTranslations } from "next-intl";
 import { PackageSearch, RefreshCw, Search, TriangleAlert } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -18,19 +19,27 @@ import { EmptyState } from "@/components/dashboard/shared/empty-state";
 import { cn } from "@/lib/utils";
 import { DISTRICTS } from "@/lib/districts";
 import {
-  ApiError,
   browseBatches,
   CROP_CATEGORIES,
   type BatchPage,
   type BrowseParams,
 } from "@/lib/api";
 
-const SORTS: { label: string; value: NonNullable<BrowseParams["sort"]> | "latest" }[] = [
-  { label: "Newest first", value: "latest" },
-  { label: "Price: low to high", value: "price-asc" },
-  { label: "Price: high to low", value: "price-desc" },
-  { label: "Harvest soonest", value: "harvest-asc" },
+const SORTS: { key: string; value: NonNullable<BrowseParams["sort"]> | "latest" }[] = [
+  { key: "newestFirst", value: "latest" },
+  { key: "priceLowHigh", value: "price-asc" },
+  { key: "priceHighLow", value: "price-desc" },
+  { key: "harvestSoonest", value: "harvest-asc" },
 ];
+
+const CATEGORY_KEYS: Record<string, string> = {
+  Fruit: "fruit",
+  Vegetable: "vegetable",
+  "Rice & Grain": "riceGrain",
+  Fish: "fish",
+  "Honey & Dairy": "honeyDairy",
+  Spice: "spice",
+};
 
 const DEFAULT_LIMIT = 9;
 
@@ -42,6 +51,10 @@ const DEFAULT_LIMIT = 9;
  * from the URL to keep it readable and shareable.
  */
 export function BatchesBrowser() {
+  const t = useTranslations("batches");
+  const tForms = useTranslations("forms");
+  const tCommon = useTranslations("common");
+  const tCrops = useTranslations("crops");
   const searchParams = useSearchParams();
   const router = useRouter();
   const pathname = usePathname();
@@ -67,7 +80,7 @@ export function BatchesBrowser() {
   }
 
   const [data, setData] = useState<BatchPage | null>(null);
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState(false);
   const [reloadKey, setReloadKey] = useState(0);
 
   // Loading is derived: a query state is "loading" until a fetch for
@@ -127,15 +140,11 @@ export function BatchesBrowser() {
         });
         if (!cancelled) {
           setData(result);
-          setError(null);
+          setError(false);
         }
       } catch (loadError) {
         if (!cancelled) {
-          setError(
-            loadError instanceof ApiError
-              ? loadError.message
-              : "Could not load harvests.",
-          );
+          setError(true);
         }
       } finally {
         if (!cancelled) setLoadedKey(fetchKey);
@@ -154,7 +163,7 @@ export function BatchesBrowser() {
   };
 
   const retry = () => {
-    setError(null);
+    setError(false);
     setReloadKey((key) => key + 1);
   };
 
@@ -172,8 +181,8 @@ export function BatchesBrowser() {
           <Input
             value={searchInput}
             onChange={(event) => setSearchInput(event.target.value)}
-            placeholder="Search by harvest, crop or farm"
-            aria-label="Search harvests"
+            placeholder={tForms("searchBatches")}
+            aria-label={tForms("searchHarvestLabel")}
             className="h-11 rounded-lg border-line bg-card pl-9 text-sm"
           />
         </div>
@@ -190,7 +199,7 @@ export function BatchesBrowser() {
                 : "border-line bg-card text-muted-foreground hover:border-brand-700/40 hover:text-brand-900",
             )}
           >
-            All crops
+            {tForms("allCrops")}
           </button>
           {CROP_CATEGORIES.map((option) => (
             <button
@@ -210,7 +219,7 @@ export function BatchesBrowser() {
                   : "border-line bg-card text-muted-foreground hover:border-brand-700/40 hover:text-brand-900",
               )}
             >
-              {option}
+              {tCrops(CATEGORY_KEYS[option])}
             </button>
           ))}
         </div>
@@ -225,11 +234,11 @@ export function BatchesBrowser() {
               })
             }
           >
-            <SelectTrigger className="h-9 w-44 bg-card" aria-label="Filter by district">
-              <SelectValue placeholder="All districts" />
+            <SelectTrigger className="h-9 w-44 bg-card" aria-label={tForms("filterByDistrict")}>
+              <SelectValue placeholder={tForms("allDistricts")} />
             </SelectTrigger>
             <SelectContent>
-              <SelectItem value="all">All districts</SelectItem>
+              <SelectItem value="all">{tForms("allDistricts")}</SelectItem>
               {DISTRICTS.map((option) => (
                 <SelectItem key={option} value={option}>
                   {option}
@@ -244,13 +253,13 @@ export function BatchesBrowser() {
               updateParams({ sort: value === "latest" ? null : value, page: null })
             }
           >
-            <SelectTrigger className="h-9 w-44 bg-card" aria-label="Sort harvests">
+            <SelectTrigger className="h-9 w-44 bg-card" aria-label={tForms("sortHarvests")}>
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
               {SORTS.map((option) => (
                 <SelectItem key={option.value} value={option.value}>
-                  {option.label}
+                  {tForms(option.key)}
                 </SelectItem>
               ))}
             </SelectContent>
@@ -262,12 +271,12 @@ export function BatchesBrowser() {
               onClick={clearAll}
               className="h-9 px-2 text-[13px] text-muted-foreground"
             >
-              Clear filters
+              {tCommon("clearFilters")}
             </Button>
           ) : null}
 
           <span className="ml-auto text-xs text-muted-foreground tabular-nums">
-            {loading ? "Loading…" : data ? `${data.total} harvests` : ""}
+            {loading ? tCommon("loading") : data ? t("resultCount", { count: data.total }) : ""}
           </span>
         </div>
       </div>
@@ -278,18 +287,18 @@ export function BatchesBrowser() {
             <TriangleAlert aria-hidden className="size-5 text-destructive" strokeWidth={1.7} />
           </span>
           <h2 className="font-display mt-4 text-base font-semibold text-brand-900">
-            Harvests didn&rsquo;t load
+            {t("harvestsFailed")}
           </h2>
-          <p className="mt-1.5 max-w-sm text-sm text-muted-foreground">{error}</p>
+          <p className="mt-1.5 max-w-sm text-sm text-muted-foreground">{t("couldNotLoad")}</p>
           <Button variant="outline" onClick={retry} className="mt-5 h-9 gap-1.5 text-[13px]">
             <RefreshCw aria-hidden className="size-3.5" />
-            Try again
+            {tCommon("tryAgain")}
           </Button>
         </div>
       ) : loading || !data ? (
         <div
           aria-busy="true"
-          aria-label="Loading harvests"
+          aria-label={tForms("loadingHarvests")}
           className="mt-6 grid gap-6 sm:grid-cols-2 lg:grid-cols-3"
         >
           {[0, 1, 2, 3, 4, 5].map((item) => (
@@ -309,11 +318,11 @@ export function BatchesBrowser() {
         <div className="mt-8 rounded-2xl border border-line bg-card">
           <EmptyState
             icon={PackageSearch}
-            title="No open harvests match"
-            description="Try clearing the search or choosing a different crop or district."
+            title={t("noOpenHarvests")}
+            description={t("clearSearchHint")}
             action={
               <Button variant="outline" onClick={clearAll} className="h-9 text-[13px]">
-                Clear filters
+                {tCommon("clearFilters")}
               </Button>
             }
           />
@@ -328,7 +337,7 @@ export function BatchesBrowser() {
 
           {data.totalPages > 1 ? (
             <nav
-              aria-label="Harvest pages"
+              aria-label={t("paginationLabel")}
               className="mt-8 flex items-center justify-center gap-3"
             >
               <Button
@@ -339,10 +348,10 @@ export function BatchesBrowser() {
                 }
                 className="h-9 text-[13px]"
               >
-                Previous
+                {tCommon("previous")}
               </Button>
               <span className="text-xs text-muted-foreground tabular-nums">
-                Page {data.page} of {data.totalPages}
+                {tCommon("page", { page: data.page, total: data.totalPages })}
               </span>
               <Button
                 variant="outline"
@@ -350,7 +359,7 @@ export function BatchesBrowser() {
                 onClick={() => updateParams({ page: String(data.page + 1) })}
                 className="h-9 text-[13px]"
               >
-                Next
+                {tCommon("next")}
               </Button>
             </nav>
           ) : null}

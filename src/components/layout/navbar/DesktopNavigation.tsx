@@ -2,14 +2,16 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { useTranslations } from "next-intl";
 import { cn } from "@/lib/utils";
 import { isActiveNavLink, NAV_LINKS } from "./nav-links";
 
 export function DesktopNavigation({ className }: { className?: string }) {
   const pathname = usePathname();
+  const t = useTranslations("navigation");
 
   return (
-    <nav aria-label="Primary" className={className}>
+    <nav aria-label={t("primary")} className={className}>
       <ul className="flex items-center gap-0.5 lg:gap-1.5">
         {NAV_LINKS.map((link) => {
           const active = isActiveNavLink(pathname, link.href);
@@ -25,7 +27,7 @@ export function DesktopNavigation({ className }: { className?: string }) {
                     : "text-ink/80 hover:text-brand-900",
                 )}
               >
-                {link.label}
+                {t(link.labelKey)}
                 {active && (
                   <span
                     aria-hidden

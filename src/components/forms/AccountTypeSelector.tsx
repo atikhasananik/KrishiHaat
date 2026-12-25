@@ -1,4 +1,5 @@
 import * as React from "react";
+import { useTranslations } from "next-intl";
 import { cn } from "@/lib/utils";
 
 type AccountType = "buyer" | "operator";
@@ -11,16 +12,8 @@ interface AccountTypeSelectorProps {
 }
 
 const OPTIONS: { value: AccountType; title: string; description: string }[] = [
-  {
-    value: "buyer",
-    title: "Buyer",
-    description: "Discover and pre-order fresh seasonal harvests.",
-  },
-  {
-    value: "operator",
-    title: "Operator",
-    description: "Bring your harvest closer to more buyers.",
-  },
+  { value: "buyer", title: "roleBuyer", description: "buyerDescription" },
+  { value: "operator", title: "roleOperator", description: "operatorDescription" },
 ];
 
 /**
@@ -33,14 +26,16 @@ export function AccountTypeSelector({
   error,
   helper,
 }: AccountTypeSelectorProps) {
+  const t = useTranslations("auth");
+  const tCommon = useTranslations("common");
   return (
     <div className="mb-5">
       <span className="mb-1.5 block text-sm font-medium text-ink">
-        Account type
+        {t("accountType")}
       </span>
       <div
         role="radiogroup"
-        aria-label="Account type"
+        aria-label={t("accountType")}
         className="grid gap-3 sm:grid-cols-2"
       >
         {OPTIONS.map((option) => {
@@ -65,10 +60,12 @@ export function AccountTypeSelector({
               />
               <span>
                 <span className="block text-sm font-semibold text-ink">
-                  {option.title}
+                  {option.value === "buyer"
+                    ? tCommon(option.title)
+                    : tCommon(option.title)}
                 </span>
                 <span className="mt-1 block text-xs text-muted-foreground">
-                  {option.description}
+                  {t(option.description)}
                 </span>
               </span>
             </label>
