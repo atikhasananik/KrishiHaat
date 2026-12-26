@@ -15,6 +15,7 @@ import {
   SheetTitle,
   SheetTrigger,
 } from "@/components/ui/sheet";
+import { LanguageSwitcher } from "@/components/i18n/language-switcher";
 import { cn } from "@/lib/utils";
 import { NavbarLogo } from "./NavbarLogo";
 import { isActiveNavLink, NAV_LINKS, ROLE_DASHBOARD_HREF } from "./nav-links";
@@ -51,7 +52,7 @@ export function MobileNavigation({
           <Button
             variant="ghost"
             size="icon"
-            className="size-11 text-ink hover:bg-brand-100/70 md:hidden"
+            className="size-11 text-ink hover:bg-brand-100/70 lg:hidden"
           />
         }
         aria-label={tNav("openMenu")}
@@ -97,6 +98,14 @@ export function MobileNavigation({
         </nav>
 
         <div className="mt-auto px-5 pb-6">
+          {/* Language toggle lives here on mobile (hidden from the navbar
+              bar below md) so the top bar fits at 320px. */}
+          <div className="flex items-center justify-between pb-4">
+            <span className="text-sm font-medium text-ink/85">
+              {tCommon("language")}
+            </span>
+            <LanguageSwitcher size="md" />
+          </div>
           <Separator className="bg-line" />
           <div className="pt-4">
             {user ? (

@@ -17,7 +17,14 @@ const OPTIONS: { value: Locale; label: string }[] = [
  * preference cookie and refreshes in place — the current page and
  * query parameters are preserved, no reload, no homepage redirect.
  */
-export function LanguageSwitcher({ className }: { className?: string }) {
+export function LanguageSwitcher({
+  className,
+  size = "sm",
+}: {
+  className?: string;
+  /** `md` enlarges touch targets (mobile menu); `sm` is the compact navbar size. */
+  size?: "sm" | "md";
+}) {
   const locale = useLocale();
   const router = useRouter();
   const t = useTranslations("common");
@@ -50,7 +57,8 @@ export function LanguageSwitcher({ className }: { className?: string }) {
             lang={option.value}
             onClick={() => switchTo(option.value)}
             className={cn(
-              "h-7 rounded-full px-2.5 text-[11px] leading-none font-semibold whitespace-nowrap transition-colors focus-visible:ring-2 focus-visible:ring-brand-700 focus-visible:outline-none",
+              "rounded-full leading-none font-semibold whitespace-nowrap transition-colors focus-visible:ring-2 focus-visible:ring-brand-700 focus-visible:outline-none",
+              size === "md" ? "h-9 px-4 text-sm" : "h-7 px-2.5 text-[11px]",
               active
                 ? "bg-brand-900 text-cream shadow-sm"
                 : "text-brand-900/70 hover:text-brand-900",

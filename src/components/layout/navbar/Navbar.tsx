@@ -23,11 +23,13 @@ export async function Navbar() {
       </a>
       <div className="mx-auto flex h-16 w-full max-w-7xl items-center gap-3 px-4 md:px-6 xl:px-8">
         <NavbarLogo />
-        <DesktopNavigation className="hidden flex-1 items-center justify-center md:flex" />
+        <DesktopNavigation className="hidden flex-1 items-center justify-center lg:flex" />
         <div className="ml-auto flex items-center gap-1">
           <ThemeToggle />
           <NotificationBell />
-          <LanguageSwitcher />
+          {/* Mobile: toggle lives in the hamburger menu (MobileNavigation)
+              so the bar fits logo + actions at 320px without squeezing. */}
+          <LanguageSwitcher className="hidden lg:inline-flex" />
           <AuthNav />
         </div>
       </div>
