@@ -67,6 +67,8 @@ Documented production origins from ADR-014:
   - Overview stats and account/profile completeness.
   - My orders with status filters, payment retry for pending orders, and a review dialog for eligible paid-and-delivered orders.
   - Payments history.
+  - Wishlist of saved batches (`/dashboard/user/wishlist`) with live availability resolved from the catalogue at read time.
+  - In-app notifications (bell/dropdown) for order, payment, batch, wishlist, and review events affecting the account.
 - **Operator dashboard**
   - Overview stats, verification status, and profile completeness.
   - My batches with search, status/category filters, sorting, pagination, edit, cancel, dispatch, and delete actions.
@@ -84,6 +86,11 @@ Documented production origins from ADR-014:
 - Public harvest pages show farm-wide average rating and total review count, plus paginated reviews for the batch.
 - Eligible buyers (own paid-and-delivered order) can submit one immutable rating (1–5) and comment (10–500 characters) from the buyer orders page.
 - Public reviewer names are minimized by the server (first name + last initial); buyer emails are never public.
+
+### Wishlist and notifications
+
+- Buyers can save/unsave batches to a server-backed wishlist (heart on batch cards/detail, dedicated `/dashboard/user/wishlist` page); saved state syncs across devices and deleted batches resolve as unavailable instead of vanishing silently.
+- Notifications are generated server-side from domain events (orders, payments, batch lifecycle, wishlist saves, reviews) with per-recipient dedupe; the navbar bell shows an unread badge and dropdown with mark-read/read-all/delete. Notification state is keyed to the signed-in account and resets on account switch.
 
 ### Krishi AI assistant
 
@@ -113,6 +120,7 @@ Documented production origins from ADR-014:
 - shadcn/ui `base-nova` components built on Base UI primitives.
 - Motion animations, plus GSAP + Lenis smooth scrolling through the shared `SmoothScrollProvider` only.
 - Sonner toasts for feedback; no `alert()`/`confirm()` dialogs.
+- **Internationalization (next-intl, ADR-018)**: English/Bengali UI strings in `messages/en.json` / `messages/bn.json`, cookie-based locale via `src/i18n/` (no URL locale segments), with a language switcher.
 
 ## Tech Stack
 
@@ -162,11 +170,13 @@ krishihaat/
 │   │   ├── auth/                # Auth layout, Google button, ProtectedRoute
 │   │   ├── ai-assistant/        # Chat UI components and suggestions
 │   │   ├── payment/             # Payment result page state
+│   │   ├── notifications/       # Notification bell, dropdown, per-user state provider
 │   │   ├── dashboard/           # Shell + role-specific + shared dashboard components
 │   │   ├── layout/              # Navbar and footer
 │   │   ├── motion/              # GSAP reveal helpers
 │   │   ├── providers/           # SmoothScrollProvider
 │   │   └── ui/                  # Generated shadcn/Base UI components
+│   ├── i18n/                  # next-intl request/locale config (cookie-based, ADR-018)
 │   ├── hooks/
 │   │   ├── useKrishiAiChat.ts   # Chat state, local cache, send/retry/delete
 │   │   └── use-mobile.ts
@@ -180,6 +190,7 @@ krishihaat/
 │   │   └── utils.ts             # `cn` class helper
 │   ├── proxy.ts                 # Next.js 16 Proxy: early UX redirects for auth/dashboard routes
 │   └── assates/                 # Original hero source photos (not served; do not import)
+├── messages/                    # next-intl locale strings (en.json, bn.json)
 ├── docs/                        # Requirements, architecture, workflows, design, planning, ADRs
 ├── next.config.ts               # Rewrites, legacy redirects, Turbopack/Tailwind config
 ├── components.json              # shadcn configuration
@@ -272,7 +283,7 @@ The Express API is mounted at `/api/v1`, with Better Auth at `/api/v1/auth`. All
 - **`publicFetch`** — unauthenticated public endpoints such as crops and open batches.
 - **`uploadImageTo`** — multipart upload to our Express server (which proxies to ImgBB); it never sends a client-side ImgBB key.
 - **`src/lib/api/server.ts`** — server-only public catalogue fetches (`getActiveCropsServer`, `getBatchServer`, `getLatestAvailableBatchesServer`, `getAllOpenBatchesServer`) used by React Server Components and metadata/sitemap routes. It must not import the browser auth client.
-- **Domain modules** under `src/lib/api/` cover crops, batches, users, stats, orders, payments, and reviews; all are re-exported from `src/lib/api.ts`.
+- **Domain modules** under `src/lib/api/` cover crops, batches, users, stats, orders, payments, reviews, wishlist, and notifications; all are re-exported from `src/lib/api.ts`.
 
 ## Authentication and Google Sign-In
 
@@ -286,7 +297,7 @@ The Express API is mounted at `/api/v1`, with Better Auth at `/api/v1/auth`. All
 
 The backend owns registration sanitization and authorization:
 
-- Self-registration accepts only Buyer (`user`) and Operator (`operator`); any other submitted role becomes `user`.
+- Self-registration accepts only Buyer (`user`) and Operator (`operator`); an explicit `admin` or unsupported role value is rejected by the server, and omitting the role defaults to `user`. A signed-in user can never change their own role through profile updates — role changes are super-admin only (enforced server-side; security audit KH-AUD-01).
 - Operator registration requires a farm/group name.
 - `isVerified` starts `false` and is server-owned; only Admins can verify operators.
 - Admin accounts cannot self-register; the super admin is derived from the backend's `SUPER_ADMIN_EMAIL`.
@@ -424,4 +435,5 @@ No client environment variable is needed for AI. To enable live replies, set `GR
   - `docs/PROJECT-CONTEXT.md` — project map and reading order.
   - `docs/04-architecture/` — architecture, API spec, authentication, authorization, database.
   - `docs/07-design/` — design direction and component/page plans.
-  - `docs/decisions/` — ADRs, including ADR-014 (same-origin OAuth/API proxy) and ADR-015 (ratings and reviews).
+  - `docs/decisions/` — ADRs, including ADR-014 (same-origin OAuth/API proxy), ADR-015 (ratings and reviews), ADR-016 (notifications), ADR-017 (wishlist collection), and ADR-018 (internationalization).
+  - `docs/QA-SECURITY-AUDIT.md` + `docs/QA-TEST-CASES.md` — 2026 security/SQA audit (30 confirmed findings, 68 test cases) with remediation records for KH-AUD-01 (role privilege escalation) and KH-AUD-02 (batch stock race), both fixed in the server.
