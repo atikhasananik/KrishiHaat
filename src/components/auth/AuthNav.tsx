@@ -39,7 +39,7 @@ export function AuthNav() {
 
   return (
     <>
-      <div className="hidden items-center gap-1.5 md:flex">
+      <div className="hidden items-center gap-1.5 lg:flex">
         <NavbarActions user={user} onLogout={handleLogout} />
       </div>
       <MobileNavigation user={user} onLogout={handleLogout} />

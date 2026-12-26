@@ -27,10 +27,12 @@ export function HeroContent({
       transition={{ duration: reduceMotion ? 0 : 0.6, ease: "easeOut" }}
       className="min-w-0"
     >
-      {/* Fixed height (not min-height): every slide's heading/sub length differs,
-          and a locked text zone keeps section height, background crop, and
-          controls perfectly still between slides — no content shifting. */}
-      <div className="h-[310px] lg:h-[380px]">
+      {/* Min-height text zone: every slide's heading/sub length differs by
+          locale (Bengali copy runs longer/wider than English), and a locked
+          fixed height made BN copy overflow onto the search row below.
+          min-height keeps the zone at the designed size for EN/short copy
+          (no shifting) while letting longer BN copy grow it instead. */}
+      <div className="min-h-[310px] lg:min-h-[380px]">
         <AnimatePresence mode="wait" initial={false}>
           <motion.div
             key={slide.id}
@@ -79,14 +81,21 @@ export function HeroContent({
         />
         <Button
           type="submit"
-          className="h-12 shrink-0 bg-leaf px-5 text-base text-brand-950 hover:bg-leaf/90"
+          aria-label={t("search")}
+          className="h-12 shrink-0 bg-leaf px-4 text-base text-brand-950 hover:bg-leaf/90 sm:px-5"
         >
           <Search aria-hidden className="size-4" />
-          {t("search")}
+          {/* Icon-only below sm: the BN label squeezes the input to an
+              unusable width on narrow viewports; aria-label keeps the
+              accessible name. */}
+          <span className="hidden sm:inline">{t("search")}</span>
         </Button>
       </form>
 
-      <div className="mt-4 flex gap-2.5 sm:gap-3 lg:mt-6">
+      {/* flex-wrap: Button is shrink-0/whitespace-nowrap, so without wrap
+          the two CTAs overflow/clip on narrow screens once the BN labels
+          (e.g. "আপনার ফসল বিক্রি করুন") make the row wider than the viewport. */}
+      <div className="mt-4 flex flex-wrap gap-2.5 sm:gap-3 lg:mt-6">
         <Button
           render={<Link href="/batches" />}
           className="h-11 bg-leaf px-3 text-[13px] text-brand-950 hover:bg-leaf/90 sm:h-12 sm:px-6 sm:text-base"
